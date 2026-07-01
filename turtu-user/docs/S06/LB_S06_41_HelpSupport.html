@@ -1,0 +1,2433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S06 — Help & Support</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 22px 0 28px; z-index: 101;
+    font-size: 14px; font-weight: 600; color: white;
+    text-shadow: 0 1px 4px rgba(0,29,47,0.4);
+    pointer-events: none;
+  }
+  .status-bar.dark { color: var(--ink); text-shadow: none; }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* ── Hero header (ink gradient) ── */
+  .hero {
+    background: linear-gradient(180deg, var(--ink) 0%, #002B47 100%);
+    padding: 47px 16px 70px;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+    z-index: 1;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -50px;
+    width: 200px; height: 200px;
+    background: rgba(255,192,31,0.18);
+    border-radius: 50%;
+    filter: blur(50px);
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -50px; left: -40px;
+    width: 180px; height: 180px;
+    background: rgba(146,202,175,0.15);
+    border-radius: 50%;
+    filter: blur(50px);
+  }
+  .hero-top-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 16px;
+    position: relative; z-index: 2;
+  }
+  .hero-back-btn {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.12);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: white;
+    flex-shrink: 0;
+  }
+  .hero-back-btn:active { transform: scale(0.94); }
+  .hero-title-text {
+    flex: 1;
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: white;
+    letter-spacing: -0.01em;
+  }
+  .hero-status-pill {
+    display: inline-flex; align-items: center;
+    gap: 5px;
+    background: rgba(146,202,175,0.18);
+    border: 1px solid rgba(146,202,175,0.35);
+    color: var(--sage);
+    border-radius: 100px;
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .hero-status-pill::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--sage);
+    border-radius: 50%;
+    animation: livePulse 1.5s ease-in-out infinite;
+  }
+  @keyframes livePulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.2); }
+  }
+
+  .hero-question {
+    font-family: 'Fraunces', serif;
+    font-size: 26px;
+    font-weight: 500;
+    color: white;
+    line-height: 1.15;
+    margin: 14px 0 16px;
+    position: relative; z-index: 2;
+    letter-spacing: -0.02em;
+  }
+  .hero-question em {
+    color: var(--amber);
+    font-style: italic;
+  }
+
+  /* Search bar (glass) */
+  .hero-search {
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 14px;
+    padding: 11px 14px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.20);
+    position: relative; z-index: 2;
+  }
+  .hero-search svg { color: var(--steel); flex-shrink: 0; }
+  .hero-search-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13.5px;
+    color: var(--ink);
+    outline: none;
+    font-weight: 600;
+  }
+  .hero-search-input::placeholder { color: var(--slate); font-weight: 500; }
+  .hero-search-clear {
+    background: var(--mist);
+    border: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    color: var(--slate);
+    cursor: pointer;
+    display: none;
+    align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .hero-search-clear.visible { display: flex; }
+
+  /* Quick contact row (overlaps hero) */
+  .quick-contacts {
+    margin: -50px 16px 12px;
+    background: white;
+    border-radius: 16px;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 4px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.10);
+    position: relative;
+    z-index: 5;
+  }
+  .qc-tile {
+    background: transparent;
+    border: none;
+    padding: 8px 4px;
+    cursor: pointer;
+    text-align: center;
+    border-radius: 10px;
+    transition: background 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .qc-tile:active { transform: scale(0.96); }
+  .qc-tile:hover { background: var(--paper); }
+  .qc-tile + .qc-tile {
+    border-left: 1px solid var(--mist);
+  }
+  .qc-icon {
+    width: 36px; height: 36px;
+    border-radius: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 6px;
+    color: white;
+  }
+  .qc-icon.chat { background: linear-gradient(135deg, var(--forest), var(--pine)); }
+  .qc-icon.call { background: linear-gradient(135deg, var(--steel), var(--ink)); }
+  .qc-icon.email { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .qc-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .qc-sub {
+    font-size: 9.5px;
+    color: var(--slate);
+    margin-top: 2px;
+    line-height: 1.3;
+  }
+  .qc-sub strong { color: var(--forest); font-weight: 700; }
+
+  /* Body */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding-bottom: 32px;
+    position: relative;
+    z-index: 6;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* Section title */
+  .section-title {
+    font-size: 10.5px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin: 16px 16px 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .section-title-action {
+    background: transparent;
+    border: none;
+    color: var(--forest);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+
+  /* Recent order help cards */
+  .order-help-card {
+    margin: 0 16px 8px;
+    background: white;
+    border-radius: 12px;
+    padding: 12px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    transition: all 0.15s;
+  }
+  .order-help-card:active { transform: scale(0.99); }
+  .order-help-card:hover { box-shadow: 0 4px 12px rgba(0,29,47,0.08); }
+  .ohc-icon {
+    width: 38px; height: 38px;
+    border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 18px;
+  }
+  .ohc-icon.live {
+    background: linear-gradient(135deg, var(--frost), var(--sage));
+    position: relative;
+  }
+  .ohc-icon.live::after {
+    content: '';
+    position: absolute;
+    top: -2px; right: -2px;
+    width: 10px; height: 10px;
+    background: var(--forest);
+    border: 2px solid white;
+    border-radius: 50%;
+    animation: livePulse 1.5s ease-in-out infinite;
+  }
+  .ohc-icon.completed { background: linear-gradient(135deg, #FCE4D6, #B85450); }
+  .ohc-info { flex: 1; min-width: 0; }
+  .ohc-vert-row {
+    display: flex; align-items: center; gap: 5px;
+    margin-bottom: 2px;
+  }
+  .ohc-vert {
+    font-size: 9px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .ohc-status {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+  .ohc-status.live { background: var(--frost); color: var(--pine); }
+  .ohc-status.delivered { background: var(--paper); color: var(--slate); }
+  .ohc-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 2px;
+  }
+  .ohc-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--slate);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .ohc-meta strong { color: var(--ink); font-weight: 700; }
+  .ohc-arrow { color: var(--slate); flex-shrink: 0; }
+
+  /* Open ticket card */
+  .ticket-card {
+    margin: 0 16px 12px;
+    background: linear-gradient(135deg, #FFF8E1 0%, #FFE9A8 100%);
+    border: 1px solid var(--gold);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex; align-items: flex-start; gap: 12px;
+    cursor: pointer;
+    box-shadow: 0 1px 6px rgba(222,152,13,0.10);
+  }
+  .ticket-card:active { transform: scale(0.99); }
+  .ticket-icon {
+    width: 38px; height: 38px;
+    background: var(--gold);
+    color: white;
+    border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .ticket-info { flex: 1; min-width: 0; }
+  .ticket-status-row {
+    display: flex; align-items: center; gap: 5px;
+    margin-bottom: 2px;
+  }
+  .ticket-tag {
+    background: var(--gold);
+    color: white;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .ticket-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--ink);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .ticket-subject {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 4px;
+  }
+  .ticket-message {
+    font-size: 11px;
+    color: var(--ink);
+    opacity: 0.85;
+    line-height: 1.4;
+    margin-bottom: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .ticket-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--ink);
+    opacity: 0.7;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .ticket-arrow { color: var(--ink); flex-shrink: 0; }
+
+  /* Help topics grid */
+  .topics-grid {
+    margin: 0 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .topic-tile {
+    background: white;
+    border: 1px solid var(--mist);
+    border-radius: 14px;
+    padding: 14px 8px;
+    text-align: center;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .topic-tile:active { transform: scale(0.96); }
+  .topic-tile:hover {
+    border-color: var(--forest);
+    background: var(--frost);
+  }
+  .topic-icon {
+    width: 38px; height: 38px;
+    border-radius: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 6px;
+    color: white;
+  }
+  .topic-icon.orders { background: linear-gradient(135deg, var(--steel), var(--ink)); }
+  .topic-icon.payments { background: linear-gradient(135deg, var(--forest), var(--pine)); }
+  .topic-icon.refunds { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .topic-icon.account { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); }
+  .topic-icon.delivery { background: linear-gradient(135deg, #FCE4D6, #B85450); }
+  .topic-icon.safety { background: linear-gradient(135deg, var(--sage), var(--forest)); }
+  .topic-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .topic-count {
+    font-size: 9px;
+    color: var(--slate);
+    margin-top: 3px;
+    font-weight: 600;
+  }
+
+  /* FAQ accordion */
+  .faq-card {
+    margin: 0 16px 8px;
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    transition: all 0.18s;
+  }
+  .faq-card.hidden { display: none; }
+  .faq-header {
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .faq-header:hover { background: var(--paper); }
+  .faq-q {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+  .faq-popular {
+    background: var(--frost);
+    color: var(--pine);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .faq-chevron {
+    color: var(--slate);
+    flex-shrink: 0;
+    transition: transform 0.25s;
+  }
+  .faq-card.expanded .faq-chevron {
+    transform: rotate(180deg);
+  }
+  .faq-body {
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    transition: max-height 320ms ease, opacity 220ms ease;
+  }
+  .faq-card.expanded .faq-body {
+    max-height: 600px;
+    opacity: 1;
+  }
+  .faq-answer {
+    padding: 0 14px 14px;
+    border-top: 1px solid var(--mist);
+    padding-top: 12px;
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.6;
+  }
+  .faq-answer strong { color: var(--ink); font-weight: 700; }
+  .faq-answer em { color: var(--forest); font-style: normal; font-weight: 700; }
+  .faq-answer-actions {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--mist);
+    display: flex; align-items: center; gap: 8px;
+    font-size: 10.5px;
+  }
+  .faq-helpful-text {
+    color: var(--slate);
+    font-weight: 600;
+    flex: 1;
+  }
+  .faq-helpful-btn {
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    color: var(--ink);
+    border-radius: 100px;
+    padding: 4px 10px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .faq-helpful-btn:hover { border-color: var(--forest); color: var(--forest); background: white; }
+  .faq-helpful-btn:active { transform: scale(0.94); }
+
+  /* Footer */
+  .footer-card {
+    margin: 16px 16px 0;
+    background: white;
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .footer-link {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 4px;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
+  .footer-link + .footer-link {
+    border-top: 1px solid var(--mist);
+    margin-top: 4px;
+    padding-top: 12px;
+  }
+  .footer-link:hover { background: var(--paper); }
+  .footer-link svg { color: var(--steel); flex-shrink: 0; }
+  .footer-link-text { flex: 1; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  .footer-link-arrow { color: var(--slate); }
+
+  .footer-meta {
+    text-align: center;
+    padding: 16px 16px 8px;
+    font-size: 10px;
+    color: var(--slate);
+    line-height: 1.6;
+  }
+  .footer-meta strong { color: var(--ink); font-weight: 700; }
+
+  /* Empty FAQ state */
+  .faq-empty {
+    margin: 16px 16px;
+    padding: 24px 20px;
+    text-align: center;
+    background: white;
+    border-radius: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    display: none;
+  }
+  .faq-empty.visible { display: block; }
+  .faq-empty-title {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .faq-empty-sub {
+    font-size: 11.5px;
+    color: var(--slate);
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+  .faq-empty-cta {
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 100px;
+    padding: 8px 16px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  /* ── Live chat overlay (full screen) ── */
+  .chat-overlay {
+    position: absolute; inset: 0;
+    background: white;
+    z-index: 50;
+    display: none;
+    flex-direction: column;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+  }
+  .chat-overlay.active {
+    display: flex;
+    transform: translateY(0);
+  }
+  .chat-header {
+    background: linear-gradient(180deg, var(--ink) 0%, #002B47 100%);
+    padding: 47px 16px 14px;
+    color: white;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 4px 14px rgba(0,29,47,0.15);
+  }
+  .chat-back-btn {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: white;
+    flex-shrink: 0;
+  }
+  .chat-back-btn:active { transform: scale(0.94); }
+  .chat-agent-avatar {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--forest), var(--pine));
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 600;
+    flex-shrink: 0;
+    border: 2px solid rgba(255,255,255,0.25);
+    position: relative;
+  }
+  .chat-agent-avatar::after {
+    content: '';
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 10px; height: 10px;
+    background: var(--sage);
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+  }
+  .chat-agent-info { flex: 1; min-width: 0; }
+  .chat-agent-name {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: white;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  .chat-agent-status {
+    font-size: 10.5px;
+    color: var(--sage);
+    margin-top: 2px;
+    font-weight: 600;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .chat-agent-status::before {
+    content: '';
+    width: 5px; height: 5px;
+    background: var(--sage);
+    border-radius: 50%;
+  }
+  .chat-call-btn {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: white;
+    flex-shrink: 0;
+  }
+  .chat-call-btn:active { transform: scale(0.94); }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex; flex-direction: column;
+    gap: 12px;
+    background: var(--paper);
+  }
+  .chat-messages::-webkit-scrollbar { display: none; }
+
+  .chat-day-divider {
+    text-align: center;
+    color: var(--slate);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 4px 0;
+  }
+
+  .chat-msg {
+    max-width: 78%;
+    padding: 10px 13px;
+    border-radius: 16px;
+    font-size: 13px;
+    line-height: 1.4;
+    box-shadow: 0 1px 3px rgba(0,29,47,0.06);
+  }
+  .chat-msg.agent {
+    align-self: flex-start;
+    background: white;
+    color: var(--ink);
+    border-bottom-left-radius: 4px;
+  }
+  .chat-msg.user {
+    align-self: flex-end;
+    background: var(--ink);
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+  .chat-msg.system {
+    align-self: center;
+    background: var(--frost);
+    color: var(--pine);
+    border-radius: 100px;
+    padding: 6px 12px;
+    font-size: 10.5px;
+    font-weight: 700;
+    box-shadow: none;
+  }
+  .chat-msg-time {
+    font-size: 9px;
+    color: var(--slate);
+    margin-top: 3px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+  }
+  .chat-msg.user .chat-msg-time { color: rgba(255,255,255,0.6); }
+  .chat-msg strong { font-weight: 700; }
+
+  .chat-quick-reply-row {
+    display: flex; flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+    align-self: flex-start;
+    max-width: 100%;
+  }
+  .chat-quick-reply {
+    background: white;
+    border: 1.5px solid var(--mist);
+    color: var(--ink);
+    border-radius: 100px;
+    padding: 6px 12px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .chat-quick-reply:hover { border-color: var(--forest); color: var(--forest); }
+  .chat-quick-reply:active { transform: scale(0.96); }
+
+  .chat-typing {
+    align-self: flex-start;
+    background: white;
+    border-radius: 16px;
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 4px;
+    box-shadow: 0 1px 3px rgba(0,29,47,0.06);
+  }
+  .chat-typing-dot {
+    width: 6px; height: 6px;
+    background: var(--slate);
+    border-radius: 50%;
+    animation: typingBounce 1.2s ease-in-out infinite;
+  }
+  .chat-typing-dot:nth-child(2) { animation-delay: 0.15s; }
+  .chat-typing-dot:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes typingBounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-4px); opacity: 1; }
+  }
+
+  .chat-input-bar {
+    background: white;
+    padding: 10px 12px 24px;
+    border-top: 1px solid var(--mist);
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 -4px 12px rgba(0,29,47,0.04);
+  }
+  .chat-input-attach {
+    width: 36px; height: 36px;
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+    flex-shrink: 0;
+  }
+  .chat-input-attach:hover { background: var(--mist); color: var(--ink); }
+  .chat-input-field {
+    flex: 1;
+    background: var(--paper);
+    border: 1.5px solid var(--mist);
+    border-radius: 100px;
+    padding: 9px 14px;
+    font-size: 13px;
+    color: var(--ink);
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+  }
+  .chat-input-field::placeholder { color: var(--slate); font-weight: 500; }
+  .chat-input-field:focus {
+    background: white;
+    border-color: var(--forest);
+  }
+  .chat-send-btn {
+    width: 38px; height: 38px;
+    background: var(--ink);
+    color: var(--amber);
+    border: none;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.20);
+  }
+  .chat-send-btn:active { transform: scale(0.94); }
+
+  /* ── Order help sheet (slide up over current order) ── */
+  .sheet-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+  }
+  .sheet-overlay.active { display: block; animation: scrimIn 250ms ease-out; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 41;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+    max-height: 88%;
+    overflow-y: auto;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .sheet.active { transform: translateY(0); }
+  .sheet::-webkit-scrollbar { display: none; }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+  .sheet-content { padding: 14px 20px 24px; }
+  .sheet-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .sheet-title-wrap { flex: 1; }
+  .sheet-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .sheet-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 2px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .sheet-close-btn {
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+  }
+
+  .help-options {
+    display: flex; flex-direction: column;
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .help-option {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border: 1.5px solid var(--mist);
+    background: white;
+  }
+  .help-option:hover { border-color: var(--forest); background: var(--frost); }
+  .help-option:active { transform: scale(0.99); }
+  .help-option-icon {
+    width: 38px; height: 38px;
+    border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    color: white;
+  }
+  .help-option-icon.steel { background: linear-gradient(135deg, var(--steel), var(--ink)); }
+  .help-option-icon.forest { background: linear-gradient(135deg, var(--forest), var(--pine)); }
+  .help-option-icon.gold { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .help-option-icon.danger { background: #fef2f2; color: var(--danger); }
+  .help-option-text { flex: 1; }
+  .help-option-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .help-option-title.danger { color: var(--danger); }
+  .help-option-sub {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 2px;
+    line-height: 1.3;
+  }
+  .help-option-arrow { color: var(--slate); flex-shrink: 0; }
+
+  /* Ticket detail */
+  .ticket-detail-card {
+    background: linear-gradient(135deg, #FFF8E1 0%, #FFE9A8 100%);
+    border: 1px solid var(--gold);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .ticket-detail-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 10px;
+  }
+  .ticket-detail-status {
+    background: var(--gold);
+    color: white;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .ticket-detail-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .ticket-detail-subject {
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .ticket-detail-msg {
+    font-size: 11.5px;
+    color: var(--ink);
+    line-height: 1.5;
+    margin-bottom: 8px;
+  }
+  .ticket-meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(222,152,13,0.40);
+  }
+  .ticket-meta-cell { font-size: 10.5px; color: var(--ink); }
+  .ticket-meta-label {
+    font-size: 9px;
+    color: var(--ink);
+    opacity: 0.65;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .ticket-meta-value { font-weight: 700; font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+
+  .ticket-timeline-title {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin: 0 0 10px;
+  }
+  .timeline-row {
+    display: flex; gap: 12px;
+    position: relative;
+    padding-bottom: 14px;
+  }
+  .timeline-row::before {
+    content: '';
+    position: absolute;
+    top: 18px; bottom: -6px;
+    left: 8px;
+    width: 2px;
+    background: var(--mist);
+  }
+  .timeline-row:last-child::before { display: none; }
+  .timeline-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--mist);
+    background: white;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    z-index: 2;
+    position: relative;
+  }
+  .timeline-row.done .timeline-dot {
+    background: var(--forest);
+    border-color: var(--forest);
+  }
+  .timeline-row.done .timeline-dot::after {
+    content: '';
+    width: 5px; height: 5px;
+    background: white;
+    border-radius: 50%;
+  }
+  .timeline-row.active .timeline-dot {
+    background: white;
+    border-color: var(--gold);
+  }
+  .timeline-row.active .timeline-dot::after {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--gold);
+    border-radius: 50%;
+    animation: livePulse 1.5s ease-in-out infinite;
+  }
+  .timeline-row.active::before { background: var(--mist); }
+  .timeline-row.done::before { background: var(--forest); }
+  .timeline-text { flex: 1; padding-top: 0; }
+  .timeline-step {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--slate);
+    line-height: 1.3;
+  }
+  .timeline-row.done .timeline-step { color: var(--ink); }
+  .timeline-row.active .timeline-step { color: var(--gold); }
+  .timeline-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--slate);
+    margin-top: 1px;
+    font-weight: 600;
+  }
+
+  /* Call modal */
+  .modal-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.65);
+    backdrop-filter: blur(4px);
+    z-index: 60;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.active { display: flex; animation: scrimIn 250ms ease-out; }
+  .modal {
+    background: white;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 320px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,29,47,0.30);
+    animation: modalIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-content { padding: 22px; }
+  .modal-icon-wrap {
+    width: 64px; height: 64px;
+    background: linear-gradient(135deg, var(--forest), var(--pine));
+    color: white;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px;
+    position: relative;
+  }
+  .modal-icon-wrap::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border: 2px solid var(--forest);
+    border-radius: 50%;
+    opacity: 0.3;
+    animation: ringPulse 1.5s ease-out infinite;
+  }
+  @keyframes ringPulse {
+    0% { transform: scale(1); opacity: 0.6; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+  .modal-icon-center { display: flex; justify-content: center; }
+  .modal-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    text-align: center;
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .modal-sub {
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.5;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .modal-sub strong { color: var(--ink); font-weight: 700; }
+  .call-numbers {
+    background: var(--paper);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+  }
+  .call-num-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 0;
+  }
+  .call-num-row + .call-num-row { border-top: 1px solid var(--mist); }
+  .call-num-label {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    flex: 1;
+  }
+  .call-num-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    color: var(--ink);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .modal-actions { display: flex; gap: 8px; }
+  .modal-btn {
+    flex: 1;
+    height: 44px;
+    border: none;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .modal-btn:active { transform: scale(0.97); }
+  .modal-btn.cancel { background: var(--paper); color: var(--ink); }
+  .modal-btn.confirm { background: var(--forest); color: white; box-shadow: 0 4px 12px rgba(0,141,103,0.25); display: flex; align-items: center; justify-content: center; gap: 6px; }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Help & Support</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 6 · Screen 41 of 41 · FINAL Sprint 6 Screen · Closes Account Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.7.6</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">🏠 Default View</button>
+    <button class="scenario-btn" data-scenario="chat">💬 Live Chat</button>
+    <button class="scenario-btn" data-scenario="search">🔍 Search FAQ</button>
+    <button class="scenario-btn" data-scenario="order-help">📦 Order Help</button>
+    <button class="scenario-btn warn" data-scenario="ticket">🎫 Active Ticket</button>
+    <button class="scenario-btn" data-scenario="faq">❓ FAQ Expand</button>
+    <button class="scenario-btn" data-scenario="topic">📂 Topic Browse</button>
+    <button class="scenario-btn" data-scenario="call">📞 Call Support</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar" id="statusBar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Hero -->
+      <div class="hero">
+        <div class="hero-top-row">
+          <div class="hero-back-btn" id="backBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </div>
+          <div class="hero-title-text">Help & support</div>
+          <div class="hero-status-pill">2 MIN AVG</div>
+        </div>
+
+        <div class="hero-question">How can we <em>help</em> you today?</div>
+
+        <div class="hero-search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" class="hero-search-input" id="searchInput" placeholder="Search help · Try 'refund' or 'tracking'" />
+          <button class="hero-search-clear" id="searchClear">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Quick contact tiles (overlap hero) -->
+        <div class="quick-contacts">
+          <button class="qc-tile" id="qcChat">
+            <div class="qc-icon chat">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+              </svg>
+            </div>
+            <div class="qc-label">Live chat</div>
+            <div class="qc-sub"><strong>2 min</strong> wait</div>
+          </button>
+          <button class="qc-tile" id="qcCall">
+            <div class="qc-icon call">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+              </svg>
+            </div>
+            <div class="qc-label">Call us</div>
+            <div class="qc-sub">24/7 toll-free</div>
+          </button>
+          <button class="qc-tile" id="qcEmail">
+            <div class="qc-icon email">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                <polyline points="22,6 12,13 2,6"/>
+              </svg>
+            </div>
+            <div class="qc-label">Email</div>
+            <div class="qc-sub">Reply in 12h</div>
+          </button>
+        </div>
+
+        <!-- Active ticket -->
+        <div class="section-title">Open ticket · 1 active</div>
+        <div class="ticket-card" id="ticketCard">
+          <div class="ticket-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 8a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 8l9 6 9-6"/>
+            </svg>
+          </div>
+          <div class="ticket-info">
+            <div class="ticket-status-row">
+              <div class="ticket-tag">AGENT REPLYING</div>
+              <div class="ticket-id">#TKT-29481</div>
+            </div>
+            <div class="ticket-subject">Cold parcel delivery — refund inquiry</div>
+            <div class="ticket-message">"Hi Arjun! Sorry to hear about the cold delivery. I've initiated a partial refund of ₹120 to your wallet…"</div>
+            <div class="ticket-time">PRIYA · 8 MIN AGO</div>
+          </div>
+          <svg class="ticket-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+        <!-- Recent order help -->
+        <div class="section-title">
+          <span>Need help with a recent order?</span>
+          <button class="section-title-action" id="seeAllOrders">SEE ALL</button>
+        </div>
+
+        <div class="order-help-card" data-order="LBM4XK29P" data-name="Magnolia + Glen's + Sapna">
+          <div class="ohc-icon live">🛍</div>
+          <div class="ohc-info">
+            <div class="ohc-vert-row">
+              <span class="ohc-vert">3-store live order</span>
+              <span class="ohc-status live">3 LIVE</span>
+            </div>
+            <div class="ohc-name">Magnolia + Glen's + Sapna</div>
+            <div class="ohc-meta">#LBM4XK29P · ₹2,160 · <strong>9:41</strong></div>
+          </div>
+          <svg class="ohc-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+        <div class="order-help-card" data-order="LB28A4F71" data-name="Meghana Foods">
+          <div class="ohc-icon completed">🍔</div>
+          <div class="ohc-info">
+            <div class="ohc-vert-row">
+              <span class="ohc-vert">Food · Delivered</span>
+              <span class="ohc-status delivered">YESTERDAY</span>
+            </div>
+            <div class="ohc-name">Meghana Foods</div>
+            <div class="ohc-meta">#LB28A4F71 · ₹782 · <strong>Yesterday 13:45</strong></div>
+          </div>
+          <svg class="ohc-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+        <!-- Help topics -->
+        <div class="section-title">Browse by topic</div>
+        <div class="topics-grid">
+          <button class="topic-tile" data-topic="orders">
+            <div class="topic-icon orders">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7"/>
+                <rect x="14" y="3" width="7" height="7"/>
+                <rect x="14" y="14" width="7" height="7"/>
+                <rect x="3" y="14" width="7" height="7"/>
+              </svg>
+            </div>
+            <div class="topic-label">Orders</div>
+            <div class="topic-count">18 articles</div>
+          </button>
+          <button class="topic-tile" data-topic="payments">
+            <div class="topic-icon payments">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="2"/>
+                <line x1="2" y1="10" x2="22" y2="10"/>
+              </svg>
+            </div>
+            <div class="topic-label">Payments</div>
+            <div class="topic-count">14 articles</div>
+          </button>
+          <button class="topic-tile" data-topic="refunds">
+            <div class="topic-icon refunds">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 11-3.5-7"/>
+                <polyline points="21 3 21 9 15 9"/>
+              </svg>
+            </div>
+            <div class="topic-label">Refunds</div>
+            <div class="topic-count">12 articles</div>
+          </button>
+          <button class="topic-tile" data-topic="account">
+            <div class="topic-icon account">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+            </div>
+            <div class="topic-label">Account</div>
+            <div class="topic-count">9 articles</div>
+          </button>
+          <button class="topic-tile" data-topic="delivery">
+            <div class="topic-icon delivery">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 11H1l3 3M1 14l8 8M22 18a4 4 0 01-4 4M22 18a4 4 0 00-4-4M5 4h14a2 2 0 012 2v6"/>
+              </svg>
+            </div>
+            <div class="topic-label">Delivery</div>
+            <div class="topic-count">15 articles</div>
+          </button>
+          <button class="topic-tile" data-topic="safety">
+            <div class="topic-icon safety">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+            </div>
+            <div class="topic-label">Safety</div>
+            <div class="topic-count">7 articles</div>
+          </button>
+        </div>
+
+        <!-- Popular FAQs -->
+        <div class="section-title">Popular questions · <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--slate);" id="faqSubLabel">Top 5 right now</span></div>
+
+        <div class="faq-card" data-faq="cancel" data-search="cancel order food restaurant timing">
+          <div class="faq-header">
+            <div class="faq-q">How do I cancel an order?</div>
+            <div class="faq-popular">POPULAR</div>
+            <svg class="faq-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+          <div class="faq-body">
+            <div class="faq-answer">
+              You can cancel any order <strong>before the restaurant or store accepts it</strong> — usually within the first 5 minutes. Once accepted, cancellation requires support assistance and may include a partial charge depending on prep stage.
+              <br><br>
+              <em>Steps:</em> Order History → tap the order → "Cancel order" button at the top.
+              <div class="faq-answer-actions">
+                <span class="faq-helpful-text">Was this helpful?</span>
+                <button class="faq-helpful-btn">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"/>
+                  </svg>
+                  Yes
+                </button>
+                <button class="faq-helpful-btn">No</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-card" data-faq="refund-time" data-search="refund money back when wallet bank">
+          <div class="faq-header">
+            <div class="faq-q">When will I get my refund?</div>
+            <div class="faq-popular">POPULAR</div>
+            <svg class="faq-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+          <div class="faq-body">
+            <div class="faq-answer">
+              Refunds to your <strong>LocalBites Wallet</strong> are <em>instant</em>. Refunds back to your original payment method (UPI / card / net banking) typically take <strong>3-5 business days</strong>.
+              <br><br>
+              For multi-store orders, each store's refund is processed independently as soon as that store's status updates to "Rejected" or "Cancelled".
+              <div class="faq-answer-actions">
+                <span class="faq-helpful-text">Was this helpful?</span>
+                <button class="faq-helpful-btn">Yes</button>
+                <button class="faq-helpful-btn">No</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-card" data-faq="missing-item" data-search="missing item delivered partial wrong order food grocery">
+          <div class="faq-header">
+            <div class="faq-q">My order is missing an item — what now?</div>
+            <svg class="faq-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+          <div class="faq-body">
+            <div class="faq-answer">
+              Open <strong>Order History → tap the order → "Report missing item"</strong>. Snap a photo of what arrived (optional but helps). We process most missing-item refunds <em>within 30 minutes</em> via wallet credit, no agent needed.
+              <div class="faq-answer-actions">
+                <span class="faq-helpful-text">Was this helpful?</span>
+                <button class="faq-helpful-btn">Yes</button>
+                <button class="faq-helpful-btn">No</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-card" data-faq="delivery-late" data-search="delivery late delay tracking partner slow eta">
+          <div class="faq-header">
+            <div class="faq-q">My delivery is late — what should I do?</div>
+            <svg class="faq-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+          <div class="faq-body">
+            <div class="faq-answer">
+              Open the live tracking screen and use the <strong>masked call</strong> button to reach your partner directly. If the order is more than 15 minutes past the original ETA, you'll see an automatic <em>"Compensation eligible"</em> banner on the tracking screen.
+              <div class="faq-answer-actions">
+                <span class="faq-helpful-text">Was this helpful?</span>
+                <button class="faq-helpful-btn">Yes</button>
+                <button class="faq-helpful-btn">No</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-card" data-faq="payment-failed" data-search="payment failed wallet upi card declined transaction">
+          <div class="faq-header">
+            <div class="faq-q">My payment failed but money was deducted</div>
+            <svg class="faq-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+          <div class="faq-body">
+            <div class="faq-answer">
+              <strong>Don't worry — this is automatic.</strong> Banks usually reverse failed transactions within <em>2-7 business days</em>. If the order didn't go through but the amount didn't return after 7 days, share the transaction reference here and we'll trace it with the bank.
+              <div class="faq-answer-actions">
+                <span class="faq-helpful-text">Was this helpful?</span>
+                <button class="faq-helpful-btn">Yes</button>
+                <button class="faq-helpful-btn">No</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty FAQ search state -->
+        <div class="faq-empty" id="faqEmpty">
+          <div class="faq-empty-title">No FAQ matches</div>
+          <div class="faq-empty-sub">Can't find what you're looking for? Start a chat with our team — we usually respond within 2 minutes.</div>
+          <button class="faq-empty-cta" id="faqEmptyChat">Chat with us</button>
+        </div>
+
+        <!-- Footer card -->
+        <div class="footer-card">
+          <div class="footer-link" id="reportBug">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 2v4M16 2v4M3 10h18M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+            </svg>
+            <div class="footer-link-text">Report a bug</div>
+            <svg class="footer-link-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+          <div class="footer-link" id="community">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
+            </svg>
+            <div class="footer-link-text">Community forum</div>
+            <svg class="footer-link-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+          <div class="footer-link" id="about">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            <div class="footer-link-text">About LocalBites</div>
+            <svg class="footer-link-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="footer-meta">
+          v <strong>2.6.4</strong> · Built in Bengaluru · © 2026 Parichaya Tech Solutions
+        </div>
+
+      </div>
+
+      <!-- ═══ Live chat overlay ═══ -->
+      <div class="chat-overlay" id="chatOverlay">
+        <div class="chat-header">
+          <div class="chat-back-btn" id="chatBackBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </div>
+          <div class="chat-agent-avatar">P</div>
+          <div class="chat-agent-info">
+            <div class="chat-agent-name">Priya · LocalBites Support</div>
+            <div class="chat-agent-status">Online · Avg reply 2 min</div>
+          </div>
+          <div class="chat-call-btn" id="chatCallBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+          <div class="chat-day-divider">TODAY · 9:41 AM</div>
+          <div class="chat-msg system">Connected to <strong>Priya</strong> — usually replies in 2 min</div>
+          <div class="chat-msg agent">
+            Hi <strong>Arjun</strong>! 👋 I'm Priya. I see you have a 3-store live order with Magnolia, Glen's and Sapna. How can I help?
+            <div class="chat-msg-time">9:41 AM</div>
+          </div>
+          <div class="chat-quick-reply-row">
+            <button class="chat-quick-reply" data-reply="Track my live order">Track my live order</button>
+            <button class="chat-quick-reply" data-reply="Refund question">Refund question</button>
+            <button class="chat-quick-reply" data-reply="Something else">Something else</button>
+          </div>
+        </div>
+
+        <div class="chat-input-bar">
+          <button class="chat-input-attach">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/>
+            </svg>
+          </button>
+          <input type="text" class="chat-input-field" id="chatInputField" placeholder="Type a message..." />
+          <button class="chat-send-btn" id="chatSendBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ═══ Order help sheet ═══ -->
+      <div class="sheet-overlay" id="orderHelpOverlay"></div>
+      <div class="sheet" id="orderHelpSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <div class="sheet-title" id="orderHelpTitle">Order help</div>
+              <div class="sheet-sub" id="orderHelpSub">#LBM4XK29P · 3 stores · Live</div>
+            </div>
+            <button class="sheet-close-btn" data-close="orderHelp">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="help-options">
+            <div class="help-option" data-helpopt="track">
+              <div class="help-option-icon steel">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                </svg>
+              </div>
+              <div class="help-option-text">
+                <div class="help-option-title">Track my order</div>
+                <div class="help-option-sub">Live partner location and ETA</div>
+              </div>
+              <svg class="help-option-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+
+            <div class="help-option" data-helpopt="late">
+              <div class="help-option-icon gold">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polyline points="12 6 12 12 16 14"/>
+                </svg>
+              </div>
+              <div class="help-option-text">
+                <div class="help-option-title">Order is late</div>
+                <div class="help-option-sub">Compensation eligible after 15 min</div>
+              </div>
+              <svg class="help-option-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+
+            <div class="help-option" data-helpopt="missing">
+              <div class="help-option-icon gold">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+                  <line x1="3.27" y1="6.96" x2="12" y2="12.01"/>
+                  <line x1="12" y1="22.08" x2="12" y2="12"/>
+                </svg>
+              </div>
+              <div class="help-option-text">
+                <div class="help-option-title">Missing or wrong item</div>
+                <div class="help-option-sub">Auto-refund within 30 min</div>
+              </div>
+              <svg class="help-option-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+
+            <div class="help-option" data-helpopt="quality">
+              <div class="help-option-icon steel">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                  <line x1="12" y1="9" x2="12" y2="13"/>
+                  <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+              </div>
+              <div class="help-option-text">
+                <div class="help-option-title">Quality issue</div>
+                <div class="help-option-sub">Cold, stale, or damaged item</div>
+              </div>
+              <svg class="help-option-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+
+            <div class="help-option" data-helpopt="agent">
+              <div class="help-option-icon forest">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+                </svg>
+              </div>
+              <div class="help-option-text">
+                <div class="help-option-title">Chat with an agent</div>
+                <div class="help-option-sub">Order context auto-shared</div>
+              </div>
+              <svg class="help-option-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+
+            <div class="help-option" data-helpopt="cancel">
+              <div class="help-option-icon danger">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="15" y1="9" x2="9" y2="15"/>
+                  <line x1="9" y1="9" x2="15" y2="15"/>
+                </svg>
+              </div>
+              <div class="help-option-text">
+                <div class="help-option-title danger">Cancel order</div>
+                <div class="help-option-sub">Available before store accepts</div>
+              </div>
+              <svg class="help-option-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Ticket detail sheet ═══ -->
+      <div class="sheet-overlay" id="ticketOverlay"></div>
+      <div class="sheet" id="ticketSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <div class="sheet-title">Ticket details</div>
+              <div class="sheet-sub">#TKT-29481 · Opened 28 APR · 9:33</div>
+            </div>
+            <button class="sheet-close-btn" data-close="ticket">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="ticket-detail-card" style="margin-top:14px;">
+            <div class="ticket-detail-header">
+              <div class="ticket-detail-status">AGENT REPLYING</div>
+              <div class="ticket-detail-id">#TKT-29481</div>
+            </div>
+            <div class="ticket-detail-subject">Cold parcel delivery — refund inquiry</div>
+            <div class="ticket-detail-msg">"Hi Arjun! Sorry to hear about the cold delivery. I've initiated a partial refund of <strong>₹120</strong> to your wallet. The full refund of ₹782 has been escalated. You'll hear back within 4 hours." — <strong>Priya</strong></div>
+            <div class="ticket-meta-grid">
+              <div class="ticket-meta-cell">
+                <div class="ticket-meta-label">RELATED ORDER</div>
+                <div class="ticket-meta-value">#LB28A4F71</div>
+              </div>
+              <div class="ticket-meta-cell">
+                <div class="ticket-meta-label">RESPONSE TIME</div>
+                <div class="ticket-meta-value">8 min</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ticket-timeline-title">PROGRESS</div>
+          <div class="timeline-row done">
+            <div class="timeline-dot"></div>
+            <div class="timeline-text">
+              <div class="timeline-step">Ticket opened</div>
+              <div class="timeline-time">28 APR · 9:33 AM</div>
+            </div>
+          </div>
+          <div class="timeline-row done">
+            <div class="timeline-dot"></div>
+            <div class="timeline-text">
+              <div class="timeline-step">Assigned to Priya</div>
+              <div class="timeline-time">28 APR · 9:34 AM</div>
+            </div>
+          </div>
+          <div class="timeline-row done">
+            <div class="timeline-dot"></div>
+            <div class="timeline-text">
+              <div class="timeline-step">Partial refund of ₹120 processed</div>
+              <div class="timeline-time">28 APR · 9:38 AM</div>
+            </div>
+          </div>
+          <div class="timeline-row active">
+            <div class="timeline-dot"></div>
+            <div class="timeline-text">
+              <div class="timeline-step">Awaiting senior review</div>
+              <div class="timeline-time">In progress · ETA 4h</div>
+            </div>
+          </div>
+          <div class="timeline-row">
+            <div class="timeline-dot"></div>
+            <div class="timeline-text">
+              <div class="timeline-step">Resolution & closure</div>
+              <div class="timeline-time">Pending</div>
+            </div>
+          </div>
+
+          <div style="margin-top:14px; display: flex; gap: 8px;">
+            <button class="modal-btn cancel" data-close="ticket" style="height:44px; flex:1; border-radius:12px; border:none; font-family:'DM Sans',sans-serif; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; cursor:pointer;">Close</button>
+            <button class="modal-btn confirm" id="ticketReplyBtn" style="height:44px; flex:1; border-radius:12px; border:none; font-family:'DM Sans',sans-serif; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; cursor:pointer;">Reply</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Topic browse sheet ═══ -->
+      <div class="sheet-overlay" id="topicOverlay"></div>
+      <div class="sheet" id="topicSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <div class="sheet-title" id="topicSheetTitle">Refunds</div>
+              <div class="sheet-sub" id="topicSheetSub">12 articles · 6 popular</div>
+            </div>
+            <button class="sheet-close-btn" data-close="topic">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="help-options" id="topicArticles">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Call modal ═══ -->
+      <div class="modal-overlay" id="callModal">
+        <div class="modal">
+          <div class="modal-content">
+            <div class="modal-icon-center">
+              <div class="modal-icon-wrap">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+                </svg>
+              </div>
+            </div>
+            <div class="modal-title">Call LocalBites support</div>
+            <div class="modal-sub">Available <strong>24/7</strong> for live orders. Standard call rates apply.</div>
+
+            <div class="call-numbers">
+              <div class="call-num-row">
+                <div class="call-num-label">TOLL-FREE</div>
+                <div class="call-num-value">1800-200-2200</div>
+              </div>
+              <div class="call-num-row">
+                <div class="call-num-label">BENGALURU</div>
+                <div class="call-num-value">+91 80 4467 9200</div>
+              </div>
+            </div>
+
+            <div class="modal-actions">
+              <button class="modal-btn cancel" id="callCancel">Cancel</button>
+              <button class="modal-btn confirm" id="callConfirm">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+                </svg>
+                Call now
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.7.6 alignment:</strong>
+  Hero with <strong>"How can we help"</strong> + glass search bar + <strong>"2 MIN AVG"</strong> response status pill · <strong>3 quick contact tiles</strong> (Live chat with 2-min wait / Call us 24/7 toll-free / Email reply in 12h) · <strong>Open ticket card</strong> with agent-replying status, message preview, sender, time-since · <strong>Recent order help</strong> with last 2 orders (multi-store live + completed Meghana) · <strong>6 help topics grid</strong> (Orders 18 / Payments 14 / Refunds 12 / Account 9 / Delivery 15 / Safety 7 articles) · <strong>5 popular FAQ accordions</strong> (cancel / refund time / missing item / late delivery / payment failed) with helpful Yes/No buttons · <strong>Live chat overlay</strong> with agent header, status dot, masked call, message bubbles, system messages, day divider, quick replies, typing indicator, attach + send · <strong>Order help sheet</strong> with 6 context-aware options (Track / Late / Missing / Quality / Chat / Cancel) · <strong>Ticket detail</strong> with progress timeline · <strong>Topic browse</strong> showing articles within a category · <strong>Call modal</strong> with toll-free + Bengaluru numbers · Footer: Report bug / Community / About + version
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'default';
+  let chatStarted = false;
+
+  // ── Refs ──
+  const searchInput = document.getElementById('searchInput');
+  const searchClear = document.getElementById('searchClear');
+  const chatOverlay = document.getElementById('chatOverlay');
+  const chatMessages = document.getElementById('chatMessages');
+  const chatInputField = document.getElementById('chatInputField');
+  const orderHelpOverlay = document.getElementById('orderHelpOverlay');
+  const orderHelpSheet = document.getElementById('orderHelpSheet');
+  const orderHelpTitle = document.getElementById('orderHelpTitle');
+  const orderHelpSub = document.getElementById('orderHelpSub');
+  const ticketOverlay = document.getElementById('ticketOverlay');
+  const ticketSheet = document.getElementById('ticketSheet');
+  const topicOverlay = document.getElementById('topicOverlay');
+  const topicSheet = document.getElementById('topicSheet');
+  const topicSheetTitle = document.getElementById('topicSheetTitle');
+  const topicSheetSub = document.getElementById('topicSheetSub');
+  const topicArticles = document.getElementById('topicArticles');
+  const callModal = document.getElementById('callModal');
+  const faqEmpty = document.getElementById('faqEmpty');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Search FAQ filter ──
+  function applyFaqSearch() {
+    const term = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    document.querySelectorAll('.faq-card').forEach(card => {
+      const search = (card.getAttribute('data-search') || '').toLowerCase();
+      const q = card.querySelector('.faq-q').textContent.toLowerCase();
+      const show = !term || search.includes(term) || q.includes(term);
+      card.classList.toggle('hidden', !show);
+      if (show) visible++;
+    });
+    faqEmpty.classList.toggle('visible', term.length > 0 && visible === 0);
+    document.getElementById('faqSubLabel').textContent = term ? `${visible} match${visible !== 1 ? 'es' : ''}` : 'Top 5 right now';
+  }
+
+  searchInput.addEventListener('input', () => {
+    searchClear.classList.toggle('visible', searchInput.value.length > 0);
+    applyFaqSearch();
+  });
+  searchClear.addEventListener('click', () => {
+    searchInput.value = '';
+    searchClear.classList.remove('visible');
+    applyFaqSearch();
+  });
+
+  // ── FAQ accordion ──
+  document.querySelectorAll('.faq-header').forEach(header => {
+    header.addEventListener('click', () => {
+      const card = header.closest('.faq-card');
+      card.classList.toggle('expanded');
+    });
+  });
+  document.querySelectorAll('.faq-helpful-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showToast(btn.textContent.trim() === 'Yes' ? 'Thanks for the feedback!' : 'Sorry to hear that — start a chat?', btn.textContent.trim() === 'Yes' ? 'success' : 'warn');
+    });
+  });
+
+  // ── Chat ──
+  function openChat() {
+    chatOverlay.classList.add('active');
+    document.getElementById('statusBar').classList.remove('dark');
+  }
+  function closeChat() {
+    chatOverlay.classList.remove('active');
+    document.getElementById('statusBar').classList.add('dark');
+  }
+  document.getElementById('qcChat').addEventListener('click', openChat);
+  document.getElementById('chatBackBtn').addEventListener('click', closeChat);
+  document.getElementById('chatCallBtn').addEventListener('click', () => callModal.classList.add('active'));
+  document.getElementById('faqEmptyChat').addEventListener('click', openChat);
+
+  function appendUserMsg(text) {
+    const msg = document.createElement('div');
+    msg.className = 'chat-msg user';
+    msg.innerHTML = `${text}<div class="chat-msg-time">9:42 AM</div>`;
+    chatMessages.appendChild(msg);
+    // Remove old quick-reply rows (after the first user message they're stale)
+    document.querySelectorAll('.chat-quick-reply-row').forEach(r => r.remove());
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+  function appendTyping() {
+    const t = document.createElement('div');
+    t.className = 'chat-typing';
+    t.id = 'chatTyping';
+    t.innerHTML = '<div class="chat-typing-dot"></div><div class="chat-typing-dot"></div><div class="chat-typing-dot"></div>';
+    chatMessages.appendChild(t);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+  function removeTyping() {
+    const t = document.getElementById('chatTyping');
+    if (t) t.remove();
+  }
+  function appendAgentMsg(text, time = '9:43 AM') {
+    const msg = document.createElement('div');
+    msg.className = 'chat-msg agent';
+    msg.innerHTML = `${text}<div class="chat-msg-time">${time}</div>`;
+    chatMessages.appendChild(msg);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function userSays(text) {
+    appendUserMsg(text);
+    setTimeout(() => {
+      appendTyping();
+      setTimeout(() => {
+        removeTyping();
+        // Pick canned response
+        const lower = text.toLowerCase();
+        let reply;
+        if (lower.includes('track')) {
+          reply = "Let me check… I can see all 3 stores are processing. <strong>Magnolia is on the way</strong> (8 min), Glen's is picking up, Sapna will arrive in 2 min. Want me to send the live tracking link?";
+        } else if (lower.includes('refund')) {
+          reply = "Of course. Could you tell me which order or store? I see <strong>#LBM4XK29P</strong> currently live — is the refund question about this one?";
+        } else if (lower.includes('something')) {
+          reply = "Sure! Tell me a bit more about what's going on and I'll do my best to help. 🙂";
+        } else {
+          reply = "Got it — let me look into that for you. One moment please…";
+        }
+        appendAgentMsg(reply);
+      }, 1400);
+    }, 400);
+  }
+
+  document.querySelectorAll('.chat-quick-reply').forEach(btn => {
+    btn.addEventListener('click', () => {
+      userSays(btn.getAttribute('data-reply'));
+    });
+  });
+  document.getElementById('chatSendBtn').addEventListener('click', () => {
+    const v = chatInputField.value.trim();
+    if (!v) return;
+    chatInputField.value = '';
+    userSays(v);
+  });
+  chatInputField.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      document.getElementById('chatSendBtn').click();
+    }
+  });
+
+  // ── Order help sheet ──
+  function openOrderHelp(orderId, name, isLive) {
+    orderHelpTitle.textContent = name;
+    orderHelpSub.textContent = `#${orderId} · ${isLive ? '3 stores · Live' : 'Delivered yesterday'}`;
+    orderHelpOverlay.classList.add('active');
+    orderHelpSheet.classList.add('active');
+  }
+  function closeOrderHelp() {
+    orderHelpOverlay.classList.remove('active');
+    orderHelpSheet.classList.remove('active');
+  }
+  orderHelpOverlay.addEventListener('click', closeOrderHelp);
+  document.querySelectorAll('[data-close="orderHelp"]').forEach(b => b.addEventListener('click', closeOrderHelp));
+  document.querySelectorAll('.order-help-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const orderId = card.getAttribute('data-order');
+      const name = card.getAttribute('data-name');
+      const isLive = card.querySelector('.ohc-icon.live') !== null;
+      openOrderHelp(orderId, name, isLive);
+    });
+  });
+  document.querySelectorAll('[data-helpopt]').forEach(opt => {
+    opt.addEventListener('click', () => {
+      const action = opt.getAttribute('data-helpopt');
+      closeOrderHelp();
+      if (action === 'agent') {
+        setTimeout(openChat, 300);
+        return;
+      }
+      const labels = {
+        track: '→ Live tracking screen',
+        late: '→ Late-order compensation flow',
+        missing: '→ Report missing item · Photo upload',
+        quality: '→ Quality issue form',
+        cancel: '→ Cancel order confirmation',
+      };
+      showToast(labels[action], 'success');
+    });
+  });
+
+  // ── Ticket sheet ──
+  document.getElementById('ticketCard').addEventListener('click', () => {
+    ticketOverlay.classList.add('active');
+    ticketSheet.classList.add('active');
+  });
+  function closeTicket() {
+    ticketOverlay.classList.remove('active');
+    ticketSheet.classList.remove('active');
+  }
+  ticketOverlay.addEventListener('click', closeTicket);
+  document.querySelectorAll('[data-close="ticket"]').forEach(b => b.addEventListener('click', closeTicket));
+  document.getElementById('ticketReplyBtn').addEventListener('click', () => {
+    closeTicket();
+    setTimeout(openChat, 300);
+  });
+
+  // ── Topic browse sheet ──
+  const TOPIC_DATA = {
+    orders: { name: 'Orders', count: 18, articles: [
+      { title: 'How to place an order', sub: 'Step-by-step guide', icon: 'steel' },
+      { title: 'Multi-store cart explained', sub: 'Mix items across local stores', icon: 'forest' },
+      { title: 'Editing or cancelling an order', sub: 'Available in first 5 min', icon: 'gold' },
+      { title: 'Group orders', sub: 'Order with friends, split bill', icon: 'steel' },
+    ]},
+    payments: { name: 'Payments', count: 14, articles: [
+      { title: 'Payment methods supported', sub: 'UPI · Card · Wallet · Net Banking', icon: 'forest' },
+      { title: 'Setting a default method', sub: 'Used at checkout automatically', icon: 'steel' },
+      { title: 'Payment security & PCI-DSS', sub: 'How we protect your data', icon: 'forest' },
+      { title: 'Wallet — adding & withdrawing money', sub: 'Top up, transfer to bank', icon: 'gold' },
+    ]},
+    refunds: { name: 'Refunds', count: 12, articles: [
+      { title: 'When will I get my refund?', sub: 'Wallet instant · UPI/Card 3-5 days', icon: 'gold' },
+      { title: 'Refund policy', sub: 'What qualifies and what doesn\'t', icon: 'steel' },
+      { title: 'Auto-refunds explained', sub: 'Missing item, store rejects, etc.', icon: 'forest' },
+      { title: 'Track an existing refund', sub: 'See current status', icon: 'steel' },
+    ]},
+    account: { name: 'Account', count: 9, articles: [
+      { title: 'Verify email & phone', sub: 'Add a layer of security', icon: 'forest' },
+      { title: 'Change phone number', sub: 'OTP re-verification required', icon: 'steel' },
+      { title: 'Delete my account', sub: '30-day grace period', icon: 'danger' },
+      { title: 'Managing addresses', sub: 'Home, work, other', icon: 'gold' },
+    ]},
+    delivery: { name: 'Delivery', count: 15, articles: [
+      { title: 'Delivery partner safety', sub: 'Masked numbers · privacy', icon: 'forest' },
+      { title: 'Tracking your order', sub: 'Live map and ETA', icon: 'steel' },
+      { title: 'Delivery zones in Bengaluru', sub: 'Coverage map', icon: 'gold' },
+      { title: 'Late delivery compensation', sub: '15+ min past ETA', icon: 'gold' },
+    ]},
+    safety: { name: 'Safety & privacy', count: 7, articles: [
+      { title: 'Reporting unsafe behaviour', sub: 'Anonymous reports', icon: 'danger' },
+      { title: 'Privacy of your data', sub: 'How we use & protect it', icon: 'forest' },
+      { title: 'Two-factor authentication', sub: 'Extra login security', icon: 'steel' },
+      { title: 'Blocking a partner or store', sub: 'No future interactions', icon: 'danger' },
+    ]},
+  };
+  function openTopic(topicKey) {
+    const data = TOPIC_DATA[topicKey];
+    if (!data) return;
+    topicSheetTitle.textContent = data.name;
+    topicSheetSub.textContent = `${data.count} articles · curated for you`;
+    topicArticles.innerHTML = '';
+    data.articles.forEach(article => {
+      const row = document.createElement('div');
+      row.className = 'help-option';
+      row.innerHTML = `
+        <div class="help-option-icon ${article.icon}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <div class="help-option-text">
+          <div class="help-option-title">${article.title}</div>
+          <div class="help-option-sub">${article.sub}</div>
+        </div>
+        <svg class="help-option-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+      `;
+      row.addEventListener('click', () => {
+        closeTopic();
+        showToast(`→ ${article.title}`);
+      });
+      topicArticles.appendChild(row);
+    });
+    topicOverlay.classList.add('active');
+    topicSheet.classList.add('active');
+  }
+  function closeTopic() {
+    topicOverlay.classList.remove('active');
+    topicSheet.classList.remove('active');
+  }
+  topicOverlay.addEventListener('click', closeTopic);
+  document.querySelectorAll('[data-close="topic"]').forEach(b => b.addEventListener('click', closeTopic));
+  document.querySelectorAll('[data-topic]').forEach(tile => {
+    tile.addEventListener('click', () => openTopic(tile.getAttribute('data-topic')));
+  });
+
+  // ── Call modal ──
+  document.getElementById('qcCall').addEventListener('click', () => callModal.classList.add('active'));
+  document.getElementById('callCancel').addEventListener('click', () => callModal.classList.remove('active'));
+  document.getElementById('callConfirm').addEventListener('click', () => {
+    callModal.classList.remove('active');
+    showToast('📞 Connecting to LocalBites support · 1800-200-2200', 'success');
+  });
+
+  // ── Other ──
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to Account'));
+  document.getElementById('qcEmail').addEventListener('click', () => showToast('→ help@localbites.app · Reply within 12h'));
+  document.getElementById('seeAllOrders').addEventListener('click', () => showToast('→ Order History (Screen 39)'));
+  document.getElementById('reportBug').addEventListener('click', () => showToast('→ Bug report form'));
+  document.getElementById('community').addEventListener('click', () => showToast('→ community.localbites.app'));
+  document.getElementById('about').addEventListener('click', () => showToast('→ About LocalBites'));
+
+  // ── Scenarios ──
+  function reset() {
+    closeChat();
+    closeOrderHelp();
+    closeTicket();
+    closeTopic();
+    callModal.classList.remove('active');
+    searchInput.value = '';
+    searchClear.classList.remove('visible');
+    document.querySelectorAll('.faq-card').forEach(c => c.classList.remove('expanded', 'hidden'));
+    faqEmpty.classList.remove('visible');
+    document.getElementById('faqSubLabel').textContent = 'Top 5 right now';
+    bodyScroll.scrollTop = 0;
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      // default
+    }
+    else if (scenario === 'chat') {
+      setTimeout(() => openChat(), 400);
+      setTimeout(() => {
+        // Auto-tap quick reply
+        document.querySelector('.chat-quick-reply[data-reply="Track my live order"]').click();
+      }, 1300);
+    }
+    else if (scenario === 'search') {
+      setTimeout(() => {
+        searchInput.focus();
+        const term = 'refund';
+        let i = 0;
+        const typer = setInterval(() => {
+          searchInput.value = term.substring(0, i + 1);
+          searchInput.dispatchEvent(new Event('input'));
+          i++;
+          if (i >= term.length) {
+            clearInterval(typer);
+            showToast('Found 2 articles matching "refund"', 'success');
+          }
+        }, 100);
+      }, 400);
+    }
+    else if (scenario === 'order-help') {
+      setTimeout(() => {
+        document.querySelector('.order-help-card[data-order="LBM4XK29P"]').click();
+      }, 500);
+    }
+    else if (scenario === 'ticket') {
+      setTimeout(() => {
+        document.getElementById('ticketCard').click();
+      }, 500);
+    }
+    else if (scenario === 'faq') {
+      setTimeout(() => {
+        const card = document.querySelector('.faq-card[data-faq="refund-time"]');
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 200);
+      setTimeout(() => {
+        const card = document.querySelector('.faq-card[data-faq="refund-time"]');
+        card.classList.add('expanded');
+        showToast('FAQ expanded · See answer + helpful vote', 'success');
+      }, 800);
+    }
+    else if (scenario === 'topic') {
+      setTimeout(() => openTopic('refunds'), 400);
+    }
+    else if (scenario === 'call') {
+      setTimeout(() => callModal.classList.add('active'), 400);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  document.getElementById('statusBar').classList.add('dark');
+  // Hero is dark, but the body scroll obscures the hero status bar — our hero is at top so status text needs to be light
+  document.getElementById('statusBar').classList.remove('dark');
+  runScenario('default');
+</script>
+
+</body>
+</html>

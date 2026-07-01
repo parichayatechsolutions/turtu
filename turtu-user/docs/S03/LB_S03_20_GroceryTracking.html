@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S03 — Grocery Tracking</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Top nav */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 12px;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 6;
+  }
+  .top-nav-row {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .top-nav-text { flex: 1; min-width: 0; }
+  .top-nav-title {
+    font-family: 'DM Sans', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.15;
+    letter-spacing: 0.04em;
+  }
+  .top-nav-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .live-dot {
+    width: 6px; height: 6px;
+    background: var(--danger);
+    border-radius: 50%;
+    animation: livePulse 1.5s ease-in-out infinite;
+  }
+  @keyframes livePulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+  }
+
+  /* Body scroll */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 0 0 100px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── Hero ETA card ── */
+  .hero-eta {
+    background: linear-gradient(180deg, var(--forest) 0%, var(--pine) 100%);
+    padding: 22px 18px 24px;
+    color: white;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-eta::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -30px;
+    width: 160px; height: 160px;
+    background: rgba(146,202,175,0.4);
+    border-radius: 50%;
+    filter: blur(40px);
+  }
+  .hero-eta::after {
+    content: '';
+    position: absolute;
+    bottom: -30px; left: -20px;
+    width: 120px; height: 120px;
+    background: rgba(255,192,31,0.28);
+    border-radius: 50%;
+    filter: blur(40px);
+  }
+
+  .hero-eta-row {
+    display: flex; align-items: center; gap: 14px;
+    position: relative;
+    z-index: 2;
+  }
+  .hero-bolt {
+    width: 64px; height: 64px;
+    background: var(--amber);
+    border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink);
+    flex-shrink: 0;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.30);
+    position: relative;
+  }
+  .hero-bolt::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border: 2px solid rgba(255,192,31,0.35);
+    border-radius: 22px;
+    animation: ringExpand 2s ease-out infinite;
+  }
+  @keyframes ringExpand {
+    0% { transform: scale(1); opacity: 0.7; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+
+  .hero-eta-text { flex: 1; min-width: 0; }
+  .hero-eta-label {
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .hero-eta-value {
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+  .hero-eta-value strong { color: var(--amber); font-weight: 600; }
+  .hero-eta-sub {
+    font-size: 12px;
+    color: rgba(255,255,255,0.85);
+    margin-top: 4px;
+  }
+  .hero-eta-sub strong { color: white; font-weight: 600; }
+
+  /* Delivered hero variant */
+  .hero-delivered {
+    text-align: center;
+    padding: 30px 18px 28px;
+    position: relative;
+    z-index: 2;
+  }
+  .delivered-check {
+    width: 72px; height: 72px;
+    background: var(--amber);
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    color: var(--ink);
+    margin-bottom: 14px;
+    animation: deliveredScale 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    box-shadow: 0 12px 28px rgba(0,29,47,0.30);
+  }
+  @keyframes deliveredScale {
+    from { transform: scale(0); }
+    to { transform: scale(1); }
+  }
+  .delivered-title {
+    font-family: 'Fraunces', serif;
+    font-size: 26px;
+    font-weight: 500;
+    color: white;
+    margin-bottom: 4px;
+    letter-spacing: -0.01em;
+  }
+  .delivered-sub {
+    font-size: 12px;
+    color: rgba(255,255,255,0.8);
+  }
+  .delivered-sub strong { color: white; font-weight: 600; }
+
+  /* ── Map placeholder ── */
+  .map-card {
+    margin: 12px 12px 0;
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    position: relative;
+    height: 160px;
+  }
+  .map-bg {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(135deg, #E8F0E5 0%, #D8E5D6 100%);
+  }
+  .map-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(0deg, rgba(0,29,47,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,29,47,0.04) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .map-route {
+    position: absolute;
+    top: 50%; left: 0;
+    width: 100%;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .map-pin {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    z-index: 3;
+    display: flex; flex-direction: column;
+    align-items: center;
+  }
+  .pin-store {
+    left: 18%;
+    top: 60%;
+  }
+  .pin-home {
+    left: 78%;
+    top: 60%;
+  }
+  .pin-icon {
+    width: 32px; height: 32px;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px rgba(0,29,47,0.25);
+  }
+  .pin-icon > * {
+    transform: rotate(45deg);
+  }
+  .pin-store .pin-icon {
+    background: var(--ink);
+    color: var(--amber);
+  }
+  .pin-home .pin-icon {
+    background: var(--forest);
+    color: white;
+  }
+  .pin-label {
+    background: white;
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-top: 6px;
+    box-shadow: 0 2px 6px rgba(0,29,47,0.15);
+    letter-spacing: 0.04em;
+  }
+
+  /* Moving partner icon */
+  .map-partner {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    z-index: 4;
+    transition: left 0.5s ease;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .partner-bubble {
+    background: var(--amber);
+    color: var(--ink);
+    border-radius: 100px;
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    margin-bottom: 2px;
+    box-shadow: 0 4px 10px rgba(0,29,47,0.20);
+    white-space: nowrap;
+  }
+  .partner-icon {
+    width: 30px; height: 30px;
+    background: var(--ink);
+    color: white;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px rgba(0,29,47,0.30);
+    border: 2px solid white;
+  }
+
+  .map-distance {
+    position: absolute;
+    bottom: 8px; right: 8px;
+    background: white;
+    border-radius: 100px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+    box-shadow: 0 4px 10px rgba(0,29,47,0.10);
+    z-index: 5;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .map-distance svg { color: var(--forest); }
+
+  /* Map disabled state when not OFD */
+  .map-card.disabled .map-partner { display: none; }
+  .map-card.disabled::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: rgba(255,255,255,0.5);
+    z-index: 6;
+  }
+  .map-card.disabled .map-overlay {
+    position: absolute; inset: 0;
+    z-index: 7;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--slate);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    padding: 0 20px;
+  }
+  .map-card.disabled .map-overlay::before {
+    content: '🚚';
+    margin-right: 6px;
+  }
+
+  /* ── Substitution notification card ── */
+  .sub-notif {
+    margin: 12px 12px 0;
+    background: linear-gradient(135deg, #FFF8E1, #FFE082);
+    border: 2px solid var(--gold);
+    border-radius: 16px;
+    padding: 14px;
+    display: none;
+    box-shadow: 0 8px 24px rgba(255,192,31,0.25);
+    animation: subNotifIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .sub-notif.visible { display: block; }
+  @keyframes subNotifIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .sub-notif-header {
+    display: flex; align-items: flex-start; gap: 10px;
+    margin-bottom: 12px;
+  }
+  .sub-notif-icon-wrap {
+    width: 40px; height: 40px;
+    background: var(--ink);
+    color: var(--amber);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .sub-notif-title-wrap { flex: 1; min-width: 0; }
+  .sub-notif-title {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 2px;
+  }
+  .sub-notif-sub {
+    font-size: 11px;
+    color: var(--ink);
+    opacity: 0.75;
+    line-height: 1.4;
+  }
+  .sub-notif-sub strong { font-weight: 700; opacity: 1; }
+
+  .sub-notif-timer {
+    background: rgba(0,29,47,0.10);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--ink);
+    flex-shrink: 0;
+    display: flex; align-items: center; gap: 4px;
+    letter-spacing: 0.04em;
+  }
+  .sub-notif-timer svg { color: var(--ink); }
+
+  /* Sub items comparison */
+  .sub-compare {
+    background: white;
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+    display: flex;
+    gap: 6px;
+  }
+  .sub-compare-side {
+    flex: 1;
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px;
+    border-radius: 10px;
+    position: relative;
+  }
+  .sub-compare-side.from {
+    background: #fef2f2;
+  }
+  .sub-compare-side.to {
+    background: var(--frost);
+  }
+  .sub-compare-arrow {
+    color: var(--ink);
+    align-self: center;
+    flex-shrink: 0;
+  }
+  .sub-compare-img {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, #FFF8E1, #FFE082);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .sub-compare-text { flex: 1; min-width: 0; }
+  .sub-compare-label {
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 1px;
+  }
+  .sub-compare-side.from .sub-compare-label { color: var(--danger); }
+  .sub-compare-side.to .sub-compare-label { color: var(--pine); }
+  .sub-compare-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sub-compare-price {
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 1px;
+    font-weight: 600;
+  }
+  .sub-compare-side.from .sub-compare-price {
+    text-decoration: line-through;
+    color: var(--danger);
+  }
+  .sub-compare-side.to .sub-compare-price {
+    color: var(--pine);
+  }
+
+  .sub-savings-tag {
+    display: inline-block;
+    background: var(--forest);
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-left: 4px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* Sub action buttons */
+  .sub-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .sub-btn {
+    flex: 1;
+    height: 44px;
+    border: none;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .sub-btn:active { transform: scale(0.97); }
+  .sub-btn-decline {
+    background: white;
+    color: var(--ink);
+    border: 1.5px solid var(--mist);
+  }
+  .sub-btn-decline:hover { border-color: var(--slate); }
+  .sub-btn-accept {
+    background: var(--ink);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.20);
+  }
+
+  /* Sub success/declined banner */
+  .sub-result {
+    margin: 12px 12px 0;
+    border-radius: 14px;
+    padding: 14px;
+    display: none;
+    align-items: flex-start; gap: 10px;
+  }
+  .sub-result.visible { display: flex; }
+  .sub-result.accepted, .sub-result.auto {
+    background: var(--frost);
+    border: 1px solid var(--sage);
+  }
+  .sub-result.declined {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+  }
+  .sub-result-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .sub-result.accepted .sub-result-icon, .sub-result.auto .sub-result-icon {
+    background: var(--forest);
+    color: white;
+  }
+  .sub-result.declined .sub-result-icon {
+    background: var(--danger);
+    color: white;
+  }
+  .sub-result-text { flex: 1; }
+  .sub-result-title {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .sub-result.accepted .sub-result-title, .sub-result.auto .sub-result-title { color: var(--pine); }
+  .sub-result.declined .sub-result-title { color: var(--danger); }
+  .sub-result-desc {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .sub-result.accepted .sub-result-desc, .sub-result.auto .sub-result-desc { color: var(--pine); }
+  .sub-result.declined .sub-result-desc { color: var(--danger); }
+  .sub-result-desc strong { font-weight: 700; }
+
+  /* ── Cancellation banner ── */
+  .cancel-banner {
+    margin: 12px 12px 0;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 14px;
+    padding: 14px;
+    display: none;
+    align-items: flex-start; gap: 10px;
+  }
+  .cancel-banner.visible { display: flex; }
+  .cancel-icon {
+    width: 36px; height: 36px;
+    background: var(--danger);
+    color: white;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .cancel-text { flex: 1; }
+  .cancel-title { font-size: 13px; font-weight: 700; color: var(--danger); margin-bottom: 2px; }
+  .cancel-desc { font-size: 11px; color: var(--danger); line-height: 1.5; }
+
+  /* ── Progress timeline ── */
+  .timeline-card {
+    margin: 12px 12px 0;
+    background: white;
+    border-radius: 16px;
+    padding: 16px 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .timeline-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .timeline-title-link {
+    color: var(--forest);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .timeline-step {
+    display: flex; gap: 12px;
+    position: relative;
+  }
+  .timeline-step:not(:last-child) {
+    padding-bottom: 16px;
+  }
+  .timeline-step:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 13px;
+    top: 28px;
+    bottom: 0;
+    width: 2px;
+    background: var(--mist);
+  }
+  .timeline-step.complete::before,
+  .timeline-step.active::before {
+    background: var(--forest);
+  }
+
+  .timeline-dot {
+    width: 28px; height: 28px;
+    background: white;
+    border: 2px solid var(--mist);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--slate);
+    flex-shrink: 0;
+    z-index: 1;
+    position: relative;
+  }
+  .timeline-step.complete .timeline-dot {
+    background: var(--forest);
+    border-color: var(--forest);
+    color: white;
+  }
+  .timeline-step.active .timeline-dot {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.25);
+  }
+  .timeline-step.active .timeline-dot::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    opacity: 0.3;
+    animation: ringExpand 1.8s ease-out infinite;
+  }
+
+  .timeline-content {
+    flex: 1;
+    padding-top: 2px;
+    min-width: 0;
+  }
+  .timeline-step-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--slate);
+    margin-bottom: 2px;
+  }
+  .timeline-step.complete .timeline-step-title,
+  .timeline-step.active .timeline-step-title {
+    color: var(--ink);
+  }
+  .timeline-step-time {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.04em;
+    font-weight: 600;
+  }
+  .timeline-step.active .timeline-step-time {
+    color: var(--forest);
+    font-weight: 700;
+  }
+  .timeline-step-desc {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.4;
+    margin-top: 4px;
+  }
+  .timeline-step.active .timeline-step-desc { color: var(--ink); }
+
+  /* Inline mini sub event in timeline */
+  .timeline-sub-event {
+    background: var(--frost);
+    border: 1px dashed var(--sage);
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--pine);
+    line-height: 1.4;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .timeline-sub-event.declined {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: var(--danger);
+  }
+  .timeline-sub-event svg { flex-shrink: 0; }
+  .timeline-sub-event strong { font-weight: 700; }
+
+  /* ── Partner card ── */
+  .partner-card {
+    margin: 12px 12px 0;
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    display: none;
+    flex-direction: column; gap: 12px;
+  }
+  .partner-card.visible { display: flex; }
+  .partner-row {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .partner-avatar {
+    width: 56px; height: 56px;
+    background: linear-gradient(135deg, var(--forest), var(--pine));
+    color: white;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    flex-shrink: 0;
+    border: 3px solid var(--frost);
+  }
+  .partner-info { flex: 1; min-width: 0; }
+  .partner-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+  .partner-vehicle {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.4;
+  }
+  .partner-vehicle strong { color: var(--ink); font-weight: 600; }
+  .partner-rating-pill {
+    background: var(--frost);
+    color: var(--pine);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    display: inline-flex; align-items: center; gap: 3px;
+    margin-top: 4px;
+  }
+  .partner-rating-pill svg { color: var(--gold); }
+
+  .partner-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .partner-action-btn {
+    flex: 1;
+    height: 44px;
+    background: white;
+    border: 1.5px solid var(--mist);
+    color: var(--ink);
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .partner-action-btn:active { transform: scale(0.98); }
+  .partner-action-btn:hover { border-color: var(--slate); }
+  .partner-action-btn.primary {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+    box-shadow: 0 4px 12px rgba(0,29,47,0.15);
+  }
+
+  /* ── Order summary mini ── */
+  .summary-card {
+    margin: 12px 12px 0;
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .summary-card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .summary-card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .summary-card-action {
+    background: transparent;
+    border: none;
+    color: var(--forest);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    padding: 4px 6px;
+    border-radius: 6px;
+  }
+  .summary-meta {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.5;
+    margin-top: 4px;
+  }
+  .summary-meta strong { color: var(--ink); font-weight: 600; }
+
+  .summary-row-sm {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px;
+    padding: 5px 0;
+  }
+  .summary-row-sm.total {
+    padding-top: 10px;
+    margin-top: 4px;
+    border-top: 1px dashed var(--mist);
+  }
+  .summary-row-sm .v {
+    font-weight: 600; color: var(--ink);
+  }
+  .summary-row-sm.total .v {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .summary-row-sm.refund .v { color: var(--forest); }
+
+  /* ── Help/cancel card ── */
+  .help-card {
+    margin: 12px 12px 0;
+    background: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    transition: all 0.15s;
+  }
+  .help-card:hover { background: var(--paper); }
+  .help-card:active { transform: scale(0.99); }
+  .help-icon {
+    width: 32px; height: 32px;
+    background: var(--paper);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--steel);
+    flex-shrink: 0;
+  }
+  .help-text { flex: 1; }
+  .help-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .help-sub { font-size: 10px; color: var(--slate); margin-top: 1px; }
+  .help-arrow { color: var(--slate); }
+
+  /* Rating prompt (delivered scenario) */
+  .rate-card {
+    margin: 12px 12px 0;
+    background: linear-gradient(135deg, #FFE9A8, #FFC01F);
+    border-radius: 16px;
+    padding: 16px;
+    display: none;
+    text-align: center;
+  }
+  .rate-card.visible { display: block; }
+  .rate-title {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+  .rate-stars {
+    display: flex; justify-content: center; gap: 6px;
+    margin-bottom: 8px;
+  }
+  .rate-star {
+    width: 32px; height: 32px;
+    color: rgba(0,29,47,0.25);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .rate-star:active { transform: scale(0.92); }
+  .rate-star.filled { color: var(--ink); transform: scale(1.05); }
+  .rate-sub {
+    font-size: 11px;
+    color: var(--ink);
+    opacity: 0.75;
+  }
+
+  /* Sticky bottom action */
+  .action-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    padding: 12px 16px 24px;
+    border-top: 1px solid var(--mist);
+    box-shadow: 0 -8px 24px rgba(0,29,47,0.06);
+    z-index: 10;
+    display: flex; gap: 8px;
+  }
+  .secondary-btn {
+    flex: 1;
+    height: 48px;
+    background: white;
+    color: var(--ink);
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    transition: all 0.15s;
+  }
+  .secondary-btn:active { transform: scale(0.98); }
+  .secondary-btn:hover { border-color: var(--slate); }
+  .primary-btn {
+    flex: 1.4;
+    height: 48px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.20);
+  }
+  .primary-btn:active { transform: scale(0.98); }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 110px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Grocery Tracking</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 3 · Screen 20 of 20 · Sprint 3 Complete!</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.4.3</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="confirmed">✅ Confirmed</button>
+    <button class="scenario-btn" data-scenario="packing">📦 Packing</button>
+    <button class="scenario-btn warn" data-scenario="sub-notif">🔄 Sub Notification</button>
+    <button class="scenario-btn" data-scenario="sub-auto">✅ Auto-Refund</button>
+    <button class="scenario-btn" data-scenario="ofd">🚚 Out for Delivery</button>
+    <button class="scenario-btn" data-scenario="delivered">🎉 Delivered</button>
+    <button class="scenario-btn danger" data-scenario="sub-declined">❌ Sub Declined</button>
+    <button class="scenario-btn danger" data-scenario="cancelled">⚠️ Cancelled</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="icon-btn" id="backBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </div>
+          <div class="top-nav-text">
+            <div class="top-nav-title">Order #LB89C3F4A</div>
+            <div class="top-nav-sub">
+              <span class="live-dot"></span>
+              <span id="liveSubText">LIVE · Updated just now</span>
+            </div>
+          </div>
+          <div class="icon-btn" id="helpIconBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Hero ETA -->
+        <div class="hero-eta" id="heroEta">
+          <div class="hero-eta-row" id="heroEtaRow">
+            <div class="hero-bolt" id="heroBolt">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+            </div>
+            <div class="hero-eta-text">
+              <div class="hero-eta-label" id="heroEtaLabel">ARRIVING IN</div>
+              <div class="hero-eta-value" id="heroEtaValue"><strong>18–22 min</strong></div>
+              <div class="hero-eta-sub" id="heroEtaSub">to <strong>Koramangala 1st Block</strong> · Cold-chain enabled</div>
+            </div>
+          </div>
+
+          <div class="hero-delivered" id="heroDelivered" style="display:none;">
+            <div class="delivered-check">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <div class="delivered-title">Delivered!</div>
+            <div class="delivered-sub">Enjoy your groceries · <strong>Order #LB89C3F4A</strong></div>
+          </div>
+        </div>
+
+        <!-- Map -->
+        <div class="map-card disabled" id="mapCard">
+          <div class="map-bg"></div>
+          <div class="map-grid"></div>
+
+          <!-- Route SVG -->
+          <svg class="map-route" viewBox="0 0 100 30" preserveAspectRatio="none">
+            <path d="M 18 20 Q 35 5, 50 18 T 78 20" stroke="var(--forest)" stroke-width="0.8" fill="none" stroke-linecap="round" stroke-dasharray="2 1.5"/>
+          </svg>
+
+          <!-- Store pin -->
+          <div class="map-pin pin-store">
+            <div class="pin-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M3 9l1-5h16l1 5M3 9v11h6v-7h6v7h6V9M3 9h18"/>
+              </svg>
+            </div>
+            <div class="pin-label">DARK STORE</div>
+          </div>
+
+          <!-- Home pin -->
+          <div class="map-pin pin-home">
+            <div class="pin-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+              </svg>
+            </div>
+            <div class="pin-label">HOME</div>
+          </div>
+
+          <!-- Moving partner -->
+          <div class="map-partner" id="mapPartner" style="left: 35%; top: 35%;">
+            <div class="partner-bubble">Vinay R.</div>
+            <div class="partner-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="1" y="3" width="15" height="13" rx="2"/>
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+                <circle cx="5.5" cy="18.5" r="2.5"/>
+                <circle cx="18.5" cy="18.5" r="2.5"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="map-distance">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+            <span id="mapDistanceText">1.2 km away</span>
+          </div>
+
+          <div class="map-overlay" id="mapOverlay">Map activates when out for delivery</div>
+        </div>
+
+        <!-- Sub notification -->
+        <div class="sub-notif" id="subNotif">
+          <div class="sub-notif-header">
+            <div class="sub-notif-icon-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="17 1 21 5 17 9"/>
+                <path d="M3 11V9a4 4 0 014-4h14"/>
+                <polyline points="7 23 3 19 7 15"/>
+                <path d="M21 13v2a4 4 0 01-4 4H3"/>
+              </svg>
+            </div>
+            <div class="sub-notif-title-wrap">
+              <div class="sub-notif-title">An item is out of stock</div>
+              <div class="sub-notif-sub">We found a great alternative. Accept or decline within <strong id="timerText">14:52</strong></div>
+            </div>
+            <div class="sub-notif-timer">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              <span id="timerLabel">15 MIN</span>
+            </div>
+          </div>
+
+          <div class="sub-compare">
+            <div class="sub-compare-side from">
+              <div class="sub-compare-img">🧈</div>
+              <div class="sub-compare-text">
+                <div class="sub-compare-label">UNAVAILABLE</div>
+                <div class="sub-compare-name">Amul Butter Salted</div>
+                <div class="sub-compare-price">₹245 · 500g</div>
+              </div>
+            </div>
+            <svg class="sub-compare-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+              <polyline points="12 5 19 12 12 19"/>
+            </svg>
+            <div class="sub-compare-side to">
+              <div class="sub-compare-img">🧈</div>
+              <div class="sub-compare-text">
+                <div class="sub-compare-label">SUGGESTED</div>
+                <div class="sub-compare-name">Britannia Salted <span class="sub-savings-tag">–₹15</span></div>
+                <div class="sub-compare-price">₹230 · 500g</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sub-actions">
+            <button class="sub-btn sub-btn-decline" id="subDeclineBtn">Decline</button>
+            <button class="sub-btn sub-btn-accept" id="subAcceptBtn">
+              Accept Substitute
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sub result (auto / accepted / declined) -->
+        <div class="sub-result auto" id="subResultAuto">
+          <div class="sub-result-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <div class="sub-result-text">
+            <div class="sub-result-title">Auto-substitution applied · You save ₹15</div>
+            <div class="sub-result-desc"><strong>Britannia Salted Butter 500g</strong> replaces Amul. <strong>₹15 will be refunded</strong> to your UPI in 2-3 business days.</div>
+          </div>
+        </div>
+
+        <div class="sub-result accepted" id="subResultAccepted">
+          <div class="sub-result-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <div class="sub-result-text">
+            <div class="sub-result-title">Substitute accepted · ₹15 refund</div>
+            <div class="sub-result-desc">Britannia Salted Butter is being packed. The ₹15 difference will be refunded to your UPI in 2-3 business days.</div>
+          </div>
+        </div>
+
+        <div class="sub-result declined" id="subResultDeclined">
+          <div class="sub-result-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </div>
+          <div class="sub-result-text">
+            <div class="sub-result-title">Substitute declined · ₹490 refund</div>
+            <div class="sub-result-desc">Amul Butter (×2) has been removed. The rest of your order continues as planned. <strong>₹490 will be refunded</strong> to your UPI in 2-3 business days.</div>
+          </div>
+        </div>
+
+        <!-- Cancellation banner -->
+        <div class="cancel-banner" id="cancelBanner">
+          <div class="cancel-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="15" y1="9" x2="9" y2="15"/>
+              <line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+          </div>
+          <div class="cancel-text">
+            <div class="cancel-title">Order cancelled</div>
+            <div class="cancel-desc">You cancelled at 9:43 AM · <strong>₹714 will be refunded</strong> to UPI in 2-3 business days.</div>
+          </div>
+        </div>
+
+        <!-- Partner card -->
+        <div class="partner-card" id="partnerCard">
+          <div class="partner-row">
+            <div class="partner-avatar">V</div>
+            <div class="partner-info">
+              <div class="partner-name">Vinay R. is on the way</div>
+              <div class="partner-vehicle">Honda Activa · <strong>KA-03-MR-7842</strong></div>
+              <div class="partner-rating-pill">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                4.7 · 1.2k deliveries
+              </div>
+            </div>
+          </div>
+          <div class="partner-actions">
+            <button class="partner-action-btn" id="messagePartnerBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+              </svg>
+              Message
+            </button>
+            <button class="partner-action-btn primary" id="callPartnerBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+              </svg>
+              Call partner
+            </button>
+          </div>
+        </div>
+
+        <!-- Rate prompt (delivered) -->
+        <div class="rate-card" id="rateCard">
+          <div class="rate-title">How was your order?</div>
+          <div class="rate-stars" id="rateStars">
+            <svg class="rate-star" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+            <svg class="rate-star" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+            <svg class="rate-star" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+            <svg class="rate-star" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+            <svg class="rate-star" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+          </div>
+          <div class="rate-sub">Tap a star to rate · We'll ask follow-ups</div>
+        </div>
+
+        <!-- Timeline -->
+        <div class="timeline-card">
+          <div class="timeline-title">
+            <span>Order timeline</span>
+            <button class="timeline-title-link" id="timelineLink">View all</button>
+          </div>
+
+          <div class="timeline-step" id="tStep1">
+            <div class="timeline-dot">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-step-title">Order Confirmed</div>
+              <div class="timeline-step-time">9:42 AM · 5 items · 2.4 kg</div>
+              <div class="timeline-step-desc" id="tStep1Desc">We received your order and will start packing shortly.</div>
+            </div>
+          </div>
+
+          <div class="timeline-step" id="tStep2">
+            <div class="timeline-dot">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+              </svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-step-title">Packing your order</div>
+              <div class="timeline-step-time" id="tStep2Time">Pending</div>
+              <div class="timeline-step-desc" id="tStep2Desc">Picking, weighing and cold-chain packing your items.</div>
+              <div class="timeline-sub-event" id="tStep2SubEvent" style="display:none;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span><strong>1 substitution</strong> · Britannia replaces Amul Butter · <strong>₹15 refund</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline-step" id="tStep3">
+            <div class="timeline-dot">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="1" y="3" width="15" height="13" rx="2"/>
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+                <circle cx="5.5" cy="18.5" r="2.5"/>
+                <circle cx="18.5" cy="18.5" r="2.5"/>
+              </svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-step-title">Out for delivery</div>
+              <div class="timeline-step-time" id="tStep3Time">Pending</div>
+              <div class="timeline-step-desc" id="tStep3Desc">Vinay R. will drop your order to your door.</div>
+            </div>
+          </div>
+
+          <div class="timeline-step" id="tStep4">
+            <div class="timeline-dot">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+                <polyline points="9 22 9 12 15 12 15 22"/>
+              </svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-step-title">Delivered</div>
+              <div class="timeline-step-time" id="tStep4Time">Pending</div>
+              <div class="timeline-step-desc" id="tStep4Desc">Your groceries will arrive at <strong>Koramangala 1st Block</strong>.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Order summary mini -->
+        <div class="summary-card">
+          <div class="summary-card-header">
+            <div class="summary-card-title">Order summary</div>
+            <button class="summary-card-action" id="viewFullBtn">View full →</button>
+          </div>
+          <div class="summary-meta">5 items · 2.4 kg · Paid via UPI · 9876543210@paytm</div>
+          <div class="summary-row-sm" style="margin-top: 10px;">
+            <div>Item total</div>
+            <div class="v">₹814</div>
+          </div>
+          <div class="summary-row-sm" style="color: var(--forest);">
+            <div>Coupon + deals</div>
+            <div class="v" style="color: var(--forest); font-weight: 700;">– ₹176</div>
+          </div>
+          <div class="summary-row-sm refund" id="summaryRefundRow" style="display:none;">
+            <div id="summaryRefundLabel">Substitution refund</div>
+            <div class="v" id="summaryRefundValue">– ₹15</div>
+          </div>
+          <div class="summary-row-sm">
+            <div>Handling · GST · Tip · FREE delivery</div>
+            <div class="v">₹76</div>
+          </div>
+          <div class="summary-row-sm total">
+            <div>Total paid</div>
+            <div class="v" id="summaryTotal">₹714</div>
+          </div>
+        </div>
+
+        <!-- Help / Cancel -->
+        <div class="help-card" id="helpCard">
+          <div class="help-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+          </div>
+          <div class="help-text">
+            <div class="help-title" id="helpCardTitle">Need help with this order?</div>
+            <div class="help-sub" id="helpCardSub">Cancel for free for 2 minutes · Contact support anytime</div>
+          </div>
+          <svg class="help-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+      </div>
+
+      <!-- Sticky bottom action -->
+      <div class="action-bar">
+        <button class="secondary-btn" id="actionSecondary">Help</button>
+        <button class="primary-btn" id="actionPrimary">
+          <span id="actionPrimaryLabel">Continue Shopping</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.4.3 alignment:</strong>
+  <strong>4-state grocery progress timeline</strong> (Confirmed → Packing → Out for delivery → Delivered) · Live tracking with map + partner card · <strong>Mid-pack substitution notification</strong> with Accept/Decline + <strong>15-minute window</strong> · Auto-substitute when cheaper (refund difference) · Substitution declined → item removed, refund, order continues · Cold-chain enabled · Cancel free for 2 min · Peak-End delivered animation
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'confirmed';
+  let currentStep = 0; // 0=confirmed, 1=packing, 2=ofd, 3=delivered
+  let timerInterval = null;
+  let timerSec = 15 * 60; // 15-minute window
+
+  // ── Refs ──
+  const heroEta = document.getElementById('heroEta');
+  const heroEtaRow = document.getElementById('heroEtaRow');
+  const heroEtaLabel = document.getElementById('heroEtaLabel');
+  const heroEtaValue = document.getElementById('heroEtaValue');
+  const heroEtaSub = document.getElementById('heroEtaSub');
+  const heroDelivered = document.getElementById('heroDelivered');
+  const liveSubText = document.getElementById('liveSubText');
+  const mapCard = document.getElementById('mapCard');
+  const mapPartner = document.getElementById('mapPartner');
+  const mapDistanceText = document.getElementById('mapDistanceText');
+  const subNotif = document.getElementById('subNotif');
+  const subResultAuto = document.getElementById('subResultAuto');
+  const subResultAccepted = document.getElementById('subResultAccepted');
+  const subResultDeclined = document.getElementById('subResultDeclined');
+  const cancelBanner = document.getElementById('cancelBanner');
+  const partnerCard = document.getElementById('partnerCard');
+  const rateCard = document.getElementById('rateCard');
+  const timerText = document.getElementById('timerText');
+  const timerLabel = document.getElementById('timerLabel');
+  const tStep1 = document.getElementById('tStep1');
+  const tStep2 = document.getElementById('tStep2');
+  const tStep3 = document.getElementById('tStep3');
+  const tStep4 = document.getElementById('tStep4');
+  const tStep1Desc = document.getElementById('tStep1Desc');
+  const tStep2Time = document.getElementById('tStep2Time');
+  const tStep2Desc = document.getElementById('tStep2Desc');
+  const tStep2SubEvent = document.getElementById('tStep2SubEvent');
+  const tStep3Time = document.getElementById('tStep3Time');
+  const tStep4Time = document.getElementById('tStep4Time');
+  const tStep4Desc = document.getElementById('tStep4Desc');
+  const summaryRefundRow = document.getElementById('summaryRefundRow');
+  const summaryRefundLabel = document.getElementById('summaryRefundLabel');
+  const summaryRefundValue = document.getElementById('summaryRefundValue');
+  const summaryTotal = document.getElementById('summaryTotal');
+  const helpCard = document.getElementById('helpCard');
+  const helpCardTitle = document.getElementById('helpCardTitle');
+  const helpCardSub = document.getElementById('helpCardSub');
+  const actionSecondary = document.getElementById('actionSecondary');
+  const actionPrimary = document.getElementById('actionPrimary');
+  const actionPrimaryLabel = document.getElementById('actionPrimaryLabel');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Set step state ──
+  function setStep(stepIndex) {
+    currentStep = stepIndex;
+    const steps = [tStep1, tStep2, tStep3, tStep4];
+    steps.forEach((s, i) => {
+      s.classList.remove('complete', 'active');
+      if (i < stepIndex) s.classList.add('complete');
+      else if (i === stepIndex) s.classList.add('active');
+    });
+  }
+
+  // ── Sub buttons ──
+  document.getElementById('subAcceptBtn').addEventListener('click', () => {
+    stopTimer();
+    subNotif.classList.remove('visible');
+    subResultAccepted.classList.add('visible');
+    summaryRefundRow.style.display = '';
+    summaryRefundLabel.textContent = 'Substitution refund (Britannia)';
+    summaryRefundValue.textContent = '– ₹15';
+    summaryTotal.textContent = '₹699';
+    tStep2SubEvent.style.display = '';
+    showToast('Substitute accepted · ₹15 refund processed', 'success');
+  });
+
+  document.getElementById('subDeclineBtn').addEventListener('click', () => {
+    stopTimer();
+    subNotif.classList.remove('visible');
+    subResultDeclined.classList.add('visible');
+    summaryRefundRow.style.display = '';
+    summaryRefundLabel.textContent = 'Item refund (Amul Butter)';
+    summaryRefundValue.textContent = '– ₹490';
+    summaryTotal.textContent = '₹224';
+    tStep2SubEvent.style.display = '';
+    tStep2SubEvent.classList.add('declined');
+    tStep2SubEvent.querySelector('span').innerHTML = '<strong>1 item declined</strong> · Amul Butter removed · <strong>₹490 refund</strong>';
+    showToast('Item declined · ₹490 refund processed', 'warn');
+  });
+
+  // ── Timer ──
+  function startTimer() {
+    timerSec = 15 * 60 - 8; // start at 14:52 for visual interest
+    updateTimerDisplay();
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      timerSec--;
+      if (timerSec <= 0) {
+        stopTimer();
+        showToast('Substitution window expired · Item removed', 'warn');
+        document.getElementById('subDeclineBtn').click();
+        return;
+      }
+      updateTimerDisplay();
+    }, 1000);
+  }
+  function stopTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  function updateTimerDisplay() {
+    const mm = Math.floor(timerSec / 60);
+    const ss = timerSec % 60;
+    const display = `${mm}:${ss.toString().padStart(2, '0')}`;
+    if (timerText) timerText.textContent = display;
+    // Update timer pill label too
+    if (mm < 5) timerLabel.textContent = display;
+  }
+
+  // ── Other actions ──
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to home'));
+  document.getElementById('helpIconBtn').addEventListener('click', () => showToast('→ Help center'));
+  helpCard.addEventListener('click', () => showToast('→ Cancel order or get support'));
+  document.getElementById('viewFullBtn').addEventListener('click', () => showToast('→ Full order details'));
+  document.getElementById('timelineLink').addEventListener('click', () => showToast('→ Full timeline'));
+  document.getElementById('messagePartnerBtn').addEventListener('click', () => showToast('→ Chat with Vinay R.'));
+  document.getElementById('callPartnerBtn').addEventListener('click', () => showToast('📞 Calling Vinay R...'));
+  actionSecondary.addEventListener('click', () => showToast('→ Help center'));
+  actionPrimary.addEventListener('click', () => {
+    if (activeScenario === 'delivered') {
+      showToast('🛒 Reordering this — Heading to cart!', 'success');
+    } else {
+      showToast('← Continue shopping (Home)');
+    }
+  });
+
+  // Star rating
+  const stars = document.querySelectorAll('.rate-star');
+  stars.forEach((star, i) => {
+    star.addEventListener('click', () => {
+      stars.forEach((s, j) => s.classList.toggle('filled', j <= i));
+      const labels = ['', 'Sorry to hear that', 'Could be better', 'OK', 'Great!', 'Perfect ⭐'];
+      showToast(`${labels[i+1]} · Rating saved`, 'success');
+    });
+  });
+
+  // ── Scenarios ──
+  function reset() {
+    stopTimer();
+    setStep(0);
+    subNotif.classList.remove('visible');
+    subResultAuto.classList.remove('visible');
+    subResultAccepted.classList.remove('visible');
+    subResultDeclined.classList.remove('visible');
+    cancelBanner.classList.remove('visible');
+    partnerCard.classList.remove('visible');
+    rateCard.classList.remove('visible');
+    summaryRefundRow.style.display = 'none';
+    tStep2SubEvent.style.display = 'none';
+    tStep2SubEvent.classList.remove('declined');
+    tStep2SubEvent.querySelector('span').innerHTML = '<strong>1 substitution</strong> · Britannia replaces Amul Butter · <strong>₹15 refund</strong>';
+    mapCard.classList.add('disabled');
+    document.querySelectorAll('.rate-star').forEach(s => s.classList.remove('filled'));
+
+    heroEtaRow.style.display = 'flex';
+    heroDelivered.style.display = 'none';
+    heroEtaLabel.textContent = 'ARRIVING IN';
+    heroEtaValue.innerHTML = '<strong>18–22 min</strong>';
+    heroEtaSub.innerHTML = 'to <strong>Koramangala 1st Block</strong> · Cold-chain enabled';
+    liveSubText.textContent = 'LIVE · Updated just now';
+
+    summaryTotal.textContent = '₹714';
+    helpCardTitle.textContent = 'Need help with this order?';
+    helpCardSub.textContent = 'Cancel for free for 2 minutes · Contact support anytime';
+    actionPrimaryLabel.textContent = 'Continue Shopping';
+
+    bodyScroll.scrollTop = 0;
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'confirmed') {
+      setStep(0);
+      tStep1Desc.textContent = 'We received your order and will start packing in a moment.';
+      heroEtaValue.innerHTML = '<strong>20–25 min</strong>';
+      liveSubText.textContent = 'LIVE · Order placed 1 min ago';
+    }
+    else if (scenario === 'packing') {
+      setStep(1);
+      tStep2Time.textContent = '9:45 AM';
+      tStep2Desc.textContent = 'Picking, weighing and cold-chain packing your items now.';
+      heroEtaValue.innerHTML = '<strong>18–22 min</strong>';
+      liveSubText.textContent = 'LIVE · Packing in progress';
+      setTimeout(() => showToast('Your order is being packed', 'success'), 200);
+    }
+    else if (scenario === 'sub-notif') {
+      setStep(1);
+      tStep2Time.textContent = '9:46 AM';
+      tStep2Desc.textContent = 'Picking your items · 1 substitution needs your input.';
+      subNotif.classList.add('visible');
+      heroEtaValue.innerHTML = '<strong>20–25 min</strong>';
+      liveSubText.textContent = 'LIVE · Action needed';
+      startTimer();
+      setTimeout(() => {
+        subNotif.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 400);
+      setTimeout(() => showToast('Action needed: substitute available', 'warn'), 800);
+    }
+    else if (scenario === 'sub-auto') {
+      setStep(1);
+      tStep2Time.textContent = '9:47 AM';
+      tStep2Desc.textContent = 'Packing your order with 1 auto-substitution.';
+      tStep2SubEvent.style.display = '';
+      subResultAuto.classList.add('visible');
+      summaryRefundRow.style.display = '';
+      summaryRefundLabel.textContent = 'Substitution refund (Britannia)';
+      summaryRefundValue.textContent = '– ₹15';
+      summaryTotal.textContent = '₹699';
+      heroEtaValue.innerHTML = '<strong>17–22 min</strong>';
+      setTimeout(() => showToast('Cheaper sub auto-applied · ₹15 refunded', 'success'), 400);
+    }
+    else if (scenario === 'ofd') {
+      setStep(2);
+      tStep2Time.textContent = '9:45 AM';
+      tStep2Desc.textContent = 'Picked, weighed and cold-chain packed.';
+      tStep3Time.textContent = '9:58 AM';
+      tStep3Desc.innerHTML = '<strong>Vinay R.</strong> picked up your order on Honda Activa.';
+      mapCard.classList.remove('disabled');
+      partnerCard.classList.add('visible');
+      heroEtaValue.innerHTML = '<strong>8–10 min</strong>';
+      heroEtaSub.innerHTML = 'On the way · <strong>1.2 km away</strong>';
+      liveSubText.textContent = 'LIVE · 8 min away';
+      setTimeout(() => showToast('Vinay R. is on the way!', 'success'), 200);
+      // Animate the partner along the route
+      let i = 0;
+      const positions = [
+        { left: '35%', top: '35%', dist: '1.2 km away' },
+        { left: '50%', top: '20%', dist: '0.9 km away' },
+        { left: '65%', top: '35%', dist: '0.6 km away' },
+      ];
+      mapPartner.style.left = positions[0].left;
+      mapPartner.style.top = positions[0].top;
+      mapDistanceText.textContent = positions[0].dist;
+      const mapTick = setInterval(() => {
+        i++;
+        if (i >= positions.length || activeScenario !== 'ofd') {
+          clearInterval(mapTick);
+          return;
+        }
+        mapPartner.style.left = positions[i].left;
+        mapPartner.style.top = positions[i].top;
+        mapDistanceText.textContent = positions[i].dist;
+      }, 1400);
+    }
+    else if (scenario === 'delivered') {
+      setStep(3);
+      tStep2Time.textContent = '9:45 AM';
+      tStep3Time.textContent = '9:58 AM';
+      tStep3Desc.innerHTML = '<strong>Vinay R.</strong> picked up your order.';
+      tStep4Time.textContent = '10:08 AM';
+      tStep4Desc.innerHTML = 'Delivered to <strong>Koramangala 1st Block</strong> · 26 min total';
+      heroEtaRow.style.display = 'none';
+      heroDelivered.style.display = '';
+      liveSubText.textContent = 'COMPLETED · 26 min ago';
+      rateCard.classList.add('visible');
+      partnerCard.classList.add('visible');
+      mapCard.classList.add('disabled');
+      // Cancel out the live dot
+      document.querySelector('.live-dot').style.background = 'var(--forest)';
+      helpCardTitle.textContent = 'Issue with this order?';
+      helpCardSub.textContent = 'Report missing item · Get help · 24 hr window';
+      actionPrimaryLabel.textContent = 'Reorder';
+      setTimeout(() => showToast('🎉 Delivered in 26 min — enjoy!', 'success'), 600);
+    }
+    else if (scenario === 'sub-declined') {
+      setStep(1);
+      tStep2Time.textContent = '9:48 AM';
+      tStep2Desc.textContent = 'Packing rest of order · 1 item declined.';
+      tStep2SubEvent.style.display = '';
+      tStep2SubEvent.classList.add('declined');
+      tStep2SubEvent.querySelector('span').innerHTML = '<strong>1 item declined</strong> · Amul Butter removed · <strong>₹490 refund</strong>';
+      subResultDeclined.classList.add('visible');
+      summaryRefundRow.style.display = '';
+      summaryRefundLabel.textContent = 'Item refund (Amul Butter)';
+      summaryRefundValue.textContent = '– ₹490';
+      summaryTotal.textContent = '₹224';
+      heroEtaValue.innerHTML = '<strong>15–20 min</strong>';
+      setTimeout(() => showToast('Item removed · ₹490 refund initiated', 'warn'), 400);
+    }
+    else if (scenario === 'cancelled') {
+      setStep(0);
+      cancelBanner.classList.add('visible');
+      heroEtaLabel.textContent = 'CANCELLED';
+      heroEtaValue.innerHTML = '<strong style="color: white;">Order cancelled</strong>';
+      heroEtaSub.innerHTML = 'Refund initiated · ETA 2-3 business days';
+      heroEta.style.background = 'linear-gradient(180deg, var(--danger) 0%, #991B1B 100%)';
+      document.getElementById('heroBolt').innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+      document.getElementById('heroBolt').style.background = 'white';
+      document.getElementById('heroBolt').style.color = 'var(--danger)';
+      tStep1Desc.textContent = 'Order received and confirmed.';
+      tStep2Time.textContent = 'Cancelled before packing started';
+      tStep2Desc.textContent = 'Order was cancelled at 9:43 AM.';
+      // Mark step 2 as a cancelled state
+      tStep2.classList.remove('active');
+      tStep3.style.opacity = '0.4';
+      tStep4.style.opacity = '0.4';
+      liveSubText.textContent = 'CANCELLED · 1 min ago';
+      document.querySelector('.live-dot').style.background = 'var(--danger)';
+      helpCardTitle.textContent = 'Refund support';
+      helpCardSub.textContent = 'Track ₹714 refund · Open a ticket';
+      actionPrimaryLabel.textContent = 'Order again';
+      summaryRefundRow.style.display = '';
+      summaryRefundLabel.textContent = 'Full refund';
+      summaryRefundValue.textContent = '– ₹714';
+      summaryTotal.textContent = '₹0';
+      setTimeout(() => showToast('Order cancelled · ₹714 refund processing', 'danger'), 200);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      // Reset hero on scenario change so cancelled background doesn't stick
+      heroEta.style.background = '';
+      document.getElementById('heroBolt').innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
+      document.getElementById('heroBolt').style.background = '';
+      document.getElementById('heroBolt').style.color = '';
+      document.querySelector('.live-dot').style.background = '';
+      tStep3.style.opacity = '';
+      tStep4.style.opacity = '';
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    heroEta.style.background = '';
+    document.getElementById('heroBolt').innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
+    document.getElementById('heroBolt').style.background = '';
+    document.getElementById('heroBolt').style.color = '';
+    document.querySelector('.live-dot').style.background = '';
+    tStep3.style.opacity = '';
+    tStep4.style.opacity = '';
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('confirmed');
+</script>
+
+</body>
+</html>

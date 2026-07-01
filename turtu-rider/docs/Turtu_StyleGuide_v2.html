@@ -1,0 +1,2232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turtu — Design System v2.0</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          brand: {
+            midnight: '#001D2F',
+            forest:   '#008D67',
+            pine:     '#306B30',
+            steel:    '#33617E',
+            slate:    '#5C8198',
+            amber:    '#FFC01F',
+            gold:     '#DE980D',
+            sage:     '#92CAAF',
+            frost:    '#DEF3DF',
+            mist:     '#E1E4EC',
+            paper:    '#F5F5F5',
+          },
+          dark: {
+            bg:       '#1A1D1F',
+            surface:  '#25282B',
+            elevated: '#2F3337',
+            border:   'rgba(255,255,255,0.08)',
+            textPrimary:   'rgba(255,255,255,0.90)',
+            textSecondary: 'rgba(255,255,255,0.55)',
+            textTertiary:  'rgba(255,255,255,0.30)',
+          }
+        },
+        fontFamily: {
+          display: ['Fraunces', 'serif'],
+          body:    ['DM Sans', 'sans-serif'],
+        },
+        borderRadius: {
+          'card':   '12px',
+          'card-lg':'16px',
+          'sheet':  '24px',
+          'hero':   '20px',
+        },
+        boxShadow: {
+          'card':   '0 2px 16px rgba(0,29,47,0.07)',
+          'card-md':'0 4px 20px rgba(0,29,47,0.10)',
+          'lg':     '0 8px 28px rgba(0,29,47,0.16)',
+          'green':  '0 4px 16px rgba(0,141,103,0.35)',
+          'amber':  '0 4px 16px rgba(255,192,31,0.45)',
+          'sheet':  '0 -4px 32px rgba(0,29,47,0.14)',
+        },
+        fontSize: {
+          'display': ['32px', { lineHeight: '1.2',  fontWeight: '500' }],
+          'h1':      ['24px', { lineHeight: '1.3',  fontWeight: '500' }],
+          'h2':      ['20px', { lineHeight: '1.35', fontWeight: '500' }],
+          'h3':      ['17px', { lineHeight: '1.4',  fontWeight: '600' }],
+          'body':    ['15px', { lineHeight: '1.6',  fontWeight: '400' }],
+          'small':   ['13px', { lineHeight: '1.5',  fontWeight: '400' }],
+          'caption': ['11px', { lineHeight: '1.4',  fontWeight: '400' }],
+          'label':   ['11px', { lineHeight: '1.3',  fontWeight: '500' }],
+        },
+        spacing: {
+          '1':  '4px',
+          '2':  '8px',
+          '3':  '12px',
+          '4':  '16px',
+          '5':  '20px',
+          '6':  '24px',
+          '8':  '32px',
+          '10': '40px',
+          '12': '48px',
+          '14': '56px',
+        }
+      }
+    }
+  }
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,300;1,9..144,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+<style>
+  /* ── CSS Variables ── */
+  :root {
+    --ink:     #001D2F;
+    --forest:  #008D67;
+    --pine:    #306B30;
+    --steel:   #33617E;
+    --slate:   #5C8198;
+    --amber:   #FFC01F;
+    --gold:    #DE980D;
+    --sage:    #92CAAF;
+    --frost:   #DEF3DF;
+    --mist:    #E1E4EC;
+    --paper:   #F5F5F5;
+    --white:   #FFFFFF;
+    --danger:  #DC2626;
+
+    /* Dark mode tokens */
+    --dark-bg:       #1A1D1F;
+    --dark-surface:  #25282B;
+    --dark-elevated: #2F3337;
+    --dark-border:   rgba(255,255,255,0.08);
+    --dark-text-1:   rgba(255,255,255,0.90);
+    --dark-text-2:   rgba(255,255,255,0.55);
+    --dark-text-3:   rgba(255,255,255,0.30);
+    --dark-forest:   #00A878;
+    --dark-amber:    #E6AD1A;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.5;
+    font-size: 14px;
+  }
+
+  h1,h2,h3,h4,h5 { font-family: 'Fraunces', serif; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--paper); }
+  ::-webkit-scrollbar-thumb { background: var(--mist); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--slate); }
+
+  /* ── Animations ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-16px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.5; transform: scale(0.8); }
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes checkDraw {
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes popIn {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.4); }
+    70%  { transform: scale(0.9); }
+    100% { transform: scale(1); }
+  }
+
+  .fade-up  { animation: fadeUp 0.55s ease both; }
+  .slide-in { animation: slideIn 0.45s ease both; }
+
+  /* ── Layout ── */
+  .sidebar {
+    position: fixed; top: 0; left: 0;
+    width: 230px; height: 100vh;
+    background: var(--ink);
+    overflow-y: auto; z-index: 100;
+    padding: 28px 0 28px;
+    display: flex; flex-direction: column;
+  }
+  .sidebar-brand { padding: 0 20px 24px; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 16px; }
+  .sidebar-logo {
+    width: 38px; height: 38px;
+    background: var(--forest); border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 10px;
+  }
+  .sidebar-nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 20px; font-size: 12px; font-weight: 500;
+    color: rgba(255,255,255,0.5); cursor: pointer;
+    transition: all 0.15s ease; text-decoration: none;
+    border-left: 2px solid transparent;
+  }
+  .sidebar-nav-item:hover { color: white; background: rgba(255,255,255,0.05); border-left-color: rgba(255,255,255,0.2); }
+  .sidebar-nav-item.active { color: var(--amber); background: rgba(255,192,31,0.08); border-left-color: var(--amber); }
+  .sidebar-group-label {
+    padding: 16px 20px 6px; font-size: 9px; font-weight: 700;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: rgba(255,255,255,0.22);
+  }
+  .main-content { margin-left: 230px; padding: 40px 52px 100px; max-width: 1140px; }
+
+  /* ── Section structure ── */
+  .sg-section { margin-bottom: 64px; animation: fadeUp 0.5s ease both; }
+  .sg-section-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--slate); margin-bottom: 6px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .sg-section-label::after { content:''; flex:1; height:1px; background: var(--mist); }
+  .sg-section-title { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 600; color: var(--ink); margin-bottom: 20px; }
+
+  /* ── Cards ── */
+  .card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 16px rgba(0,29,47,0.07); }
+  .card-ink    { background: var(--ink);    color: white; border-radius: 12px; padding: 24px; }
+  .card-forest { background: var(--forest); color: white; border-radius: 12px; padding: 24px; }
+  .card-frost  { background: var(--frost);  border: 1px solid var(--sage); border-radius: 12px; padding: 24px; }
+  .card-amber  { background: var(--amber);  border-radius: 12px; padding: 24px; }
+  .card-steel  { background: var(--steel);  color: white; border-radius: 12px; padding: 24px; }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-weight: 500;
+    transition: all 0.18s ease; white-space: nowrap;
+    border-radius: 8px;
+  }
+  /* Web default sizes */
+  .btn-primary   { background: var(--forest); color: white; padding: 12px 22px; font-size: 14px; }
+  .btn-primary:hover   { background: var(--pine); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,141,103,0.38); }
+  .btn-secondary { background: var(--ink); color: white; padding: 12px 22px; font-size: 14px; }
+  .btn-secondary:hover { background: #002a42; transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,29,47,0.3); }
+  .btn-accent    { background: var(--amber); color: var(--ink); padding: 12px 22px; font-size: 14px; font-weight: 700; }
+  .btn-accent:hover    { background: var(--gold); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(255,192,31,0.45); }
+  .btn-ghost     { background: transparent; color: var(--forest); padding: 11px 22px; font-size: 14px; border: 1.5px solid var(--forest); }
+  .btn-ghost:hover     { background: var(--frost); }
+  .btn-outline   { background: transparent; color: var(--ink); padding: 11px 22px; font-size: 14px; border: 1.5px solid var(--mist); }
+  .btn-outline:hover   { border-color: var(--slate); }
+  .btn-steel     { background: var(--steel); color: white; padding: 12px 22px; font-size: 14px; }
+  .btn-steel:hover     { background: #2a5068; transform: translateY(-1px); }
+  .btn-danger    { background: var(--danger); color: white; padding: 12px 22px; font-size: 14px; }
+  .btn-danger:hover    { background: #b91c1c; transform: translateY(-1px); }
+  .btn-sm { padding: 8px 16px !important; font-size: 12px !important; border-radius: 6px !important; }
+  .btn-lg { padding: 15px 30px !important; font-size: 16px !important; border-radius: 10px !important; }
+
+  /* Mobile button sizes — corrected per UX doc */
+  .btn-mobile-cta {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; height: 56px; background: var(--forest); color: white;
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600;
+    border: none; border-radius: 12px; cursor: pointer;
+    transition: all 0.18s ease;
+    box-shadow: 0 2px 12px rgba(0,141,103,0.25);
+  }
+  .btn-mobile-cta:active { transform: scale(0.98); opacity: 0.9; }
+  .btn-mobile-primary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 48px; padding: 0 20px;
+    background: var(--forest); color: white;
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500;
+    border: none; border-radius: 8px; cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .btn-mobile-primary:active { transform: scale(0.96); }
+  .btn-mobile-secondary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 44px; padding: 0 20px;
+    background: transparent; color: var(--forest);
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500;
+    border: 1.5px solid var(--forest); border-radius: 8px; cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .btn-mobile-secondary:active { background: var(--frost); }
+  .btn-mobile-ghost {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 44px; padding: 0 20px;
+    background: transparent; color: var(--slate);
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 400;
+    border: none; cursor: pointer;
+  }
+  .btn-mobile-danger {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 44px; padding: 0 20px;
+    background: #fef2f2; color: var(--danger);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+    border: 1px solid #fecaca; border-radius: 8px; cursor: pointer;
+  }
+  .btn-disabled {
+    background: var(--mist) !important; color: var(--slate) !important;
+    cursor: not-allowed !important; pointer-events: none;
+    box-shadow: none !important; transform: none !important;
+  }
+
+  /* ── Tags ── */
+  .tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 100px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.03em;
+  }
+  .tag-green  { background: var(--frost); color: var(--pine);  border: 1px solid var(--sage); }
+  .tag-blue   { background: #e4eff6;      color: var(--steel); }
+  .tag-amber  { background: #fff8e1;      color: var(--gold);  border: 1px solid #ffe082; }
+  .tag-ink    { background: var(--ink);   color: white; }
+  .tag-red    { background: #fef2f2;      color: var(--danger); border: 1px solid #fecaca; }
+  .tag-slate  { background: var(--mist);  color: var(--slate); }
+
+  /* ── Inputs ── */
+  .inp {
+    width: 100%; padding: 11px 14px;
+    border: 1.5px solid var(--mist); border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px;
+    color: var(--ink); background: white; outline: none;
+    transition: border 0.15s ease, box-shadow 0.15s ease;
+    height: 48px;
+  }
+  .inp:focus { border-color: var(--forest); box-shadow: 0 0 0 3px rgba(0,141,103,0.12); }
+  .inp::placeholder { color: #b0bec5; }
+  .inp-error   { border-color: var(--danger) !important; box-shadow: 0 0 0 3px rgba(220,38,38,0.10) !important; }
+  .inp-success { border-color: var(--forest) !important; box-shadow: 0 0 0 3px rgba(0,141,103,0.12) !important; }
+  .inp-disabled { background: var(--paper) !important; color: var(--slate) !important; cursor: not-allowed; }
+  .label       { display: block; font-size: 11px; font-weight: 500; color: var(--ink); margin-bottom: 5px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .helper      { font-size: 11px; color: var(--slate); margin-top: 4px; }
+  .helper-error { color: var(--danger); }
+  .helper-ok    { color: var(--forest); }
+
+  /* ── Toggle ── */
+  .toggle-wrap { position: relative; display: inline-block; width: 48px; height: 28px; }
+  .toggle-wrap input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: var(--mist); border-radius: 28px; transition: 0.2s;
+  }
+  .toggle-slider:before {
+    content: ''; position: absolute;
+    height: 22px; width: 22px; left: 3px; bottom: 3px;
+    background: white; border-radius: 50%; transition: 0.2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  }
+  .toggle-wrap input:checked + .toggle-slider { background: var(--forest); }
+  .toggle-wrap input:checked + .toggle-slider:before { transform: translateX(20px); }
+
+  /* ── Alerts ── */
+  .alert { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 10px; font-size: 13px; line-height: 1.5; }
+  .alert-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .alert-success { background: var(--frost);   border: 1px solid var(--sage); color: var(--pine); }
+  .alert-info    { background: #e4eff6;         border: 1px solid #b0cfe0;    color: var(--steel); }
+  .alert-warning { background: #fff8e1;         border: 1px solid #ffe082;    color: #92400e; }
+  .alert-error   { background: #fef2f2;         border: 1px solid #fecaca;    color: var(--danger); }
+
+  /* ── Skeleton ── */
+  .skeleton {
+    background: linear-gradient(90deg, #e8eaed 25%, #f5f5f5 50%, #e8eaed 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 6px;
+  }
+
+  /* ── Progress bar ── */
+  .progress-track { height: 8px; background: var(--mist); border-radius: 100px; overflow: hidden; }
+  .progress-fill  { height: 100%; border-radius: 100px; background: var(--forest); transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+
+  /* ── Mobile frame ── */
+  .mobile-frame {
+    width: 390px; min-height: 200px;
+    background: var(--paper); border-radius: 24px;
+    overflow: hidden; box-shadow: 0 8px 32px rgba(0,29,47,0.18);
+    border: 8px solid var(--ink); position: relative;
+  }
+  .mobile-status-bar {
+    height: 44px; background: white;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; font-size: 11px; font-weight: 600; color: var(--ink);
+    border-bottom: 1px solid var(--mist);
+  }
+  .mobile-content { padding: 16px; background: var(--paper); }
+
+  /* ── Bottom sheet ── */
+  .bottom-sheet {
+    background: white;
+    border-radius: 24px 24px 0 0;
+    padding: 0;
+    box-shadow: 0 -4px 32px rgba(0,29,47,0.14);
+  }
+  .bottom-sheet-handle {
+    width: 36px; height: 4px; background: var(--mist);
+    border-radius: 2px; margin: 12px auto 0;
+  }
+  .bottom-sheet-content { padding: 16px 20px 24px; }
+
+  /* ── Bottom tab bar ── */
+  .bottom-tab-bar {
+    height: 80px; background: white;
+    border-top: 1px solid var(--mist);
+    display: flex; align-items: center; justify-content: space-around;
+    padding: 0 8px 16px;
+  }
+  .tab-item {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    flex: 1; padding: 8px 4px; cursor: pointer; min-width: 44px;
+  }
+  .tab-icon { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
+  .tab-label { font-size: 10px; font-weight: 500; color: var(--slate); }
+  .tab-item.active .tab-label { color: var(--forest); font-weight: 600; }
+
+  /* ── Top nav bar (mobile inner screen) ── */
+  .mobile-top-bar {
+    height: 56px; background: white;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--mist);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .back-btn {
+    width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+    background: var(--paper); border-radius: 10px; cursor: pointer;
+    font-size: 18px; color: var(--ink);
+  }
+
+  /* ── Toast ── */
+  .toast {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--ink); color: white;
+    padding: 12px 16px; border-radius: 12px;
+    font-size: 13px; font-weight: 500;
+    animation: toastIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both;
+    box-shadow: 0 4px 20px rgba(0,29,47,0.25);
+    max-width: 320px;
+  }
+  .toast-success { background: var(--forest); }
+  .toast-warning { background: var(--gold); color: var(--ink); }
+  .toast-error   { background: var(--danger); }
+
+  /* ── Chip / Filter pill ── */
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 100px;
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    border: 1.5px solid var(--mist); background: white; color: var(--slate);
+    transition: all 0.15s ease; white-space: nowrap;
+    min-height: 36px;
+  }
+  .chip:active { transform: scale(0.96); }
+  .chip.active { background: var(--forest); color: white; border-color: var(--forest); }
+  .chip-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .chip-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── Empty state ── */
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center;
+    text-align: center; padding: 48px 32px; gap: 12px;
+  }
+  .empty-icon {
+    width: 64px; height: 64px;
+    background: var(--paper); border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; margin-bottom: 4px;
+  }
+
+  /* ── Product card (2-col) ── */
+  .product-card {
+    background: white; border-radius: 12px;
+    overflow: hidden; box-shadow: 0 2px 12px rgba(0,29,47,0.07);
+    cursor: pointer; transition: transform 0.18s ease;
+  }
+  .product-card:active { transform: scale(0.97); }
+  .product-card-img { width: 100%; aspect-ratio: 1/1; object-fit: cover; background: var(--mist); }
+  .product-card-body { padding: 10px 12px 12px; }
+
+  /* ── List item ── */
+  .list-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 16px; background: white;
+    border-bottom: 1px solid var(--mist);
+    cursor: pointer; transition: background 0.1s ease;
+    min-height: 64px;
+  }
+  .list-item:active { background: var(--paper); }
+  .list-item:last-child { border-bottom: none; }
+
+  /* ── Quantity stepper ── */
+  .qty-stepper {
+    display: inline-flex; align-items: center; gap: 0;
+    background: var(--forest); border-radius: 8px; overflow: hidden;
+    height: 36px;
+  }
+  .qty-btn {
+    width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+    background: transparent; border: none; color: white; font-size: 18px;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: background 0.1s;
+  }
+  .qty-btn:active { background: rgba(0,0,0,0.15); }
+  .qty-value { min-width: 32px; text-align: center; color: white; font-size: 15px; font-weight: 600; font-family: 'DM Sans', sans-serif; }
+
+  /* ── Status stepper ── */
+  .status-step { display: flex; align-items: flex-start; gap: 12px; position: relative; }
+  .step-dot { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; }
+  .step-line { position: absolute; left: 9px; top: 22px; width: 2px; height: calc(100% + 8px); background: var(--mist); }
+  .step-line.done { background: var(--forest); }
+
+  /* ── Dark card ── */
+  .dark-card { background: var(--dark-surface); border-radius: 12px; padding: 20px; border: 1px solid var(--dark-border); }
+
+  /* ── Code block ── */
+  .code-block { background: var(--ink); border-radius: 12px; padding: 18px 20px; font-family: 'DM Sans', monospace; font-size: 12px; line-height: 1.9; color: #a8d8b8; overflow-x: auto; }
+  .code-comment { color: #4a6a7a; }
+  .code-key     { color: #92CAAF; }
+  .code-val     { color: #FFC01F; }
+  .code-str     { color: #f9a8d4; }
+  .tw { display: inline-block; background: var(--mist); color: var(--ink); border-radius: 5px; padding: 2px 7px; font-size: 11px; font-family: monospace; font-weight: 600; }
+
+  /* ── Page header ── */
+  .page-header {
+    background: linear-gradient(135deg, var(--ink) 0%, var(--steel) 65%, var(--forest) 100%);
+    border-radius: 20px; padding: 40px; margin-bottom: 52px;
+    position: relative; overflow: hidden;
+  }
+  .page-header::before { content:''; position:absolute; top:-60px; right:-60px; width:240px; height:240px; border-radius:50%; background:rgba(255,192,31,0.08); }
+  .page-header::after  { content:''; position:absolute; bottom:-40px; left:30px; width:160px; height:160px; border-radius:50%; background:rgba(0,141,103,0.12); }
+  .page-header-inner { position: relative; z-index: 1; }
+
+  /* ── Swatch ── */
+  .swatch { border-radius: 12px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,29,47,0.09); transition: transform 0.2s ease, box-shadow 0.2s ease; cursor: default; }
+  .swatch:hover { transform: translateY(-5px); box-shadow: 0 10px 28px rgba(0,29,47,0.16); }
+  .swatch-color { height: 72px; }
+  .swatch-info  { background: white; padding: 10px 12px; }
+  .swatch-name  { font-size: 11px; font-weight: 700; color: var(--ink); letter-spacing: 0.04em; }
+  .swatch-hex   { font-size: 11px; color: var(--slate); font-family: monospace; margin-top: 1px; }
+  .swatch-use   { font-size: 10px; color: #aaa; margin-top: 3px; line-height: 1.4; }
+  .swatch-grid  { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px,1fr)); gap: 14px; }
+  .color-group-label { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; margin-top: 24px; }
+
+  /* ── Divider ── */
+  .divider { height: 1px; background: var(--mist); margin: 48px 0; }
+
+  /* ── Table ── */
+  .sg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .sg-table th { text-align:left; padding:10px 14px; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--slate); border-bottom:1px solid var(--mist); }
+  .sg-table td { padding:12px 14px; border-bottom:1px solid var(--mist); color:var(--ink); }
+  .sg-table tr:last-child td { border-bottom:none; }
+  .sg-table tr:hover td { background:var(--paper); }
+
+  /* ── Stat card ── */
+  .stat-card { background:white; border-radius:12px; padding:20px; box-shadow:0 2px 12px rgba(0,29,47,0.07); border-top:3px solid var(--forest); }
+
+  /* ── Avatar ── */
+  .avatar { border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; color:white; flex-shrink:0; }
+
+  /* ── Mobile menu btn ── */
+  .mobile-menu-btn { display:none; position:fixed; top:16px; left:16px; z-index:200; background:var(--ink); border:none; color:white; width:40px; height:40px; border-radius:9px; cursor:pointer; align-items:center; justify-content:center; font-size:18px; }
+
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); transition: transform 0.3s ease; }
+    .sidebar.open { transform: translateX(0); }
+    .main-content { margin-left:0; padding:70px 20px 60px; }
+    .mobile-menu-btn { display:flex; }
+    .swatch-grid { grid-template-columns: repeat(auto-fill, minmax(120px,1fr)); }
+    .mobile-frame { width: 100%; max-width: 390px; }
+  }
+</style>
+</head>
+<body>
+
+<button class="mobile-menu-btn" onclick="document.querySelector('.sidebar').classList.toggle('open')" aria-label="Menu">☰</button>
+
+<!-- ── SIDEBAR ── -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="sidebar-logo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z" fill="white" opacity="0.3"/>
+        <circle cx="12" cy="12" r="3" fill="white"/>
+      </svg>
+    </div>
+    <div style="font-family:'Fraunces',serif;color:white;font-size:15px;font-weight:600;line-height:1.2;">Turtu</div>
+    <div style="font-size:10px;color:rgba(255,255,255,0.35);margin-top:3px;">Design System v2.0</div>
+  </div>
+
+  <div class="sidebar-group-label">Foundation</div>
+  <a class="sidebar-nav-item active" href="#colours"><span style="width:6px;height:6px;border-radius:50%;background:var(--amber);animation:pulse-dot 2s infinite;"></span>Colour Tokens</a>
+  <a class="sidebar-nav-item" href="#typography"><span style="font-size:13px;">Aa</span> Typography Scale</a>
+  <a class="sidebar-nav-item" href="#spacing"><span style="font-size:12px;">↔</span> Spacing & Radius</a>
+  <a class="sidebar-nav-item" href="#motion"><span style="font-size:12px;">⟳</span> Motion Tokens</a>
+
+  <div class="sidebar-group-label">Web Components</div>
+  <a class="sidebar-nav-item" href="#buttons-web"><span style="font-size:11px;">⬛</span> Buttons (Web)</a>
+  <a class="sidebar-nav-item" href="#forms"><span style="font-size:11px;">✏</span> Form Elements</a>
+  <a class="sidebar-nav-item" href="#cards"><span style="font-size:11px;">▤</span> Cards</a>
+  <a class="sidebar-nav-item" href="#badges"><span style="font-size:11px;">◉</span> Tags & Badges</a>
+  <a class="sidebar-nav-item" href="#alerts"><span style="font-size:11px;">⚑</span> Alerts</a>
+  <a class="sidebar-nav-item" href="#navigation-web"><span style="font-size:11px;">≡</span> Navigation (Web)</a>
+
+  <div class="sidebar-group-label">Mobile Components</div>
+  <a class="sidebar-nav-item" href="#mobile-buttons"><span style="font-size:11px;">⬛</span> Buttons (Mobile)</a>
+  <a class="sidebar-nav-item" href="#mobile-nav"><span style="font-size:11px;">≡</span> App Navigation</a>
+  <a class="sidebar-nav-item" href="#mobile-inputs"><span style="font-size:11px;">✏</span> Inputs (Mobile)</a>
+  <a class="sidebar-nav-item" href="#bottom-sheet"><span style="font-size:11px;">▲</span> Bottom Sheet</a>
+  <a class="sidebar-nav-item" href="#chips"><span style="font-size:11px;">⊙</span> Chips & Filters</a>
+  <a class="sidebar-nav-item" href="#mobile-cards"><span style="font-size:11px;">▤</span> Mobile Cards</a>
+  <a class="sidebar-nav-item" href="#feedback"><span style="font-size:11px;">↺</span> Feedback States</a>
+  <a class="sidebar-nav-item" href="#skeleton"><span style="font-size:11px;">◫</span> Skeleton & Empty</a>
+  <a class="sidebar-nav-item" href="#darkmode"><span style="font-size:11px;">◑</span> Dark Mode</a>
+
+  <div class="sidebar-group-label">Reference</div>
+  <a class="sidebar-nav-item" href="#hero"><span style="font-size:11px;">◈</span> Hero Pattern</a>
+  <a class="sidebar-nav-item" href="#stats"><span style="font-size:11px;">▦</span> Stat Cards</a>
+  <a class="sidebar-nav-item" href="#table"><span style="font-size:11px;">⊞</span> Data Table</a>
+  <a class="sidebar-nav-item" href="#tailwind"><span style="font-size:11px;">{}</span> Tailwind Config</a>
+
+  <div style="margin-top:auto;padding:20px;border-top:1px solid rgba(255,255,255,0.07);">
+    <div style="font-size:10px;color:rgba(255,255,255,0.2);line-height:1.7;">Turtu Design System<br>Parichaya Tech Solutions<br>Bengaluru, India · 2026</div>
+  </div>
+</nav>
+
+<!-- ── MAIN ── -->
+<main class="main-content">
+
+  <!-- Page header -->
+  <div class="page-header fade-up">
+    <div class="page-header-inner">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+        <span style="background:rgba(255,192,31,0.2);color:var(--amber);padding:4px 12px;border-radius:100px;font-size:11px;font-weight:700;letter-spacing:.06em;">DESIGN SYSTEM</span>
+        <span style="background:rgba(0,141,103,0.2);color:var(--sage);padding:4px 12px;border-radius:100px;font-size:11px;font-weight:600;">v2.0</span>
+        <span style="background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.7);padding:4px 12px;border-radius:100px;font-size:11px;font-weight:600;">Mobile + Web</span>
+      </div>
+      <h1 style="font-size:32px;font-weight:500;color:white;line-height:1.2;margin-bottom:10px;font-family:'Fraunces',serif;">Turtu<br><span style="color:var(--amber);">Design System</span></h1>
+      <p style="font-size:14px;color:rgba(255,255,255,0.65);max-width:500px;line-height:1.75;">Complete design tokens, updated web components, and all new mobile-specific patterns for building Turtu app screens. Resolved against the UX Course Reference for mobile accuracy.</p>
+      <div style="display:flex;gap:16px;margin-top:24px;flex-wrap:wrap;">
+        <div style="text-align:center;"><div style="font-family:'Fraunces',serif;font-size:22px;font-weight:500;color:white;">12</div><div style="font-size:11px;color:rgba(255,255,255,0.45);">Colour Tokens</div></div>
+        <div style="width:1px;background:rgba(255,255,255,0.12);"></div>
+        <div style="text-align:center;"><div style="font-family:'Fraunces',serif;font-size:22px;font-weight:500;color:white;">8</div><div style="font-size:11px;color:rgba(255,255,255,0.45);">Type Styles</div></div>
+        <div style="width:1px;background:rgba(255,255,255,0.12);"></div>
+        <div style="text-align:center;"><div style="font-family:'Fraunces',serif;font-size:22px;font-weight:500;color:white;">24+</div><div style="font-size:11px;color:rgba(255,255,255,0.45);">Components</div></div>
+        <div style="width:1px;background:rgba(255,255,255,0.12);"></div>
+        <div style="text-align:center;"><div style="font-family:'Fraunces',serif;font-size:22px;font-weight:500;color:white;">45</div><div style="font-size:11px;color:rgba(255,255,255,0.45);">App Screens</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 01 · COLOUR TOKENS -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="colours" class="sg-section">
+    <div class="sg-section-label">01</div>
+    <h2 class="sg-section-title">Colour Tokens</h2>
+
+    <div class="color-group-label" style="color:var(--forest);">Core Brand</div>
+    <div class="swatch-grid">
+      <div class="swatch"><div class="swatch-color" style="background:#001D2F;"></div><div class="swatch-info"><div class="swatch-name">Midnight / Ink</div><div class="swatch-hex">--ink · #001D2F</div><div class="swatch-use">Navbars, dark surfaces, primary text</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:#008D67;"></div><div class="swatch-info"><div class="swatch-name">Forest</div><div class="swatch-hex">--forest · #008D67</div><div class="swatch-use">ALL primary actions, buttons, links</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:#306B30;"></div><div class="swatch-info"><div class="swatch-name">Pine</div><div class="swatch-hex">--pine · #306B30</div><div class="swatch-use">Hover states on forest buttons</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:#33617E;"></div><div class="swatch-info"><div class="swatch-name">Steel</div><div class="swatch-hex">--steel · #33617E</div><div class="swatch-use">Secondary brand, section accents</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:#5C8198;"></div><div class="swatch-info"><div class="swatch-name">Slate</div><div class="swatch-hex">--slate · #5C8198</div><div class="swatch-use">Supporting text, muted icons</div></div></div>
+    </div>
+
+    <div class="color-group-label" style="color:var(--gold);">Accent</div>
+    <div class="swatch-grid">
+      <div class="swatch"><div class="swatch-color" style="background:#FFC01F;"></div><div class="swatch-info"><div class="swatch-name">Amber</div><div class="swatch-hex">--amber · #FFC01F</div><div class="swatch-use">ONE critical CTA per screen only</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:#DE980D;"></div><div class="swatch-info"><div class="swatch-name">Gold</div><div class="swatch-hex">--gold · #DE980D</div><div class="swatch-use">Amber hover, surge badges, ratings</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:#92CAAF;"></div><div class="swatch-info"><div class="swatch-name">Sage</div><div class="swatch-hex">--sage · #92CAAF</div><div class="swatch-use">Success borders, dividers</div></div></div>
+    </div>
+
+    <div class="color-group-label" style="color:var(--slate);">Surface / Neutral</div>
+    <div class="swatch-grid">
+      <div class="swatch"><div class="swatch-color" style="background:#DEF3DF;border:1px solid #c8e8ca;"></div><div class="swatch-info"><div class="swatch-name">Frost</div><div class="swatch-hex">--frost · #DEF3DF</div><div class="swatch-use">Success backgrounds, active chip bg</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:#E1E4EC;border:1px solid #d0d4de;"></div><div class="swatch-info"><div class="swatch-name">Mist</div><div class="swatch-hex">--mist · #E1E4EC</div><div class="swatch-use">Borders, dividers, disabled states</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:#F5F5F5;border:1px solid #eaeaea;"></div><div class="swatch-info"><div class="swatch-name">Paper</div><div class="swatch-hex">--paper · #F5F5F5</div><div class="swatch-use">Screen / page background</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:#FFFFFF;border:1px solid #eaeaea;"></div><div class="swatch-info"><div class="swatch-name">White</div><div class="swatch-hex">#FFFFFF</div><div class="swatch-use">Card, modal, input surfaces</div></div></div>
+    </div>
+
+    <div class="color-group-label" style="color:#DC2626;">Semantic</div>
+    <div class="swatch-grid">
+      <div class="swatch"><div class="swatch-color" style="background:#DC2626;"></div><div class="swatch-info"><div class="swatch-name">Danger</div><div class="swatch-hex">--danger · #DC2626</div><div class="swatch-use">Errors, destructive actions</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:#DEF3DF;border:1px solid #c8e8ca;"></div><div class="swatch-info"><div class="swatch-name">Success surface</div><div class="swatch-hex">--frost</div><div class="swatch-use">Success state backgrounds</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:#fff8e1;border:1px solid #ffe082;"></div><div class="swatch-info"><div class="swatch-name">Warning surface</div><div class="swatch-hex">#fff8e1</div><div class="swatch-use">Caution, surge, expiry</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:#fef2f2;border:1px solid #fecaca;"></div><div class="swatch-info"><div class="swatch-name">Error surface</div><div class="swatch-hex">#fef2f2</div><div class="swatch-use">Error backgrounds</div></div></div>
+    </div>
+
+    <div style="margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div class="card" style="border-left:3px solid var(--forest);">
+        <div style="font-size:11px;font-weight:700;color:var(--forest);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px;">✓ Usage Rules</div>
+        <ul style="font-size:13px;color:var(--slate);line-height:2.1;list-style:none;">
+          <li>→ Forest for ALL primary action buttons</li>
+          <li>→ Amber ONLY for the most critical CTA — one per screen</li>
+          <li>→ Midnight for navigation surfaces and dark sections</li>
+          <li>→ Slate / Steel for secondary text and metadata</li>
+          <li>→ Frost as success or info background only</li>
+          <li>→ Always use CSS variables — never hardcode hex in screens</li>
+        </ul>
+      </div>
+      <div class="card" style="border-left:3px solid var(--danger);">
+        <div style="font-size:11px;font-weight:700;color:var(--danger);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px;">✗ Never Do</div>
+        <ul style="font-size:13px;color:var(--slate);line-height:2.1;list-style:none;">
+          <li>→ Multiple Amber buttons on one screen</li>
+          <li>→ White text on Sage or Frost (poor contrast)</li>
+          <li>→ Amber text on white (fails WCAG 4.5:1)</li>
+          <li>→ Mix Forest and Steel for similar actions</li>
+          <li>→ Overuse gradients — heroes only</li>
+          <li>→ Colour alone to convey meaning — pair with icon/label</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 02 · TYPOGRAPHY SCALE (MOBILE-CORRECTED) -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="typography" class="sg-section">
+    <div class="sg-section-label">02</div>
+    <h2 class="sg-section-title">Typography Scale <span style="font-size:13px;font-weight:400;font-family:'DM Sans',sans-serif;color:var(--forest);margin-left:8px;">— Mobile-corrected per UX Reference</span></h2>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:28px;">
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px;">Display & Heading</div>
+        <div style="font-family:'Fraunces',serif;font-size:36px;font-weight:500;color:var(--ink);line-height:1.1;margin-bottom:6px;">Fraunces</div>
+        <div style="font-family:'Fraunces',serif;font-size:16px;font-weight:300;color:var(--steel);font-style:italic;margin-bottom:14px;">Optical sizing · Variable · Serif · weight 500 on mobile</div>
+        <div style="font-size:12px;color:var(--slate);line-height:1.7;">All headings on app screens use weight 500 (not 700). Warm and approachable over aggressive.</div>
+      </div>
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px;">Body & UI</div>
+        <div style="font-family:'DM Sans',sans-serif;font-size:32px;font-weight:500;color:var(--ink);line-height:1.1;margin-bottom:6px;">DM Sans</div>
+        <div style="font-family:'DM Sans',sans-serif;font-size:16px;color:var(--slate);margin-bottom:14px;">Clean · Modern · Variable · All UI text</div>
+        <div style="font-size:12px;color:var(--slate);line-height:1.7;">Buttons, labels, body copy, form fields, captions. Highly legible at 11px on mobile.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;">Mobile Type Scale</div>
+        <span class="tag tag-green">UX Doc Authoritative</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0;">
+
+        <div style="display:flex;align-items:baseline;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--mist);">
+          <div style="display:flex;align-items:baseline;gap:16px;flex:1;">
+            <div style="min-width:180px;font-size:11px;color:var(--slate);">Display · 32px / Fraunces 500</div>
+            <div style="font-family:'Fraunces',serif;font-size:32px;font-weight:500;color:var(--ink);line-height:1;">₹2,499</div>
+          </div>
+          <div style="font-size:11px;color:var(--slate);text-align:right;">Hero prices, key stats<br>Max 1 per screen</div>
+        </div>
+
+        <div style="display:flex;align-items:baseline;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--mist);">
+          <div style="display:flex;align-items:baseline;gap:16px;flex:1;">
+            <div style="min-width:180px;font-size:11px;color:var(--slate);">H1 · 24px / Fraunces 500</div>
+            <div style="font-family:'Fraunces',serif;font-size:24px;font-weight:500;color:var(--ink);">Screen Title</div>
+          </div>
+          <div style="font-size:11px;color:var(--slate);text-align:right;">Page headers<br>One per screen</div>
+        </div>
+
+        <div style="display:flex;align-items:baseline;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--mist);">
+          <div style="display:flex;align-items:baseline;gap:16px;flex:1;">
+            <div style="min-width:180px;font-size:11px;color:var(--slate);">H2 · 20px / Fraunces 500</div>
+            <div style="font-family:'Fraunces',serif;font-size:20px;font-weight:500;color:var(--ink);">Section Heading</div>
+          </div>
+          <div style="font-size:11px;color:var(--slate);text-align:right;">Section titles<br>Content divisions</div>
+        </div>
+
+        <div style="display:flex;align-items:baseline;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--mist);">
+          <div style="display:flex;align-items:baseline;gap:16px;flex:1;">
+            <div style="min-width:180px;font-size:11px;color:var(--slate);">H3 · 17px / DM Sans 600</div>
+            <div style="font-size:17px;font-weight:600;color:var(--ink);">Card Title</div>
+          </div>
+          <div style="font-size:11px;color:var(--slate);text-align:right;">Card headers<br>List item titles</div>
+        </div>
+
+        <div style="display:flex;align-items:baseline;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--mist);">
+          <div style="display:flex;align-items:baseline;gap:16px;flex:1;">
+            <div style="min-width:180px;font-size:11px;color:var(--slate);">Body · 15px / DM Sans 400</div>
+            <div style="font-size:15px;color:var(--ink);line-height:1.6;">Primary readable content. Line height 1.6.</div>
+          </div>
+          <div style="font-size:11px;color:var(--slate);text-align:right;">Descriptions<br>Paragraphs</div>
+        </div>
+
+        <div style="display:flex;align-items:baseline;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--mist);">
+          <div style="display:flex;align-items:baseline;gap:16px;flex:1;">
+            <div style="min-width:180px;font-size:11px;color:var(--slate);">Body Small · 13px / DM Sans 400</div>
+            <div style="font-size:13px;color:var(--slate);">Supporting info, metadata, secondary descriptions</div>
+          </div>
+          <div style="font-size:11px;color:var(--slate);text-align:right;">Subtitles<br>Metadata</div>
+        </div>
+
+        <div style="display:flex;align-items:baseline;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--mist);">
+          <div style="display:flex;align-items:baseline;gap:16px;flex:1;">
+            <div style="min-width:180px;font-size:11px;color:var(--slate);">Caption · 11px / DM Sans 400</div>
+            <div style="font-size:11px;color:var(--slate);">Timestamps · Status · Fine print</div>
+          </div>
+          <div style="font-size:11px;color:var(--slate);text-align:right;">Never for main content<br>Timestamps only</div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 0;">
+          <div style="display:flex;align-items:center;gap:16px;flex:1;">
+            <div style="min-width:180px;font-size:11px;color:var(--slate);">Label · 11px / DM Sans 500</div>
+            <div style="font-size:11px;font-weight:500;color:var(--slate);letter-spacing:0.08em;text-transform:uppercase;">FORM LABEL · OVERLINE</div>
+          </div>
+          <div style="font-size:11px;color:var(--slate);text-align:right;">Form labels<br>Section overlines</div>
+        </div>
+
+      </div>
+
+      <div style="margin-top:16px;padding:12px 16px;background:var(--paper);border-radius:8px;font-size:12px;color:var(--slate);line-height:1.8;">
+        <strong style="color:var(--ink);">Mobile rule:</strong> Max 3–4 type sizes per screen. More than that and nothing looks intentional. 
+        <strong style="color:var(--forest);">⚠ Correction from v1.0:</strong> All heading weights changed from 700 → 500 for Fraunces on mobile screens. Web can use 700.
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 03 · SPACING & RADIUS -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="spacing" class="sg-section">
+    <div class="sg-section-label">03</div>
+    <h2 class="sg-section-title">Spacing, Radius & Shadow</h2>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
+
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px;">Border Radius</div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;align-items:center;gap:12px;"><div style="width:28px;height:28px;background:var(--forest);border-radius:4px;flex-shrink:0;"></div><span style="font-size:12px;color:var(--slate);"><span class="tw">rounded-sm</span> 4px · Tags/chips</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><div style="width:28px;height:28px;background:var(--forest);border-radius:8px;flex-shrink:0;"></div><span style="font-size:12px;color:var(--slate);"><span class="tw">rounded-lg</span> 8px · Buttons, inputs</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><div style="width:28px;height:28px;background:var(--forest);border-radius:12px;flex-shrink:0;"></div><span style="font-size:12px;color:var(--slate);"><span class="tw">rounded-card</span> 12px · <strong>Standard cards</strong></span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><div style="width:28px;height:28px;background:var(--forest);border-radius:16px;flex-shrink:0;"></div><span style="font-size:12px;color:var(--slate);"><span class="tw">rounded-card-lg</span> 16px · Featured cards</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><div style="width:28px;height:28px;background:var(--forest);border-radius:20px;flex-shrink:0;"></div><span style="font-size:12px;color:var(--slate);"><span class="tw">rounded-hero</span> 20px · Hero, page header</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><div style="width:28px;height:28px;background:var(--forest);border-radius:24px;flex-shrink:0;"></div><span style="font-size:12px;color:var(--slate);"><span class="tw">rounded-sheet</span> 24px · Bottom sheets</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><div style="width:28px;height:28px;background:var(--forest);border-radius:9999px;flex-shrink:0;"></div><span style="font-size:12px;color:var(--slate);"><span class="tw">rounded-full</span> · Avatars, pills</span></div>
+        </div>
+        <div style="margin-top:14px;padding:10px;background:#fef2f2;border-radius:8px;font-size:11px;color:var(--danger);">⚠ v1.0 used 16px for cards. Updated to 12px for mobile precision.</div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px;">Spacing Scale (8pt grid)</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;"><div style="width:4px;height:16px;background:var(--amber);border-radius:2px;flex-shrink:0;"></div><span style="font-size:12px;color:var(--slate);"><span class="tw">space-1</span> = 4px · Icon gaps</span></div>
+          <div style="display:flex;align-items:center;gap:10px;"><div style="width:8px;height:16px;background:var(--amber);border-radius:2px;flex-shrink:0;"></div><span style="font-size:12px;color:var(--slate);"><span class="tw">space-2</span> = 8px · Element gap</span></div>
+          <div style="display:flex;align-items:center;gap:10px;"><div style="width:12px;height:16px;background:var(--amber);border-radius:2px;flex-shrink:0;"></div><span style="font-size:12px;color:var(--slate);"><span class="tw">space-3</span> = 12px · Compact padding</span></div>
+          <div style="display:flex;align-items:center;gap:10px;"><div style="width:16px;height:16px;background:var(--amber);border-radius:2px;flex-shrink:0;"></div><span style="font-size:12px;color:var(--slate);"><span class="tw">space-4</span> = 16px · <strong>Screen margin</strong></span></div>
+          <div style="display:flex;align-items:center;gap:10px;"><div style="width:20px;height:16px;background:var(--amber);border-radius:2px;flex-shrink:0;"></div><span style="font-size:12px;color:var(--slate);"><span class="tw">space-5</span> = 20px · Card padding</span></div>
+          <div style="display:flex;align-items:center;gap:10px;"><div style="width:24px;height:16px;background:var(--amber);border-radius:2px;flex-shrink:0;"></div><span style="font-size:12px;color:var(--slate);"><span class="tw">space-6</span> = 24px · Section sep</span></div>
+          <div style="display:flex;align-items:center;gap:10px;"><div style="width:32px;height:16px;background:var(--amber);border-radius:2px;flex-shrink:0;"></div><span style="font-size:12px;color:var(--slate);"><span class="tw">space-8</span> = 32px · Major breaks</span></div>
+          <div style="display:flex;align-items:center;gap:10px;"><div style="width:40px;height:16px;background:var(--amber);border-radius:2px;flex-shrink:0;"></div><span style="font-size:12px;color:var(--slate);"><span class="tw">space-10</span> = 40px · Large gaps</span></div>
+          <div style="display:flex;align-items:center;gap:10px;"><div style="width:48px;height:16px;background:var(--amber);border-radius:2px;flex-shrink:0;"></div><span style="font-size:12px;color:var(--slate);"><span class="tw">space-12</span> = 48px · Screen breathing</span></div>
+        </div>
+        <div style="margin-top:14px;padding:10px;background:var(--frost);border-radius:8px;font-size:11px;color:var(--pine);">Rule: Never use 7, 13, or 19px — those are design bugs.</div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px;">Shadow Levels</div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="background:white;border-radius:8px;padding:12px 14px;font-size:12px;box-shadow:0 1px 4px rgba(0,29,47,0.06);"><span class="tw">shadow-sm</span> <span style="color:var(--slate);margin-left:6px;">Subtle lift, inactive states</span></div>
+          <div style="background:white;border-radius:8px;padding:12px 14px;font-size:12px;box-shadow:0 2px 16px rgba(0,29,47,0.07);"><span class="tw">shadow-card</span> <span style="color:var(--slate);margin-left:6px;">Standard cards</span></div>
+          <div style="background:white;border-radius:8px;padding:12px 14px;font-size:12px;box-shadow:0 4px 20px rgba(0,29,47,0.10);"><span class="tw">shadow-card-md</span> <span style="color:var(--slate);margin-left:6px;">Featured cards</span></div>
+          <div style="background:white;border-radius:8px;padding:12px 14px;font-size:12px;box-shadow:0 8px 28px rgba(0,29,47,0.16);"><span class="tw">shadow-lg</span> <span style="color:var(--slate);margin-left:6px;">Modals, dropdowns</span></div>
+          <div style="background:white;border-radius:8px;padding:12px 14px;font-size:12px;box-shadow:0 -4px 32px rgba(0,29,47,0.14);"><span class="tw">shadow-sheet</span> <span style="color:var(--slate);margin-left:6px;">Bottom sheets (upward)</span></div>
+          <div style="background:white;border-radius:8px;padding:12px 14px;font-size:12px;box-shadow:0 4px 16px rgba(0,141,103,0.35);"><span class="tw">shadow-green</span> <span style="color:var(--slate);margin-left:6px;">Primary btn hover</span></div>
+          <div style="background:white;border-radius:8px;padding:12px 14px;font-size:12px;box-shadow:0 4px 16px rgba(255,192,31,0.45);"><span class="tw">shadow-amber</span> <span style="color:var(--slate);margin-left:6px;">Accent btn hover</span></div>
+        </div>
+
+        <div style="margin-top:18px;">
+          <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px;">Mobile Spacing Cheat Sheet</div>
+          <table style="width:100%;font-size:11px;color:var(--slate);border-collapse:collapse;">
+            <tr style="border-bottom:1px solid var(--mist);"><td style="padding:5px 0;">Between icon and label</td><td style="padding:5px 0;font-weight:600;color:var(--ink);">4–8px</td></tr>
+            <tr style="border-bottom:1px solid var(--mist);"><td style="padding:5px 0;">Inside button</td><td style="padding:5px 0;font-weight:600;color:var(--ink);">12–16px H · 12–14px V</td></tr>
+            <tr style="border-bottom:1px solid var(--mist);"><td style="padding:5px 0;">Inside card</td><td style="padding:5px 0;font-weight:600;color:var(--ink);">16px all sides</td></tr>
+            <tr style="border-bottom:1px solid var(--mist);"><td style="padding:5px 0;">Between cards</td><td style="padding:5px 0;font-weight:600;color:var(--ink);">8–12px</td></tr>
+            <tr style="border-bottom:1px solid var(--mist);"><td style="padding:5px 0;">Between sections</td><td style="padding:5px 0;font-weight:600;color:var(--ink);">24–32px</td></tr>
+            <tr style="border-bottom:1px solid var(--mist);"><td style="padding:5px 0;">Screen edge margin</td><td style="padding:5px 0;font-weight:600;color:var(--ink);">16–20px</td></tr>
+            <tr><td style="padding:5px 0;">Between form fields</td><td style="padding:5px 0;font-weight:600;color:var(--ink);">16–20px</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 04 · MOTION TOKENS (NEW) -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="motion" class="sg-section">
+    <div class="sg-section-label">04</div>
+    <h2 class="sg-section-title">Motion Tokens <span style="font-size:13px;font-weight:400;font-family:'DM Sans',sans-serif;color:var(--forest);margin-left:8px;">— New section</span></h2>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px;">Duration Tokens</div>
+        <div style="display:flex;flex-direction:column;gap:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--mist);">
+            <div><div style="font-size:13px;font-weight:600;color:var(--ink);">Instant</div><div style="font-size:11px;color:var(--slate);">Button tap, toggle, pressed feedback</div></div>
+            <span style="background:var(--ink);color:var(--amber);padding:4px 12px;border-radius:100px;font-size:12px;font-weight:700;font-family:monospace;">100ms</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--mist);">
+            <div><div style="font-size:13px;font-weight:600;color:var(--ink);">Fast</div><div style="font-size:11px;color:var(--slate);">Toast appear, chip select, icon swap</div></div>
+            <span style="background:var(--ink);color:var(--amber);padding:4px 12px;border-radius:100px;font-size:12px;font-weight:700;font-family:monospace;">200ms</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--mist);">
+            <div><div style="font-size:13px;font-weight:600;color:var(--ink);">Normal</div><div style="font-size:11px;color:var(--slate);">Screen push, bottom sheet, modal</div></div>
+            <span style="background:var(--ink);color:var(--amber);padding:4px 12px;border-radius:100px;font-size:12px;font-weight:700;font-family:monospace;">300ms</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;">
+            <div><div style="font-size:13px;font-weight:600;color:var(--ink);">Deliberate</div><div style="font-size:11px;color:var(--slate);">Onboarding, success states, celebrations</div></div>
+            <span style="background:var(--ink);color:var(--amber);padding:4px 12px;border-radius:100px;font-size:12px;font-weight:700;font-family:monospace;">500ms</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px;">Easing Rules</div>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px;">
+          <div style="padding:12px;background:var(--paper);border-radius:8px;">
+            <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;">ease-out — things entering</div>
+            <div style="font-size:11px;color:var(--slate);">Fast start, slow arrival. Bottom sheets sliding up, toasts appearing, cards loading.</div>
+            <code style="font-size:10px;color:var(--forest);">cubic-bezier(0.0, 0.0, 0.2, 1)</code>
+          </div>
+          <div style="padding:12px;background:var(--paper);border-radius:8px;">
+            <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;">ease-in — things leaving</div>
+            <div style="font-size:11px;color:var(--slate);">Slow start, fast exit. Bottom sheet dismissing, toast disappearing.</div>
+            <code style="font-size:10px;color:var(--forest);">cubic-bezier(0.4, 0.0, 1, 1)</code>
+          </div>
+          <div style="padding:12px;background:var(--paper);border-radius:8px;">
+            <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;">ease-in-out — shifting position</div>
+            <div style="font-size:11px;color:var(--slate);">Smooth start and end. Tab switches, progress bars, slider movement.</div>
+            <code style="font-size:10px;color:var(--forest);">cubic-bezier(0.4, 0.0, 0.2, 1)</code>
+          </div>
+          <div style="padding:12px;background:var(--paper);border-radius:8px;">
+            <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;">Spring — celebratory moments</div>
+            <div style="font-size:11px;color:var(--slate);">Order confirmed, success states, add to cart pop.</div>
+            <code style="font-size:10px;color:var(--forest);">cubic-bezier(0.34, 1.56, 0.64, 1)</code>
+          </div>
+        </div>
+        <div style="padding:12px;background:#fef2f2;border-radius:8px;font-size:12px;color:var(--danger);">Never use <code>linear</code> easing for any UI animation. Never exceed 500ms.</div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;" class="card">
+      <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:14px;">Micro-interaction Patterns</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+        <div style="padding:14px;background:var(--paper);border-radius:10px;">
+          <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;">🛒 Add to Cart</div>
+          <div style="font-size:11px;color:var(--slate);line-height:1.6;">scale(1→1.4→0.9→1) · 350ms spring · Color fill</div>
+        </div>
+        <div style="padding:14px;background:var(--paper);border-radius:10px;">
+          <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;">⏳ Button Loading</div>
+          <div style="font-size:11px;color:var(--slate);line-height:1.6;">Spinner in 100ms · Success transform before nav</div>
+        </div>
+        <div style="padding:14px;background:var(--paper);border-radius:10px;">
+          <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;">❌ Error Shake</div>
+          <div style="font-size:11px;color:var(--slate);line-height:1.6;">±5px horizontal · 350ms · Always pair with message</div>
+        </div>
+        <div style="padding:14px;background:var(--paper);border-radius:10px;">
+          <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;">👆 Tap Feedback</div>
+          <div style="font-size:11px;color:var(--slate);line-height:1.6;">active:scale(0.96) · 100ms instant · Every touchable</div>
+        </div>
+        <div style="padding:14px;background:var(--paper);border-radius:10px;">
+          <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;">🔢 Qty Stepper</div>
+          <div style="font-size:11px;color:var(--slate);line-height:1.6;">Number slides up on +, down on − · 200ms</div>
+        </div>
+        <div style="padding:14px;background:var(--paper);border-radius:10px;">
+          <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;">✅ Order Confirmed</div>
+          <div style="font-size:11px;color:var(--slate);line-height:1.6;">500ms deliberate · Spring easing · Peak-End Rule</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 05 · BUTTONS (WEB) — UPDATED -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="buttons-web" class="sg-section">
+    <div class="sg-section-label">05</div>
+    <h2 class="sg-section-title">Buttons — Web <span style="font-size:13px;font-weight:400;font-family:'DM Sans',sans-serif;color:var(--slate);margin-left:8px;">See section 09 for mobile button specs</span></h2>
+
+    <div class="card">
+      <div style="font-size:11px;font-weight:700;color:var(--slate);letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px;">Default (14px, 12px×22px padding)</div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:24px;">
+        <button class="btn btn-primary">Primary</button>
+        <button class="btn btn-secondary">Secondary</button>
+        <button class="btn btn-accent">⚡ CTA Accent</button>
+        <button class="btn btn-ghost">Ghost</button>
+        <button class="btn btn-outline">Outline</button>
+        <button class="btn btn-steel">Steel</button>
+        <button class="btn btn-danger">Danger</button>
+      </div>
+      <div style="font-size:11px;font-weight:700;color:var(--slate);letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px;">Small</div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:24px;">
+        <button class="btn btn-primary btn-sm">Primary</button>
+        <button class="btn btn-secondary btn-sm">Secondary</button>
+        <button class="btn btn-accent btn-sm">⚡ CTA</button>
+        <button class="btn btn-ghost btn-sm">Ghost</button>
+        <button class="btn btn-outline btn-sm">Outline</button>
+      </div>
+      <div style="font-size:11px;font-weight:700;color:var(--slate);letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px;">Large</div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:24px;">
+        <button class="btn btn-primary btn-lg">Get Started →</button>
+        <button class="btn btn-accent btn-lg">Book a Call</button>
+      </div>
+      <div style="height:1px;background:var(--mist);margin:20px 0;"></div>
+      <div style="font-size:11px;color:var(--slate);line-height:2.2;">
+        <span class="tw">bg-brand-forest text-white hover:bg-brand-pine rounded-lg font-medium</span> — Primary &nbsp;·&nbsp;
+        <span class="tw">bg-brand-amber text-brand-midnight font-bold hover:bg-brand-gold</span> — Accent &nbsp;·&nbsp;
+        <span class="tw">border-1.5 border-brand-forest text-brand-forest hover:bg-brand-frost</span> — Ghost
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 06 · FORMS -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="forms" class="sg-section">
+    <div class="sg-section-label">06</div>
+    <h2 class="sg-section-title">Form Elements <span style="font-size:13px;font-weight:400;font-family:'DM Sans',sans-serif;color:var(--forest);margin-left:8px;">— Updated: height 48px, label uppercase 11px</span></h2>
+
+    <div class="card">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div>
+          <label class="label">Full Name</label>
+          <input class="inp" type="text" placeholder="e.g. Arjun Sharma" />
+          <div class="helper">Enter your name as it appears on documents</div>
+        </div>
+        <div>
+          <label class="label">Email Address</label>
+          <input class="inp inp-success" type="email" value="arjun@email.com" />
+          <div class="helper helper-ok">✓ Valid email address</div>
+        </div>
+        <div>
+          <label class="label">Phone Number</label>
+          <input class="inp inp-error" type="tel" value="12345" />
+          <div class="helper helper-error">✗ Enter a valid 10-digit mobile number</div>
+        </div>
+        <div>
+          <label class="label">City</label>
+          <select class="inp">
+            <option value="">Select your city</option>
+            <option>Bengaluru</option><option>Mumbai</option><option>Chennai</option>
+          </select>
+        </div>
+        <div style="grid-column:1/-1;">
+          <label class="label">Delivery Instructions</label>
+          <textarea class="inp" rows="3" style="height:auto;resize:none;" placeholder="e.g. Ring bell twice, leave at door..."></textarea>
+          <div class="helper">Max 200 characters</div>
+        </div>
+        <div>
+          <label class="label">Disabled Input</label>
+          <input class="inp inp-disabled" type="text" value="Not editable" disabled />
+          <div class="helper">This field cannot be changed</div>
+        </div>
+      </div>
+
+      <div style="height:1px;background:var(--mist);margin:20px 0;"></div>
+      <div style="font-size:11px;font-weight:700;color:var(--slate);letter-spacing:.08em;text-transform:uppercase;margin-bottom:16px;">Toggles & Checkboxes</div>
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <label class="toggle-wrap"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+          <span style="font-size:14px;color:var(--ink);">Push notifications</span>
+          <span class="tag tag-green">On</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <label class="toggle-wrap"><input type="checkbox"><span class="toggle-slider"></span></label>
+          <span style="font-size:14px;color:var(--ink);">Contactless delivery</span>
+          <span class="tag tag-slate">Off</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;">
+            <input type="checkbox" id="cb1" style="width:20px;height:20px;accent-color:var(--forest);cursor:pointer;" checked />
+          </div>
+          <label for="cb1" style="font-size:14px;color:var(--ink);cursor:pointer;">I confirm my parcel does not contain restricted items</label>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;padding:12px;background:var(--paper);border-radius:8px;font-size:11px;color:var(--slate);">
+        <strong style="color:var(--ink);">Input height:</strong> 48px (updated from original). <strong style="color:var(--ink);">Label:</strong> 11px / DM Sans 500 / uppercase / letter-spacing 0.04em — always above input, never as placeholder. <strong style="color:var(--ink);">Checkbox tap target:</strong> 44×44px wrapper.
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 07 · CARDS (WEB — UPDATED RADIUS) -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="cards" class="sg-section">
+    <div class="sg-section-label">07</div>
+    <h2 class="sg-section-title">Card Variants <span style="font-size:13px;font-weight:400;font-family:'DM Sans',sans-serif;color:var(--forest);margin-left:8px;">— Radius updated 16px → 12px standard</span></h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;">
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--forest);margin-bottom:10px;">White Card</div>
+        <h3 style="font-size:16px;font-weight:500;color:var(--ink);margin-bottom:8px;font-family:'Fraunces',serif;">Default Surface</h3>
+        <p style="font-size:12px;color:var(--slate);line-height:1.6;">Standard card for most UI content. White, 12px radius, shadow-card.</p>
+        <div style="margin-top:14px;display:flex;gap:6px;"><span class="tag tag-green">Active</span><span class="tag tag-blue">Web</span></div>
+      </div>
+      <div class="card-ink">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sage);margin-bottom:10px;">Midnight Card</div>
+        <h3 style="font-size:16px;font-weight:500;color:white;margin-bottom:8px;font-family:'Fraunces',serif;">Dark Surface</h3>
+        <p style="font-size:12px;color:rgba(255,255,255,0.6);line-height:1.6;">CTAs, premium blocks, hero sections.</p>
+        <div style="margin-top:14px;"><span style="background:rgba(255,192,31,0.2);color:var(--amber);padding:4px 10px;border-radius:100px;font-size:11px;font-weight:700;">★ Featured</span></div>
+      </div>
+      <div class="card-forest">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,0.7);margin-bottom:10px;">Forest Card</div>
+        <h3 style="font-size:16px;font-weight:500;color:white;margin-bottom:8px;font-family:'Fraunces',serif;">Brand Surface</h3>
+        <p style="font-size:12px;color:rgba(255,255,255,0.75);line-height:1.6;">Success banners, feature highlights.</p>
+        <div style="margin-top:14px;"><span style="background:rgba(255,255,255,0.2);color:white;padding:4px 10px;border-radius:100px;font-size:11px;font-weight:700;">✓ Confirmed</span></div>
+      </div>
+      <div class="card-frost">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--pine);margin-bottom:10px;">Frost Card</div>
+        <h3 style="font-size:16px;font-weight:500;color:var(--ink);margin-bottom:8px;font-family:'Fraunces',serif;">Success Surface</h3>
+        <p style="font-size:12px;color:var(--pine);line-height:1.6;">Success notifications, order confirmed.</p>
+        <div style="margin-top:14px;"><span class="tag tag-green">✓ Delivered</span></div>
+      </div>
+      <div class="card-amber">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);margin-bottom:10px;opacity:0.6;">Amber Card</div>
+        <h3 style="font-size:16px;font-weight:500;color:var(--ink);margin-bottom:8px;font-family:'Fraunces',serif;">Attention Surface</h3>
+        <p style="font-size:12px;color:rgba(0,29,47,0.7);line-height:1.6;">Surge pricing, limited offers, warnings.</p>
+        <div style="margin-top:14px;"><span style="background:rgba(0,29,47,0.1);color:var(--ink);padding:4px 10px;border-radius:100px;font-size:11px;font-weight:700;">⚠ High Demand</span></div>
+      </div>
+      <div class="card-steel">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,0.6);margin-bottom:10px;">Steel Card</div>
+        <h3 style="font-size:16px;font-weight:500;color:white;margin-bottom:8px;font-family:'Fraunces',serif;">Secondary Dark</h3>
+        <p style="font-size:12px;color:rgba(255,255,255,0.65);line-height:1.6;">Info blocks, partner detail sections.</p>
+        <div style="margin-top:14px;"><span style="background:rgba(255,255,255,0.15);color:white;padding:4px 10px;border-radius:100px;font-size:11px;font-weight:700;">ℹ Info</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 08 · TAGS & BADGES -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="badges" class="sg-section">
+    <div class="sg-section-label">08</div>
+    <h2 class="sg-section-title">Tags & Badges</h2>
+    <div class="card">
+      <div style="font-size:11px;font-weight:700;color:var(--slate);letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px;">Status Tags (rounded-full · 11px · 600)</div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px;">
+        <span class="tag tag-green">✓ Delivered</span>
+        <span class="tag tag-blue">In Transit</span>
+        <span class="tag tag-amber">⚠ Preparing</span>
+        <span class="tag tag-red">✗ Cancelled</span>
+        <span class="tag tag-ink">Sponsored</span>
+        <span class="tag tag-slate">Closed</span>
+      </div>
+      <div style="font-size:11px;font-weight:700;color:var(--slate);letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px;">App Badges</div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px;">
+        <span style="background:var(--forest);color:white;padding:4px 12px;border-radius:100px;font-size:11px;font-weight:700;">New Store</span>
+        <span style="background:var(--steel);color:white;padding:4px 12px;border-radius:100px;font-size:11px;font-weight:700;">Open Now</span>
+        <span style="background:var(--amber);color:var(--ink);padding:4px 12px;border-radius:100px;font-size:11px;font-weight:700;">🔥 Popular</span>
+        <span style="background:var(--danger);color:white;padding:4px 12px;border-radius:100px;font-size:11px;font-weight:700;">20% OFF</span>
+        <span style="background:var(--ink);color:var(--amber);padding:4px 12px;border-radius:100px;font-size:11px;font-weight:700;">★ Top Rated</span>
+        <span style="background:var(--sage);color:var(--ink);padding:4px 12px;border-radius:100px;font-size:11px;font-weight:700;">Free Delivery</span>
+        <span style="background:#fff8e1;color:var(--gold);padding:4px 12px;border-radius:100px;font-size:11px;font-weight:700;border:1px solid #ffe082;">⚡ Surge</span>
+        <span style="background:var(--frost);color:var(--pine);padding:4px 12px;border-radius:100px;font-size:11px;font-weight:700;border:1px solid var(--sage);">🌱 Veg</span>
+      </div>
+      <div style="font-size:11px;font-weight:700;color:var(--slate);letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px;">Notification Dots</div>
+      <div style="display:flex;gap:16px;align-items:center;">
+        <div style="position:relative;display:inline-flex;"><div style="width:44px;height:44px;background:var(--paper);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;">🔔</div><div style="position:absolute;top:-4px;right:-4px;width:16px;height:16px;background:var(--danger);border-radius:50%;border:2px solid white;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:white;">3</div></div>
+        <div style="position:relative;display:inline-flex;"><div style="width:44px;height:44px;background:var(--paper);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;">🛒</div><div style="position:absolute;top:-4px;right:-4px;width:10px;height:10px;background:var(--forest);border-radius:50%;border:2px solid white;"></div></div>
+        <div style="position:relative;display:inline-flex;"><div style="width:44px;height:44px;background:var(--paper);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;">📦</div><div style="position:absolute;top:-4px;right:-4px;width:10px;height:10px;background:var(--amber);border-radius:50%;border:2px solid white;"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 09 · ALERTS -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="alerts" class="sg-section">
+    <div class="sg-section-label">09</div>
+    <h2 class="sg-section-title">Alerts & Inline Banners</h2>
+    <div class="card">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="alert alert-success"><span class="alert-icon">✅</span><div><strong>Order placed successfully!</strong> Your order has been sent to Meghana Foods. Estimated delivery in 28 minutes.</div></div>
+        <div class="alert alert-info"><span class="alert-icon">ℹ</span><div><strong>Scheduled delivery confirmed</strong> — Your grocery order will arrive between 9:00 AM – 10:00 AM tomorrow.</div></div>
+        <div class="alert alert-warning"><span class="alert-icon">⚠</span><div><strong>High demand in your area.</strong> Delivery times may be longer than usual. Surge pricing is active.</div></div>
+        <div class="alert alert-error"><span class="alert-icon">✗</span><div><strong>Payment failed.</strong> Your UPI payment was declined. Please try another method or check your UPI app.</div></div>
+      </div>
+      <div style="margin-top:16px;padding:12px;background:var(--paper);border-radius:8px;font-size:12px;color:var(--slate);">
+        <strong style="color:var(--ink);">Error message rule:</strong> Always answer What went wrong + Why + What to do next. "Something went wrong" is not an error message.
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 10 · WEB NAVIGATION -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="navigation-web" class="sg-section">
+    <div class="sg-section-label">10</div>
+    <h2 class="sg-section-title">Navigation — Web</h2>
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div>
+        <div style="font-size:11px;color:var(--slate);margin-bottom:8px;font-weight:600;">Dark Navbar (Primary)</div>
+        <div style="background:var(--ink);border-radius:12px;padding:0 20px;height:56px;display:flex;align-items:center;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:30px;height:30px;background:var(--forest);border-radius:8px;display:flex;align-items:center;justify-content:center;"><div style="width:12px;height:12px;background:var(--amber);border-radius:3px;"></div></div>
+            <span style="font-family:'Fraunces',serif;color:white;font-size:16px;font-weight:500;">Turtu</span>
+          </div>
+          <div style="display:flex;gap:24px;">
+            <span style="font-size:13px;font-weight:500;color:var(--amber);cursor:pointer;padding:4px 0;border-bottom:2px solid var(--amber);">Home</span>
+            <span style="font-size:13px;font-weight:500;color:rgba(255,255,255,0.55);cursor:pointer;">Services</span>
+            <span style="font-size:13px;font-weight:500;color:rgba(255,255,255,0.55);cursor:pointer;">About</span>
+            <span style="font-size:13px;font-weight:500;color:rgba(255,255,255,0.55);cursor:pointer;">Contact</span>
+          </div>
+          <button class="btn btn-accent btn-sm">Get Started →</button>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--slate);margin-bottom:8px;font-weight:600;">Light Navbar (Secondary)</div>
+        <div style="background:white;border-radius:12px;padding:0 20px;height:56px;display:flex;align-items:center;justify-content:space-between;border:1.5px solid var(--mist);">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:30px;height:30px;background:var(--forest);border-radius:8px;display:flex;align-items:center;justify-content:center;"><div style="width:12px;height:12px;background:var(--amber);border-radius:3px;"></div></div>
+            <span style="font-family:'Fraunces',serif;color:var(--ink);font-size:16px;font-weight:500;">Turtu</span>
+          </div>
+          <div style="display:flex;gap:24px;">
+            <span style="font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;border-bottom:2px solid var(--forest);padding:4px 0;">Home</span>
+            <span style="font-size:13px;font-weight:500;color:var(--slate);cursor:pointer;">Services</span>
+            <span style="font-size:13px;font-weight:500;color:var(--slate);cursor:pointer;">About</span>
+            <span style="font-size:13px;font-weight:500;color:var(--slate);cursor:pointer;">Contact</span>
+          </div>
+          <button class="btn btn-primary btn-sm">Get Started →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ════════════════════════════════════════════════ -->
+  <!-- MOBILE COMPONENTS — NEW SECTION                 -->
+  <!-- ════════════════════════════════════════════════ -->
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 11 · MOBILE BUTTONS — NEW -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="mobile-buttons" class="sg-section">
+    <div class="sg-section-label">11 — Mobile</div>
+    <h2 class="sg-section-title">Buttons — Mobile <span style="font-size:13px;font-weight:400;font-family:'DM Sans',sans-serif;color:var(--forest);margin-left:8px;">— New. UX doc spec: 48–56px heights</span></h2>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px;">Button Types (Mobile)</div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+
+          <div>
+            <div style="font-size:11px;color:var(--slate);margin-bottom:6px;font-weight:600;">Full-width CTA — 56px · For checkout, confirm, onboarding</div>
+            <button class="btn-mobile-cta">Place Order → ₹486</button>
+            <div style="font-size:10px;color:var(--slate);margin-top:4px;font-family:monospace;">height:56px · rounded-xl · font-size:15px · font-weight:600</div>
+          </div>
+
+          <div style="height:1px;background:var(--mist);"></div>
+
+          <div>
+            <div style="font-size:11px;color:var(--slate);margin-bottom:6px;font-weight:600;">Primary — 48px · For main actions within screen</div>
+            <button class="btn-mobile-primary">Add to Cart</button>
+            <div style="font-size:10px;color:var(--slate);margin-top:4px;font-family:monospace;">height:48px · rounded-lg · font-size:15px · font-weight:500</div>
+          </div>
+
+          <div style="height:1px;background:var(--mist);"></div>
+
+          <div>
+            <div style="font-size:11px;color:var(--slate);margin-bottom:6px;font-weight:600;">Secondary — 44px · Supporting primary action</div>
+            <button class="btn-mobile-secondary">View Menu</button>
+            <div style="font-size:10px;color:var(--slate);margin-top:4px;font-family:monospace;">height:44px · border:1.5px forest · rounded-lg</div>
+          </div>
+
+          <div style="height:1px;background:var(--mist);"></div>
+
+          <div>
+            <div style="font-size:11px;color:var(--slate);margin-bottom:6px;font-weight:600;">Ghost — 44px · Cancel, skip, dismiss</div>
+            <button class="btn-mobile-ghost">Maybe Later</button>
+            <div style="font-size:10px;color:var(--slate);margin-top:4px;font-family:monospace;">height:44px · no border · no fill · slate text</div>
+          </div>
+
+          <div style="height:1px;background:var(--mist);"></div>
+
+          <div>
+            <div style="font-size:11px;color:var(--slate);margin-bottom:6px;font-weight:600;">Danger — 44px · Destructive actions only</div>
+            <button class="btn-mobile-danger">Cancel Order</button>
+            <div style="font-size:10px;color:var(--slate);margin-top:4px;font-family:monospace;">height:44px · bg:fef2f2 · text:danger · border:fecaca</div>
+          </div>
+
+          <div style="height:1px;background:var(--mist);"></div>
+
+          <div>
+            <div style="font-size:11px;color:var(--slate);margin-bottom:6px;font-weight:600;">Disabled — grey, no interaction</div>
+            <button class="btn-mobile-primary btn-disabled">Add to Cart</button>
+            <div style="font-size:10px;color:var(--slate);margin-top:4px;font-family:monospace;">bg:mist · color:slate · cursor:not-allowed · always show why</div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px;">Button States Demo</div>
+
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <!-- Loading state -->
+          <div>
+            <div style="font-size:11px;color:var(--slate);margin-bottom:8px;font-weight:600;">Loading state</div>
+            <button style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;background:var(--forest);color:white;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;border:none;border-radius:12px;cursor:not-allowed;opacity:0.85;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" style="animation:spin 0.8s linear infinite;"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              Processing payment...
+            </button>
+          </div>
+
+          <!-- Success state -->
+          <div>
+            <div style="font-size:11px;color:var(--slate);margin-bottom:8px;font-weight:600;">Success state (Peak-End Rule moment)</div>
+            <button style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;background:var(--forest);color:white;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;border:none;border-radius:12px;animation:popIn 0.35s cubic-bezier(0.34,1.56,0.64,1);">
+              ✓ Order Placed!
+            </button>
+          </div>
+
+          <!-- FAB -->
+          <div>
+            <div style="font-size:11px;color:var(--slate);margin-bottom:8px;font-weight:600;">FAB — Floating Action Button (56px circle)</div>
+            <div style="display:flex;gap:12px;align-items:center;">
+              <div style="width:56px;height:56px;background:var(--forest);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,141,103,0.40);cursor:pointer;font-size:22px;">🛒</div>
+              <div style="width:56px;height:56px;background:var(--amber);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(255,192,31,0.45);cursor:pointer;font-size:22px;">+</div>
+              <div style="font-size:11px;color:var(--slate);">Bottom-right · thumb's natural zone · primary screen action only</div>
+            </div>
+          </div>
+
+          <!-- Quantity stepper -->
+          <div>
+            <div style="font-size:11px;color:var(--slate);margin-bottom:8px;font-weight:600;">Quantity Stepper</div>
+            <div style="display:flex;gap:12px;align-items:center;">
+              <div class="qty-stepper">
+                <button class="qty-btn">−</button>
+                <span class="qty-value">2</span>
+                <button class="qty-btn">+</button>
+              </div>
+              <div style="font-size:11px;color:var(--slate);">36px height · forest bg · number slides up/down on change</div>
+            </div>
+          </div>
+
+        </div>
+
+        <div style="margin-top:20px;padding:12px;background:var(--paper);border-radius:8px;font-size:11px;color:var(--slate);line-height:1.7;">
+          <strong style="color:var(--ink);">Rules:</strong> One primary action per screen. Every touchable element needs <code>active:scale-[0.96]</code> pressed state. Tap feedback must appear within 100ms. Full-width CTAs live at the bottom of the screen above the tab bar.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 12 · APP NAVIGATION — NEW -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="mobile-nav" class="sg-section">
+    <div class="sg-section-label">12 — Mobile</div>
+    <h2 class="sg-section-title">App Navigation — Mobile <span style="font-size:13px;font-weight:400;font-family:'DM Sans',sans-serif;color:var(--forest);margin-left:8px;">— New. Not in v1.0</span></h2>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+      <!-- Bottom Tab Bar -->
+      <div>
+        <div style="font-size:11px;color:var(--slate);margin-bottom:10px;font-weight:600;">Bottom Tab Bar — Primary Navigation (3 tabs max)</div>
+        <div style="background:white;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,29,47,0.10);">
+          <div class="bottom-tab-bar" style="border-radius:16px;">
+            <div class="tab-item active">
+              <div class="tab-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" stroke="#008D67" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="9 22 9 12 15 12 15 22" stroke="#008D67" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <span class="tab-label" style="color:var(--forest);font-weight:600;">Home</span>
+            </div>
+            <div class="tab-item">
+              <div class="tab-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" stroke="#5C8198" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="9" y="3" width="6" height="4" rx="1" stroke="#5C8198" stroke-width="2"/></svg>
+              </div>
+              <span class="tab-label">Orders</span>
+            </div>
+            <div class="tab-item">
+              <div class="tab-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke="#5C8198" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="7" r="4" stroke="#5C8198" stroke-width="2"/></svg>
+              </div>
+              <span class="tab-label">Profile</span>
+            </div>
+          </div>
+        </div>
+        <div class="code-block" style="margin-top:12px;font-size:11px;">
+<span class="code-comment">/* Bottom Tab Bar */</span>
+height: <span class="code-val">80px</span>; <span class="code-comment">/* includes 16px bottom safe area */</span>
+background: <span class="code-val">white</span>;
+border-top: <span class="code-val">1px solid var(--mist)</span>;
+<span class="code-comment">/* Active tab */</span>
+color: <span class="code-val">var(--forest)</span>; font-weight: <span class="code-val">600</span>;
+<span class="code-comment">/* Inactive tab */</span>
+color: <span class="code-val">var(--slate)</span>; font-weight: <span class="code-val">500</span>;
+        </div>
+      </div>
+
+      <!-- Top navigation bar -->
+      <div>
+        <div style="font-size:11px;color:var(--slate);margin-bottom:10px;font-weight:600;">Inner Screen Top Bar — Back + Title + Action</div>
+        <div style="background:white;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,29,47,0.10);">
+          <div class="mobile-top-bar" style="position:relative;border-radius:0;">
+            <div class="back-btn">←</div>
+            <div style="font-size:17px;font-weight:600;color:var(--ink);font-family:'DM Sans',sans-serif;">Restaurant Menu</div>
+            <div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:var(--paper);border-radius:10px;cursor:pointer;font-size:18px;">🔍</div>
+          </div>
+          <div style="padding:16px;background:var(--paper);font-size:12px;color:var(--slate);">Screen content area</div>
+        </div>
+        <div class="code-block" style="margin-top:12px;font-size:11px;">
+<span class="code-comment">/* Top navigation bar */</span>
+height: <span class="code-val">56px</span>;
+background: <span class="code-val">white</span>;
+border-bottom: <span class="code-val">1px solid var(--mist)</span>;
+<span class="code-comment">/* Back button */</span>
+width: <span class="code-val">36px</span>; height: <span class="code-val">36px</span>;
+background: <span class="code-val">var(--paper)</span>; border-radius: <span class="code-val">10px</span>;
+<span class="code-comment">/* Rule: back left · title centre · 1 action max right */</span>
+        </div>
+
+        <div style="margin-top:16px;">
+          <div style="font-size:11px;color:var(--slate);margin-bottom:10px;font-weight:600;">Screen Safe Areas</div>
+          <div class="card" style="padding:16px;">
+            <table style="width:100%;font-size:12px;color:var(--slate);border-collapse:collapse;">
+              <tr style="border-bottom:1px solid var(--mist);"><td style="padding:6px 0;">Screen width</td><td style="padding:6px 0;font-weight:600;color:var(--ink);text-align:right;">390px</td></tr>
+              <tr style="border-bottom:1px solid var(--mist);"><td style="padding:6px 0;">Status bar</td><td style="padding:6px 0;font-weight:600;color:var(--ink);text-align:right;">44px top</td></tr>
+              <tr style="border-bottom:1px solid var(--mist);"><td style="padding:6px 0;">Top navigation bar</td><td style="padding:6px 0;font-weight:600;color:var(--ink);text-align:right;">56px</td></tr>
+              <tr style="border-bottom:1px solid var(--mist);"><td style="padding:6px 0;">Screen margin</td><td style="padding:6px 0;font-weight:600;color:var(--ink);text-align:right;">16px sides</td></tr>
+              <tr style="border-bottom:1px solid var(--mist);"><td style="padding:6px 0;">Bottom tab bar</td><td style="padding:6px 0;font-weight:600;color:var(--ink);text-align:right;">80px</td></tr>
+              <tr><td style="padding:6px 0;">CTA bar above tab</td><td style="padding:6px 0;font-weight:600;color:var(--ink);text-align:right;">80px (56px btn + 12px×2 padding)</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 13 · MOBILE INPUTS — NEW -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="mobile-inputs" class="sg-section">
+    <div class="sg-section-label">13 — Mobile</div>
+    <h2 class="sg-section-title">Inputs — Mobile Context</h2>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:20px;">Input States</div>
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div>
+            <label class="label">Mobile Number</label>
+            <div style="display:flex;gap:0;border:1.5px solid var(--mist);border-radius:8px;overflow:hidden;height:48px;">
+              <div style="display:flex;align-items:center;padding:0 12px;background:var(--paper);border-right:1.5px solid var(--mist);font-size:14px;color:var(--slate);font-weight:600;white-space:nowrap;">+91</div>
+              <input style="flex:1;border:none;outline:none;padding:0 14px;font-family:'DM Sans',sans-serif;font-size:15px;color:var(--ink);background:white;" type="tel" placeholder="9876543210" />
+            </div>
+            <div class="helper">Default state</div>
+          </div>
+          <div>
+            <label class="label">OTP Code</label>
+            <div style="display:flex;gap:10px;">
+              <input style="width:52px;height:56px;border:1.5px solid var(--forest);border-radius:10px;text-align:center;font-size:22px;font-weight:700;font-family:'DM Sans',sans-serif;color:var(--ink);background:white;outline:none;box-shadow:0 0 0 3px rgba(0,141,103,0.12);" value="4" />
+              <input style="width:52px;height:56px;border:1.5px solid var(--forest);border-radius:10px;text-align:center;font-size:22px;font-weight:700;font-family:'DM Sans',sans-serif;color:var(--ink);background:white;outline:none;box-shadow:0 0 0 3px rgba(0,141,103,0.12);" value="8" />
+              <input style="width:52px;height:56px;border:1.5px solid var(--mist);border-radius:10px;text-align:center;font-size:22px;font-weight:700;font-family:'DM Sans',sans-serif;color:var(--ink);background:white;outline:none;" placeholder="·" />
+              <input style="width:52px;height:56px;border:1.5px solid var(--mist);border-radius:10px;text-align:center;font-size:22px;font-weight:700;font-family:'DM Sans',sans-serif;color:var(--ink);background:white;outline:none;" placeholder="·" />
+            </div>
+            <div class="helper">4-digit OTP · auto-advance between fields</div>
+          </div>
+          <div>
+            <label class="label">Pickup Address</label>
+            <input class="inp inp-success" value="12, Brigade Rd, Koramangala" />
+            <div class="helper helper-ok">✓ Location confirmed on map</div>
+          </div>
+          <div>
+            <label class="label">Coupon Code</label>
+            <div style="display:flex;gap:8px;">
+              <input class="inp inp-error" style="flex:1;" value="INVALID50" />
+              <button class="btn-mobile-primary" style="padding:0 20px;height:48px;flex-shrink:0;">Apply</button>
+            </div>
+            <div class="helper helper-error">✗ Coupon not valid for this order</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:20px;">Scrollable Filter Chips (Category Pills)</div>
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div>
+            <div style="font-size:11px;color:var(--slate);margin-bottom:8px;font-weight:600;">Category filter — All first</div>
+            <div class="chip-scroll">
+              <div class="chip active">All</div>
+              <div class="chip">🍛 North Indian</div>
+              <div class="chip">🍕 Pizza</div>
+              <div class="chip">🍜 Chinese</div>
+              <div class="chip">🥗 Healthy</div>
+              <div class="chip">☕ Cafe</div>
+              <div class="chip">🍦 Desserts</div>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--slate);margin-bottom:8px;font-weight:600;">Sort + filter bar</div>
+            <div class="chip-scroll">
+              <div class="chip active">⭐ Rating</div>
+              <div class="chip">🕐 Delivery Time</div>
+              <div class="chip">📍 Distance</div>
+              <div class="chip">💰 Cost</div>
+              <div class="chip">🌱 Pure Veg</div>
+              <div class="chip">🎁 Offers</div>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--slate);margin-bottom:8px;font-weight:600;">Store categories</div>
+            <div class="chip-scroll">
+              <div class="chip active">All Stores</div>
+              <div class="chip">👗 Apparel</div>
+              <div class="chip">👟 Shoes</div>
+              <div class="chip">💍 Jewellery</div>
+              <div class="chip">🎨 Arts</div>
+              <div class="chip">📱 Electronics</div>
+            </div>
+          </div>
+          <div style="padding:12px;background:var(--paper);border-radius:8px;font-size:11px;color:var(--slate);line-height:1.7;">
+            <strong style="color:var(--ink);">Rules:</strong> First chip = All. Active = forest bg + white text. Min height 36px (tap target). Horizontal scroll, no visible scrollbar. Never wrap to second line.
+          </div>
+        </div>
+
+        <div style="margin-top:20px;">
+          <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px;">Progress Dots — Onboarding</div>
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;padding:16px;background:var(--paper);border-radius:10px;">
+            <div style="width:24px;height:6px;background:var(--forest);border-radius:100px;transition:all 0.3s ease;"></div>
+            <div style="width:6px;height:6px;background:var(--mist);border-radius:100px;"></div>
+            <div style="width:6px;height:6px;background:var(--mist);border-radius:100px;"></div>
+          </div>
+          <div style="font-size:10px;color:var(--slate);text-align:center;margin-top:6px;">Slide 1 of 3 · active dot expands to 24px width</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 14 · BOTTOM SHEET — NEW -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="bottom-sheet" class="sg-section">
+    <div class="sg-section-label">14 — Mobile</div>
+    <h2 class="sg-section-title">Bottom Sheet <span style="font-size:13px;font-weight:400;font-family:'DM Sans',sans-serif;color:var(--forest);margin-left:8px;">— New. Critical component for Turtu</span></h2>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;">
+
+      <!-- Item customisation sheet -->
+      <div>
+        <div style="font-size:11px;color:var(--slate);margin-bottom:10px;font-weight:600;">Item Customisation Sheet</div>
+        <div style="background:rgba(0,0,0,0.3);border-radius:16px;overflow:hidden;">
+          <div style="height:60px;"></div>
+          <div class="bottom-sheet">
+            <div class="bottom-sheet-handle"></div>
+            <div class="bottom-sheet-content">
+              <div style="font-size:17px;font-weight:600;color:var(--ink);margin-bottom:4px;">Chicken Biryani</div>
+              <div style="font-size:13px;color:var(--slate);margin-bottom:16px;">₹320</div>
+
+              <div style="font-size:11px;font-weight:700;color:var(--danger);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;">Required · Choose portion</div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+                <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border:1.5px solid var(--forest);border-radius:10px;cursor:pointer;background:var(--frost);">
+                  <div style="display:flex;align-items:center;gap:10px;"><input type="radio" name="portion" checked style="accent-color:var(--forest);width:18px;height:18px;"><span style="font-size:14px;color:var(--ink);font-weight:500;">Half Plate</span></div>
+                  <span style="font-size:13px;color:var(--slate);">₹320</span>
+                </label>
+                <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border:1.5px solid var(--mist);border-radius:10px;cursor:pointer;">
+                  <div style="display:flex;align-items:center;gap:10px;"><input type="radio" name="portion" style="accent-color:var(--forest);width:18px;height:18px;"><span style="font-size:14px;color:var(--ink);">Full Plate</span></div>
+                  <span style="font-size:13px;color:var(--slate);">₹540</span>
+                </label>
+              </div>
+
+              <div style="font-size:11px;font-weight:500;color:var(--slate);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;">Optional Add-ons</div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+                <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border:1.5px solid var(--mist);border-radius:10px;cursor:pointer;">
+                  <div style="display:flex;align-items:center;gap:10px;"><input type="checkbox" style="accent-color:var(--forest);width:18px;height:18px;"><span style="font-size:14px;color:var(--ink);">Extra Raita</span></div>
+                  <span style="font-size:13px;color:var(--forest);font-weight:600;">+₹40</span>
+                </label>
+                <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border:1.5px solid var(--mist);border-radius:10px;cursor:pointer;opacity:0.5;">
+                  <div style="display:flex;align-items:center;gap:10px;"><input type="checkbox" disabled style="width:18px;height:18px;"><span style="font-size:14px;color:var(--slate);">Extra Salan</span><span class="tag tag-red" style="font-size:9px;padding:2px 6px;">Out of stock</span></div>
+                  <span style="font-size:13px;color:var(--slate);">+₹30</span>
+                </label>
+              </div>
+
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div class="qty-stepper"><button class="qty-btn">−</button><span class="qty-value">1</span><button class="qty-btn">+</button></div>
+                <button class="btn-mobile-primary" style="flex:1;margin-left:12px;height:48px;">Add to Cart · ₹320</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sort sheet -->
+      <div>
+        <div style="font-size:11px;color:var(--slate);margin-bottom:10px;font-weight:600;">Sort & Filter Sheet</div>
+        <div style="background:rgba(0,0,0,0.3);border-radius:16px;overflow:hidden;">
+          <div style="height:60px;"></div>
+          <div class="bottom-sheet">
+            <div class="bottom-sheet-handle"></div>
+            <div class="bottom-sheet-content">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                <div style="font-size:17px;font-weight:600;color:var(--ink);">Sort By</div>
+                <button style="font-size:13px;color:var(--forest);font-weight:600;background:none;border:none;cursor:pointer;">Clear</button>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:0;">
+                <div class="list-item" style="padding:14px 0;border-bottom:1px solid var(--mist);">
+                  <div style="flex:1;font-size:15px;color:var(--ink);">⭐ Rating (High to Low)</div>
+                  <div style="width:22px;height:22px;border-radius:50%;background:var(--forest);display:flex;align-items:center;justify-content:center;"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                </div>
+                <div class="list-item" style="padding:14px 0;border-bottom:1px solid var(--mist);">
+                  <div style="flex:1;font-size:15px;color:var(--slate);">🕐 Delivery Time</div>
+                  <div style="width:22px;height:22px;border-radius:50%;border:1.5px solid var(--mist);"></div>
+                </div>
+                <div class="list-item" style="padding:14px 0;border-bottom:1px solid var(--mist);">
+                  <div style="flex:1;font-size:15px;color:var(--slate);">📍 Distance</div>
+                  <div style="width:22px;height:22px;border-radius:50%;border:1.5px solid var(--mist);"></div>
+                </div>
+                <div class="list-item" style="padding:14px 0;">
+                  <div style="flex:1;font-size:15px;color:var(--slate);">💰 Cost (Low to High)</div>
+                  <div style="width:22px;height:22px;border-radius:50%;border:1.5px solid var(--mist);"></div>
+                </div>
+              </div>
+              <button class="btn-mobile-cta" style="margin-top:16px;">Apply Sort</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Confirmation modal -->
+      <div>
+        <div style="font-size:11px;color:var(--slate);margin-bottom:10px;font-weight:600;">Confirmation Modal (irreversible action)</div>
+        <div style="background:rgba(0,0,0,0.5);border-radius:16px;padding:20px;display:flex;align-items:center;justify-content:center;">
+          <div style="background:white;border-radius:20px;padding:24px;width:100%;">
+            <div style="width:48px;height:48px;background:#fef2f2;border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:22px;">🗑</div>
+            <div style="font-size:18px;font-weight:600;color:var(--ink);text-align:center;font-family:'Fraunces',serif;margin-bottom:8px;">Cancel Order?</div>
+            <div style="font-size:14px;color:var(--slate);text-align:center;line-height:1.6;margin-bottom:24px;">This order has already been accepted by the restaurant and cannot be cancelled.</div>
+            <div style="display:flex;gap:10px;">
+              <button class="btn-mobile-secondary" style="flex:1;height:48px;">Keep Order</button>
+              <button style="flex:1;height:48px;background:var(--danger);color:white;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;">Cancel Anyway</button>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:12px;padding:12px;background:var(--paper);border-radius:8px;font-size:11px;color:var(--slate);line-height:1.6;">
+          <strong style="color:var(--ink);">Rules:</strong> Cancel (secondary) left · Destructive right · Max 2 actions · Scrim background for modals
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom sheet CSS reference -->
+    <div class="code-block" style="margin-top:20px;">
+<span class="code-comment">/* Bottom Sheet */</span>
+border-radius: <span class="code-val">24px 24px 0 0</span>;   <span class="code-comment">/* top corners only */</span>
+background: <span class="code-val">white</span>;
+box-shadow: <span class="code-val">0 -4px 32px rgba(0,29,47,0.14)</span>;
+<span class="code-comment">/* Drag handle */</span>
+width: <span class="code-val">36px</span>; height: <span class="code-val">4px</span>; background: <span class="code-val">var(--mist)</span>;
+border-radius: <span class="code-val">2px</span>; margin: <span class="code-val">12px auto 0</span>;
+<span class="code-comment">/* Animation: slides up */</span>
+transform: <span class="code-val">translateY(100%)</span> → <span class="code-val">translateY(0)</span>;
+transition: <span class="code-val">300ms ease-out</span>;   <span class="code-comment">/* normal duration, ease-out */</span>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 15 · MOBILE CARDS — NEW -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="mobile-cards" class="sg-section">
+    <div class="sg-section-label">15 — Mobile</div>
+    <h2 class="sg-section-title">Mobile Cards & Lists <span style="font-size:13px;font-weight:400;font-family:'DM Sans',sans-serif;color:var(--forest);margin-left:8px;">— New. App-specific patterns</span></h2>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+      <div>
+        <div style="font-size:11px;color:var(--slate);margin-bottom:10px;font-weight:600;">Restaurant Card (2-col grid)</div>
+        <div class="product-card" style="width:180px;">
+          <div style="width:100%;height:120px;background:linear-gradient(135deg,var(--forest),var(--steel));display:flex;align-items:center;justify-content:center;font-size:36px;">🍛</div>
+          <div class="product-card-body">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;">
+              <div style="font-size:14px;font-weight:600;color:var(--ink);">Meghana Foods</div>
+              <span class="tag tag-green" style="font-size:9px;padding:2px 6px;">🌱 Veg</span>
+            </div>
+            <div style="font-size:12px;color:var(--slate);margin-bottom:8px;">Biryani · South Indian</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <div style="display:flex;align-items:center;gap:4px;"><span style="font-size:12px;color:var(--gold);font-weight:700;">★ 4.4</span><span style="font-size:11px;color:var(--slate);">(2.1k)</span></div>
+              <div style="font-size:12px;color:var(--slate);">28 min</div>
+            </div>
+            <div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--mist);display:flex;justify-content:space-between;align-items:center;">
+              <div style="font-size:11px;color:var(--slate);">Min ₹149</div>
+              <span style="background:var(--frost);color:var(--pine);padding:2px 8px;border-radius:100px;font-size:10px;font-weight:700;border:1px solid var(--sage);">20% OFF</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <div style="font-size:11px;color:var(--slate);margin-bottom:10px;font-weight:600;">Grocery Product Card (2-col)</div>
+          <div class="product-card" style="width:170px;">
+            <div style="position:relative;">
+              <div style="width:100%;height:110px;background:linear-gradient(135deg,#fff8e1,#DEF3DF);display:flex;align-items:center;justify-content:center;font-size:40px;">🥛</div>
+              <span style="position:absolute;top:8px;left:8px;background:var(--danger);color:white;padding:3px 8px;border-radius:100px;font-size:10px;font-weight:700;">−18%</span>
+            </div>
+            <div class="product-card-body">
+              <div style="font-size:11px;color:var(--slate);margin-bottom:2px;">Amul</div>
+              <div style="font-size:13px;font-weight:600;color:var(--ink);margin-bottom:2px;">Butter 500g</div>
+              <div style="font-size:11px;color:var(--slate);margin-bottom:8px;">Best before 7 days</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div><span style="font-size:14px;font-weight:700;color:var(--ink);">₹245</span><span style="font-size:11px;color:var(--slate);text-decoration:line-through;margin-left:4px;">₹299</span></div>
+                <div style="width:32px;height:32px;background:var(--forest);border-radius:8px;display:flex;align-items:center;justify-content:center;color:white;font-size:18px;cursor:pointer;">+</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:11px;color:var(--slate);margin-bottom:10px;font-weight:600;">List Items (horizontal)</div>
+        <div style="background:white;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,29,47,0.07);">
+          <div class="list-item">
+            <div style="width:44px;height:44px;background:var(--frost);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">📦</div>
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:600;color:var(--ink);">Order #LB2847</div>
+              <div style="font-size:12px;color:var(--slate);">Meghana Foods · 3 items</div>
+            </div>
+            <div style="text-align:right;">
+              <span class="tag tag-green" style="font-size:9px;">Delivered</span>
+              <div style="font-size:11px;color:var(--slate);margin-top:4px;">₹486</div>
+            </div>
+            <div style="font-size:18px;color:var(--mist);flex-shrink:0;">›</div>
+          </div>
+          <div class="list-item">
+            <div style="width:44px;height:44px;background:#fff8e1;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">🛵</div>
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:600;color:var(--ink);">Order #LB2831</div>
+              <div style="font-size:12px;color:var(--slate);">Groceries · 12 items</div>
+            </div>
+            <div style="text-align:right;">
+              <span class="tag tag-amber" style="font-size:9px;">On the way</span>
+              <div style="font-size:11px;color:var(--slate);margin-top:4px;">₹1,240</div>
+            </div>
+            <div style="font-size:18px;color:var(--mist);flex-shrink:0;">›</div>
+          </div>
+          <div class="list-item">
+            <div style="width:44px;height:44px;background:#fef2f2;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">📫</div>
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:600;color:var(--ink);">Parcel #P0291</div>
+              <div style="font-size:12px;color:var(--slate);">Documents · HSR → MG Rd</div>
+            </div>
+            <div style="text-align:right;">
+              <span class="tag tag-red" style="font-size:9px;">Cancelled</span>
+              <div style="font-size:11px;color:var(--slate);margin-top:4px;">₹95</div>
+            </div>
+            <div style="font-size:18px;color:var(--mist);flex-shrink:0;">›</div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <div style="font-size:11px;color:var(--slate);margin-bottom:10px;font-weight:600;">Order Status Stepper</div>
+          <div style="background:white;border-radius:12px;padding:20px;box-shadow:0 2px 12px rgba(0,29,47,0.07);">
+            <div style="display:flex;flex-direction:column;gap:20px;">
+              <div class="status-step"><div class="step-dot" style="background:var(--forest);">✓</div><div class="step-line done"></div><div><div style="font-size:13px;font-weight:600;color:var(--ink);">Order Confirmed</div><div style="font-size:11px;color:var(--slate);">1:32 PM</div></div></div>
+              <div class="status-step"><div class="step-dot" style="background:var(--forest);">✓</div><div class="step-line done"></div><div><div style="font-size:13px;font-weight:600;color:var(--ink);">Preparing</div><div style="font-size:11px;color:var(--slate);">1:35 PM</div></div></div>
+              <div class="status-step"><div class="step-dot" style="background:var(--amber);animation:pulse-dot 1.5s infinite;"></div><div class="step-line"></div><div><div style="font-size:13px;font-weight:600;color:var(--ink);">On the Way</div><div style="font-size:11px;color:var(--forest);font-weight:500;">Arriving in ~12 min</div></div></div>
+              <div class="status-step"><div class="step-dot" style="background:var(--mist);"></div><div><div style="font-size:13px;color:var(--slate);">Delivered</div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 16 · FEEDBACK STATES — NEW -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="feedback" class="sg-section">
+    <div class="sg-section-label">16 — Mobile</div>
+    <h2 class="sg-section-title">Feedback States <span style="font-size:13px;font-weight:400;font-family:'DM Sans',sans-serif;color:var(--forest);margin-left:8px;">— Toast, Progress, Banners</span></h2>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px;">Toast Notifications</div>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px;">
+          <div><div class="toast"><span>✅</span> 2 items added to cart</div></div>
+          <div><div class="toast toast-success"><span>🛵</span> Order out for delivery · 8 min away</div></div>
+          <div><div class="toast toast-warning"><span>⚠</span> Delivery fee updated to ₹45</div></div>
+          <div><div class="toast toast-error"><span>✗</span> Payment failed · Try another method</div></div>
+          <div>
+            <div class="toast" style="background:var(--forest);justify-content:space-between;width:100%;max-width:100%;box-sizing:border-box;">
+              <span>Coupon SAVE50 removed</span>
+              <button style="background:rgba(255,255,255,0.2);color:white;border:none;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0;">Undo</button>
+            </div>
+          </div>
+        </div>
+        <div style="padding:12px;background:var(--paper);border-radius:8px;font-size:11px;color:var(--slate);line-height:1.7;">
+          <strong style="color:var(--ink);">Rules:</strong> Sits above bottom tab bar (not behind it). Auto-dismiss 3–5s. One at a time. Non-blocking — never covers primary action. Spring animation on appear.
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px;">Progress Indicators</div>
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-size:12px;font-weight:600;color:var(--ink);">Step 1 of 2 — Delivery Address</span><span style="font-size:12px;font-weight:700;color:var(--forest);">50%</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width:50%;"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-size:12px;font-weight:600;color:var(--ink);">Order Preparing</span><span style="font-size:12px;font-weight:700;color:var(--amber);">62%</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width:62%;background:var(--amber);"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-size:12px;font-weight:600;color:var(--ink);">Parcel Details</span><span style="font-size:12px;font-weight:700;color:var(--steel);">Step 2 of 3</span></div>
+            <div style="display:flex;gap:4px;">
+              <div style="flex:1;height:4px;background:var(--forest);border-radius:100px;"></div>
+              <div style="flex:1;height:4px;background:var(--forest);border-radius:100px;"></div>
+              <div style="flex:1;height:4px;background:var(--mist);border-radius:100px;"></div>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--slate);margin-bottom:8px;font-weight:600;">Spinner — Button loading state</div>
+            <div style="display:flex;gap:12px;align-items:center;">
+              <button style="display:flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 20px;background:var(--forest);color:white;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:500;border:none;border-radius:8px;opacity:0.85;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" style="animation:spin 0.8s linear infinite;"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>
+                Confirming...
+              </button>
+              <div style="font-size:11px;color:var(--slate);">Appears in 100ms of tap</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 17 · SKELETON & EMPTY STATES — NEW -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="skeleton" class="sg-section">
+    <div class="sg-section-label">17 — Mobile</div>
+    <h2 class="sg-section-title">Skeleton Loaders & Empty States <span style="font-size:13px;font-weight:400;font-family:'DM Sans',sans-serif;color:var(--forest);margin-left:8px;">— New. Never show spinners for lists</span></h2>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px;">Skeleton Screen — Restaurant List</div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <!-- Skeleton card 1 -->
+          <div style="background:white;border-radius:12px;padding:12px;box-shadow:0 2px 8px rgba(0,29,47,0.06);display:flex;gap:12px;">
+            <div class="skeleton" style="width:64px;height:64px;border-radius:10px;flex-shrink:0;"></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+              <div class="skeleton" style="height:14px;width:65%;"></div>
+              <div class="skeleton" style="height:11px;width:45%;"></div>
+              <div style="display:flex;gap:8px;">
+                <div class="skeleton" style="height:11px;width:32px;"></div>
+                <div class="skeleton" style="height:11px;width:40px;"></div>
+              </div>
+            </div>
+          </div>
+          <!-- Skeleton card 2 -->
+          <div style="background:white;border-radius:12px;padding:12px;box-shadow:0 2px 8px rgba(0,29,47,0.06);display:flex;gap:12px;">
+            <div class="skeleton" style="width:64px;height:64px;border-radius:10px;flex-shrink:0;"></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+              <div class="skeleton" style="height:14px;width:80%;"></div>
+              <div class="skeleton" style="height:11px;width:55%;"></div>
+              <div style="display:flex;gap:8px;">
+                <div class="skeleton" style="height:11px;width:32px;"></div>
+                <div class="skeleton" style="height:11px;width:40px;"></div>
+              </div>
+            </div>
+          </div>
+          <!-- Skeleton card 3 -->
+          <div style="background:white;border-radius:12px;padding:12px;box-shadow:0 2px 8px rgba(0,29,47,0.06);display:flex;gap:12px;">
+            <div class="skeleton" style="width:64px;height:64px;border-radius:10px;flex-shrink:0;"></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+              <div class="skeleton" style="height:14px;width:50%;"></div>
+              <div class="skeleton" style="height:11px;width:70%;"></div>
+              <div style="display:flex;gap:8px;">
+                <div class="skeleton" style="height:11px;width:32px;"></div>
+                <div class="skeleton" style="height:11px;width:40px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="code-block" style="margin-top:12px;font-size:11px;">
+<span class="code-comment">/* Skeleton shimmer */</span>
+background: <span class="code-val">linear-gradient(90deg,
+  #e8eaed 25%, #f5f5f5 50%, #e8eaed 75%)</span>;
+background-size: <span class="code-val">200% 100%</span>;
+animation: <span class="code-val">shimmer 1.5s infinite</span>;
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px;">Empty States</div>
+        <div style="display:flex;flex-direction:column;gap:20px;">
+
+          <!-- No restaurants -->
+          <div class="empty-state" style="padding:28px 20px;background:var(--paper);border-radius:12px;">
+            <div class="empty-icon">🍽</div>
+            <div style="font-size:16px;font-weight:500;color:var(--ink);font-family:'Fraunces',serif;">No restaurants match</div>
+            <div style="font-size:13px;color:var(--slate);line-height:1.5;max-width:200px;">Your filters are too specific. Try removing some to see more options.</div>
+            <button class="btn-mobile-secondary" style="height:40px;padding:0 20px;font-size:13px;">Clear Filters</button>
+          </div>
+
+          <!-- No orders -->
+          <div class="empty-state" style="padding:28px 20px;background:var(--paper);border-radius:12px;">
+            <div class="empty-icon">📋</div>
+            <div style="font-size:16px;font-weight:500;color:var(--ink);font-family:'Fraunces',serif;">No orders yet</div>
+            <div style="font-size:13px;color:var(--slate);line-height:1.5;max-width:200px;">Your food, grocery, and parcel orders will all appear here.</div>
+            <button class="btn-mobile-primary" style="height:40px;padding:0 20px;font-size:13px;">Start Ordering</button>
+          </div>
+
+        </div>
+        <div style="margin-top:14px;padding:12px;background:var(--paper);border-radius:8px;font-size:11px;color:var(--slate);line-height:1.7;">
+          <strong style="color:var(--ink);">Rule:</strong> Every empty state must have: icon + title + explanation + action. Never just "No results." Empty states are design opportunities.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 18 · DARK MODE — NEW -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="darkmode" class="sg-section">
+    <div class="sg-section-label">18 — Mobile</div>
+    <h2 class="sg-section-title">Dark Mode <span style="font-size:13px;font-weight:400;font-family:'DM Sans',sans-serif;color:var(--forest);margin-left:8px;">— New. 5 rules from UX doc</span></h2>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;">
+      <!-- Dark mode colour tokens -->
+      <div class="card">
+        <div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px;">Dark Mode Tokens</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;align-items:center;gap:12px;"><div style="width:36px;height:36px;background:#1A1D1F;border-radius:6px;border:1px solid #333;flex-shrink:0;"></div><div><div style="font-size:12px;font-weight:600;color:var(--ink);">--dark-bg</div><div style="font-size:11px;color:var(--slate);">#1A1D1F · Screen background (not pure black)</div></div></div>
+          <div style="display:flex;align-items:center;gap:12px;"><div style="width:36px;height:36px;background:#25282B;border-radius:6px;border:1px solid #333;flex-shrink:0;"></div><div><div style="font-size:12px;font-weight:600;color:var(--ink);">--dark-surface</div><div style="font-size:11px;color:var(--slate);">#25282B · Cards, elevated surfaces</div></div></div>
+          <div style="display:flex;align-items:center;gap:12px;"><div style="width:36px;height:36px;background:#2F3337;border-radius:6px;border:1px solid #333;flex-shrink:0;"></div><div><div style="font-size:12px;font-weight:600;color:var(--ink);">--dark-elevated</div><div style="font-size:11px;color:var(--slate);">#2F3337 · Modal, bottom sheet surface</div></div></div>
+          <div style="display:flex;align-items:center;gap:12px;"><div style="width:36px;height:36px;background:rgba(255,255,255,0.08);border-radius:6px;border:1px solid #555;flex-shrink:0;"></div><div><div style="font-size:12px;font-weight:600;color:var(--ink);">--dark-border</div><div style="font-size:11px;color:var(--slate);">rgba(255,255,255,0.08) · Opacity-based</div></div></div>
+          <div style="display:flex;align-items:center;gap:12px;"><div style="width:36px;height:36px;background:#00A878;border-radius:6px;flex-shrink:0;"></div><div><div style="font-size:12px;font-weight:600;color:var(--ink);">--dark-forest</div><div style="font-size:11px;color:var(--slate);">#00A878 · Desaturated green for dark</div></div></div>
+          <div style="display:flex;align-items:center;gap:12px;"><div style="width:36px;height:36px;background:#E6AD1A;border-radius:6px;flex-shrink:0;"></div><div><div style="font-size:12px;font-weight:600;color:var(--ink);">--dark-amber</div><div style="font-size:11px;color:var(--slate);">#E6AD1A · Desaturated amber for dark</div></div></div>
+        </div>
+      </div>
+
+      <!-- Dark mode preview -->
+      <div>
+        <div style="font-size:11px;color:var(--slate);margin-bottom:10px;font-weight:600;">Dark Mode Preview — Home Card</div>
+        <div style="background:#1A1D1F;border-radius:16px;padding:20px;box-shadow:0 8px 32px rgba(0,0,0,0.4);">
+          <!-- Location bar -->
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+            <div><div style="font-size:11px;color:rgba(255,255,255,0.40);margin-bottom:2px;">Delivering to</div><div style="font-size:15px;font-weight:600;color:rgba(255,255,255,0.90);display:flex;align-items:center;gap:6px;">Koramangala 📍</div></div>
+            <div style="width:36px;height:36px;background:rgba(255,255,255,0.08);border-radius:10px;display:flex;align-items:center;justify-content:center;">🔔</div>
+          </div>
+          <!-- Service tiles -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;">
+            <div style="background:#25282B;border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,0.08);cursor:pointer;">
+              <div style="font-size:24px;margin-bottom:8px;">🍛</div>
+              <div style="font-size:14px;font-weight:600;color:rgba(255,255,255,0.90);">Food</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.45);">30+ restaurants</div>
+            </div>
+            <div style="background:#25282B;border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,0.08);cursor:pointer;">
+              <div style="font-size:24px;margin-bottom:8px;">🛒</div>
+              <div style="font-size:14px;font-weight:600;color:rgba(255,255,255,0.90);">Grocery</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.45);">20 min delivery</div>
+            </div>
+          </div>
+          <!-- Active order -->
+          <div style="background:#2F3337;border-radius:12px;padding:14px;border:1px solid rgba(0,168,120,0.25);">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:8px;height:8px;background:#00A878;border-radius:50%;animation:pulse-dot 1.5s infinite;"></div>
+                <div><div style="font-size:13px;font-weight:600;color:rgba(255,255,255,0.90);">Order on the way</div><div style="font-size:11px;color:rgba(255,255,255,0.45);">Meghana Foods · ~12 min</div></div>
+              </div>
+              <button style="background:#00A878;color:white;border:none;padding:6px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Track</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;padding:14px;background:var(--ink);border-radius:12px;">
+          <div style="font-size:11px;font-weight:700;color:var(--amber);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;">The 5 Dark Mode Rules</div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div style="font-size:12px;color:rgba(255,255,255,0.7);line-height:1.5;"><strong style="color:white;">1</strong> · Never pure black — use #1A1D1F as base</div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.7);line-height:1.5;"><strong style="color:white;">2</strong> · Surfaces elevate lighter (#25282B, #2F3337)</div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.7);line-height:1.5;"><strong style="color:white;">3</strong> · Desaturate brand colours slightly</div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.7);line-height:1.5;"><strong style="color:white;">4</strong> · Opacity-based borders: rgba(255,255,255,0.08)</div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.7);line-height:1.5;"><strong style="color:white;">5</strong> · Never invert photos, illustrations, or brand icons</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 19 · HERO PATTERN -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="hero" class="sg-section">
+    <div class="sg-section-label">19</div>
+    <h2 class="sg-section-title">Hero & Gradient Pattern</h2>
+    <div style="background:linear-gradient(135deg, var(--ink) 0%, var(--steel) 55%, var(--forest) 100%);border-radius:20px;padding:40px 36px;position:relative;overflow:hidden;margin-bottom:16px;">
+      <div style="position:absolute;top:-50px;right:-50px;width:200px;height:200px;border-radius:50%;background:rgba(255,192,31,0.1);"></div>
+      <div style="position:absolute;bottom:-30px;left:40px;width:130px;height:130px;border-radius:50%;background:rgba(0,141,103,0.15);"></div>
+      <div style="position:relative;z-index:1;">
+        <span style="background:rgba(255,192,31,0.2);color:var(--amber);padding:5px 14px;border-radius:100px;font-size:11px;font-weight:700;letter-spacing:0.06em;display:inline-block;margin-bottom:18px;">✦ Bengaluru, India</span>
+        <h1 style="font-family:'Fraunces',serif;font-size:32px;font-weight:500;color:white;line-height:1.2;margin-bottom:14px;">Your neighbourhood.<br><span style="color:var(--amber);">One app.</span></h1>
+        <p style="font-size:14px;color:rgba(255,255,255,0.7);line-height:1.75;max-width:440px;margin-bottom:24px;">Food · Grocery · Parcel · Local Stores — everything within 5km, delivered fast.</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <button class="btn btn-accent">Download App →</button>
+          <button class="btn" style="background:rgba(255,255,255,0.1);color:white;padding:12px 22px;font-size:14px;border:1px solid rgba(255,255,255,0.2);border-radius:8px;font-family:'DM Sans',sans-serif;cursor:pointer;">Learn More</button>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="padding:14px 18px;">
+      <div style="font-size:11px;color:var(--slate);line-height:1.8;">Gradient: <span class="tw">linear-gradient(135deg, #001D2F 0%, #33617E 55%, #008D67 100%)</span><br>Tailwind: <span class="tw">bg-gradient-to-br from-[#001D2F] via-[#33617E] to-[#008D67] rounded-hero</span></div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 20 · STAT CARDS -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="stats" class="sg-section">
+    <div class="sg-section-label">20</div>
+    <h2 class="sg-section-title">Stat Cards & Progress</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-bottom:24px;">
+      <div class="stat-card"><div style="font-size:11px;color:var(--slate);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">Daily Orders</div><div style="font-family:'Fraunces',serif;font-size:28px;font-weight:500;color:var(--ink);">8,240</div><div style="font-size:11px;color:var(--forest);margin-top:4px;">↑ 18% this week</div></div>
+      <div class="stat-card" style="border-top-color:var(--amber);"><div style="font-size:11px;color:var(--slate);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">Active Partners</div><div style="font-family:'Fraunces',serif;font-size:28px;font-weight:500;color:var(--ink);">312</div><div style="font-size:11px;color:var(--gold);margin-top:4px;">↑ 24 this month</div></div>
+      <div class="stat-card" style="border-top-color:var(--steel);"><div style="font-size:11px;color:var(--slate);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">Avg Delivery</div><div style="font-family:'Fraunces',serif;font-size:28px;font-weight:500;color:var(--ink);">27 min</div><div style="font-size:11px;color:var(--steel);margin-top:4px;">↓ 3 min vs last week</div></div>
+      <div class="stat-card" style="border-top-color:var(--danger);"><div style="font-size:11px;color:var(--slate);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">Pending Issues</div><div style="font-family:'Fraunces',serif;font-size:28px;font-weight:500;color:var(--ink);">14</div><div style="font-size:11px;color:var(--danger);margin-top:4px;">Needs attention</div></div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 21 · DATA TABLE -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="table" class="sg-section">
+    <div class="sg-section-label">21</div>
+    <h2 class="sg-section-title">Data Table</h2>
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div style="padding:16px 20px;border-bottom:1px solid var(--mist);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div><h3 style="font-size:15px;font-weight:600;color:var(--ink);font-family:'Fraunces',serif;">Recent Orders</h3><p style="font-size:12px;color:var(--slate);">Last 24 hours · 4 of 312</p></div>
+        <div style="display:flex;gap:8px;"><button class="btn btn-outline btn-sm">Export</button><button class="btn btn-primary btn-sm">View All</button></div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="sg-table">
+          <thead><tr><th>Order ID</th><th>Service</th><th>Customer</th><th>Status</th><th>Amount</th><th>Time</th></tr></thead>
+          <tbody>
+            <tr><td><div style="font-weight:600;color:var(--ink);">#LB2847</div><div style="font-size:11px;color:var(--slate);">Meghana Foods</div></td><td><span class="tag tag-blue">Food</span></td><td style="color:var(--steel);">Arjun S.</td><td><span class="tag tag-amber">⚡ On the Way</span></td><td style="font-weight:600;color:var(--ink);">₹486</td><td style="color:var(--slate);">1:32 PM</td></tr>
+            <tr><td><div style="font-weight:600;color:var(--ink);">#LB2831</div><div style="font-size:11px;color:var(--slate);">Grocery Order</div></td><td><span class="tag tag-green">Grocery</span></td><td style="color:var(--steel);">Priya N.</td><td><span class="tag tag-green">✓ Delivered</span></td><td style="font-weight:600;color:var(--ink);">₹1,240</td><td style="color:var(--slate);">12:14 PM</td></tr>
+            <tr><td><div style="font-weight:600;color:var(--ink);">#P0291</div><div style="font-size:11px;color:var(--slate);">HSR → MG Rd</div></td><td><span class="tag tag-slate">Parcel</span></td><td style="color:var(--steel);">Rahul K.</td><td><span class="tag tag-blue">In Transit</span></td><td style="font-weight:600;color:var(--ink);">₹95</td><td style="color:var(--slate);">11:48 AM</td></tr>
+            <tr><td><div style="font-weight:600;color:var(--ink);">#LB2819</div><div style="font-size:11px;color:var(--slate);">Trends Fashion</div></td><td><span class="tag tag-amber">Stores</span></td><td style="color:var(--steel);">Meera V.</td><td><span class="tag tag-red">✗ Cancelled</span></td><td style="font-weight:600;color:var(--slate);text-decoration:line-through;">₹2,800</td><td style="color:var(--slate);">10:22 AM</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ──────────────────────────────────────────────── -->
+  <!-- 22 · TAILWIND CONFIG (COMPLETE) -->
+  <!-- ──────────────────────────────────────────────── -->
+  <section id="tailwind" class="sg-section">
+    <div class="sg-section-label">22</div>
+    <h2 class="sg-section-title">Tailwind CSS Configuration <span style="font-size:13px;font-weight:400;font-family:'DM Sans',sans-serif;color:var(--forest);margin-left:8px;">— Complete v2.0 — copy into every screen</span></h2>
+
+    <div class="code-block">
+<span class="code-comment">// tailwind.config.js — Turtu Design System v2.0</span>
+<span class="code-comment">// Place this in &lt;script&gt; after the Tailwind CDN &lt;script&gt; tag</span>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        brand: {
+          midnight: <span class="code-val">'#001D2F'</span>,   <span class="code-comment">// --ink</span>
+          forest:   <span class="code-val">'#008D67'</span>,   <span class="code-comment">// primary action</span>
+          pine:     <span class="code-val">'#306B30'</span>,   <span class="code-comment">// forest hover</span>
+          steel:    <span class="code-val">'#33617E'</span>,   <span class="code-comment">// secondary brand</span>
+          slate:    <span class="code-val">'#5C8198'</span>,   <span class="code-comment">// supporting text</span>
+          amber:    <span class="code-val">'#FFC01F'</span>,   <span class="code-comment">// ONE CTA per screen</span>
+          gold:     <span class="code-val">'#DE980D'</span>,   <span class="code-comment">// amber hover</span>
+          sage:     <span class="code-val">'#92CAAF'</span>,   <span class="code-comment">// success border</span>
+          frost:    <span class="code-val">'#DEF3DF'</span>,   <span class="code-comment">// success bg</span>
+          mist:     <span class="code-val">'#E1E4EC'</span>,   <span class="code-comment">// borders, disabled</span>
+          paper:    <span class="code-val">'#F5F5F5'</span>,   <span class="code-comment">// screen background</span>
+        },
+        dark: {
+          bg:       <span class="code-val">'#1A1D1F'</span>,
+          surface:  <span class="code-val">'#25282B'</span>,
+          elevated: <span class="code-val">'#2F3337'</span>,
+          forest:   <span class="code-val">'#00A878'</span>,
+          amber:    <span class="code-val">'#E6AD1A'</span>,
+        }
+      },
+      fontFamily: {
+        display: [<span class="code-str">'Fraunces'</span>, <span class="code-str">'serif'</span>],
+        body:    [<span class="code-str">'DM Sans'</span>, <span class="code-str">'sans-serif'</span>],
+      },
+      borderRadius: {
+        <span class="code-str">'card'</span>:    <span class="code-val">'12px'</span>,    <span class="code-comment">// standard cards (updated from 16px)</span>
+        <span class="code-str">'card-lg'</span>: <span class="code-val">'16px'</span>,    <span class="code-comment">// featured cards</span>
+        <span class="code-str">'sheet'</span>:   <span class="code-val">'24px'</span>,    <span class="code-comment">// bottom sheets</span>
+        <span class="code-str">'hero'</span>:    <span class="code-val">'20px'</span>,    <span class="code-comment">// page headers</span>
+      },
+      boxShadow: {
+        <span class="code-str">'card'</span>:   <span class="code-val">'0 2px 16px rgba(0,29,47,0.07)'</span>,
+        <span class="code-str">'card-md'</span>:<span class="code-val">'0 4px 20px rgba(0,29,47,0.10)'</span>,
+        <span class="code-str">'lg'</span>:     <span class="code-val">'0 8px 28px rgba(0,29,47,0.16)'</span>,
+        <span class="code-str">'sheet'</span>:  <span class="code-val">'0 -4px 32px rgba(0,29,47,0.14)'</span>,
+        <span class="code-str">'green'</span>:  <span class="code-val">'0 4px 16px rgba(0,141,103,0.35)'</span>,
+        <span class="code-str">'amber'</span>:  <span class="code-val">'0 4px 16px rgba(255,192,31,0.45)'</span>,
+      },
+    },
+  },
+};
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <div style="font-size:11px;font-weight:700;color:var(--slate);letter-spacing:.08em;text-transform:uppercase;margin-bottom:16px;">Quick Class Reference — Mobile Screens</div>
+      <div style="overflow-x:auto;">
+        <table class="sg-table" style="font-size:12px;">
+          <thead><tr><th>Use Case</th><th>Class / CSS</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Screen background</strong></td><td><span class="tw">bg-brand-paper</span></td></tr>
+            <tr><td><strong>Full-width CTA (56px)</strong></td><td><span class="tw">w-full h-14 bg-brand-forest text-white text-[15px] font-semibold rounded-xl active:scale-[0.98]</span></td></tr>
+            <tr><td><strong>Primary button (48px)</strong></td><td><span class="tw">h-12 px-5 bg-brand-forest text-white text-[15px] font-medium rounded-lg active:scale-[0.96]</span></td></tr>
+            <tr><td><strong>Secondary button (44px)</strong></td><td><span class="tw">h-11 px-5 border-[1.5px] border-brand-forest text-brand-forest rounded-lg active:bg-brand-frost</span></td></tr>
+            <tr><td><strong>Standard card</strong></td><td><span class="tw">bg-white rounded-card shadow-card p-4</span></td></tr>
+            <tr><td><strong>Featured card</strong></td><td><span class="tw">bg-white rounded-card-lg shadow-card-md p-4</span></td></tr>
+            <tr><td><strong>Bottom sheet</strong></td><td><span class="tw">bg-white rounded-sheet shadow-sheet</span></td></tr>
+            <tr><td><strong>Input field</strong></td><td><span class="tw">h-12 w-full border-[1.5px] border-brand-mist focus:border-brand-forest focus:ring-2 focus:ring-brand-forest/10 rounded-lg px-3.5 font-body text-[15px]</span></td></tr>
+            <tr><td><strong>Form label</strong></td><td><span class="tw">block text-[11px] font-medium uppercase tracking-wider text-brand-midnight mb-1.5</span></td></tr>
+            <tr><td><strong>Filter chip — inactive</strong></td><td><span class="tw">h-9 px-4 rounded-full border-[1.5px] border-brand-mist bg-white text-brand-slate text-[13px] font-medium</span></td></tr>
+            <tr><td><strong>Filter chip — active</strong></td><td><span class="tw">h-9 px-4 rounded-full bg-brand-forest text-white text-[13px] font-medium</span></td></tr>
+            <tr><td><strong>Screen title (H1)</strong></td><td><span class="tw">font-display text-2xl font-medium text-brand-midnight</span></td></tr>
+            <tr><td><strong>Section heading (H2)</strong></td><td><span class="tw">font-display text-xl font-medium text-brand-midnight</span></td></tr>
+            <tr><td><strong>Card title (H3)</strong></td><td><span class="tw">font-body text-[17px] font-semibold text-brand-midnight</span></td></tr>
+            <tr><td><strong>Body text</strong></td><td><span class="tw">font-body text-[15px] text-brand-midnight leading-relaxed</span></td></tr>
+            <tr><td><strong>Supporting text</strong></td><td><span class="tw">font-body text-[13px] text-brand-slate</span></td></tr>
+            <tr><td><strong>Caption/timestamp</strong></td><td><span class="tw">text-[11px] text-brand-slate</span></td></tr>
+            <tr><td><strong>Success alert</strong></td><td><span class="tw">bg-brand-frost border border-brand-sage text-brand-pine rounded-xl p-4</span></td></tr>
+            <tr><td><strong>Error alert</strong></td><td><span class="tw">bg-[#fef2f2] border border-[#fecaca] text-[#dc2626] rounded-xl p-4</span></td></tr>
+            <tr><td><strong>Hero gradient</strong></td><td><span class="tw">bg-gradient-to-br from-[#001D2F] via-[#33617E] to-[#008D67] rounded-hero</span></td></tr>
+            <tr><td><strong>Bottom tab bar</strong></td><td><span class="tw">h-20 bg-white border-t border-brand-mist flex items-center justify-around px-2 pb-4</span></td></tr>
+            <tr><td><strong>Top nav bar</strong></td><td><span class="tw">h-14 bg-white border-b border-brand-mist flex items-center justify-between px-4 sticky top-0 z-10</span></td></tr>
+            <tr><td><strong>Skeleton shimmer</strong></td><td>CSS: <span class="tw">shimmer</span> keyframe animation · gradient 200% → -200%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Required head boilerplate -->
+    <div style="margin-top:20px;">
+      <div style="font-size:11px;font-weight:700;color:var(--slate);letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px;">Required &lt;head&gt; boilerplate for every screen file</div>
+      <div class="code-block">
+<span class="code-comment">&lt;!-- 1. Tailwind CDN --&gt;</span>
+&lt;script src=<span class="code-str">"https://cdn.tailwindcss.com"</span>&gt;&lt;/script&gt;
+
+<span class="code-comment">&lt;!-- 2. Brand config — MUST come after CDN --&gt;</span>
+&lt;script&gt;
+  tailwind.config = { <span class="code-comment">/* paste full config above */</span> }
+&lt;/script&gt;
+
+<span class="code-comment">&lt;!-- 3. Google Fonts --&gt;</span>
+&lt;link href=<span class="code-str">"https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,300;1,9..144,400&amp;family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&amp;display=swap"</span> rel=<span class="code-str">"stylesheet"</span>&gt;
+
+<span class="code-comment">&lt;!-- 4. CSS variables (paste :root block) --&gt;</span>
+&lt;style&gt;
+  :root {
+    --ink: <span class="code-val">#001D2F</span>; --forest: <span class="code-val">#008D67</span>; --pine: <span class="code-val">#306B30</span>;
+    --steel: <span class="code-val">#33617E</span>; --slate: <span class="code-val">#5C8198</span>; --amber: <span class="code-val">#FFC01F</span>;
+    --gold: <span class="code-val">#DE980D</span>; --sage: <span class="code-val">#92CAAF</span>; --frost: <span class="code-val">#DEF3DF</span>;
+    --mist: <span class="code-val">#E1E4EC</span>; --paper: <span class="code-val">#F5F5F5</span>; --danger: <span class="code-val">#DC2626</span>;
+    --dark-bg: <span class="code-val">#1A1D1F</span>; --dark-surface: <span class="code-val">#25282B</span>;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--paper); }
+  h1,h2,h3,h4,h5 { font-family: 'Fraunces', serif; }
+&lt;/style&gt;
+
+<span class="code-comment">&lt;!-- 5. Mobile viewport (every screen) --&gt;</span>
+&lt;meta name=<span class="code-str">"viewport"</span> content=<span class="code-str">"width=device-width, initial-scale=1.0"</span>&gt;
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <div style="text-align:center;padding:32px 0 12px;border-top:1px solid var(--mist);margin-top:20px;">
+    <div style="display:flex;justify-content:center;gap:8px;margin-bottom:12px;">
+      <span style="width:10px;height:10px;border-radius:50%;background:#001D2F;display:inline-block;"></span>
+      <span style="width:10px;height:10px;border-radius:50%;background:#008D67;display:inline-block;"></span>
+      <span style="width:10px;height:10px;border-radius:50%;background:#33617E;display:inline-block;"></span>
+      <span style="width:10px;height:10px;border-radius:50%;background:#FFC01F;display:inline-block;"></span>
+      <span style="width:10px;height:10px;border-radius:50%;background:#92CAAF;display:inline-block;"></span>
+      <span style="width:10px;height:10px;border-radius:50%;background:#E1E4EC;border:1px solid #ccc;display:inline-block;"></span>
+    </div>
+    <div style="font-size:12px;color:var(--slate);line-height:1.8;">Turtu Design System v2.0 · Parichaya Tech Solutions · Bengaluru, India · 2026</div>
+    <div style="font-size:11px;color:var(--mist);margin-top:4px;">22 sections · 12 colour tokens · 8 type styles · 24+ components · Mobile + Web</div>
+  </div>
+
+</main>
+
+<script>
+  const navItems = document.querySelectorAll('.sidebar-nav-item');
+  navItems.forEach(item => {
+    item.addEventListener('click', function() {
+      navItems.forEach(n => n.classList.remove('active'));
+      this.classList.add('active');
+      document.querySelector('.sidebar').classList.remove('open');
+    });
+  });
+
+  const sections = document.querySelectorAll('section[id]');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.getAttribute('id');
+        navItems.forEach(n => n.classList.remove('active'));
+        const active = document.querySelector(`.sidebar-nav-item[href="#${id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { threshold: 0.2 });
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>

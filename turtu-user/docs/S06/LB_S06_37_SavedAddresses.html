@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S06 — Saved Addresses</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Top nav */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 12px;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 5;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .icon-btn.primary {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--amber);
+  }
+  .top-nav-title-wrap {
+    flex: 1;
+  }
+  .top-nav-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+  }
+  .top-nav-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .top-nav-sub strong { color: var(--ink); font-weight: 700; }
+
+  /* Body */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 12px 0 32px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* Coverage info card */
+  .coverage-info {
+    margin: 0 16px 12px;
+    background: var(--frost);
+    border: 1px solid var(--sage);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 11px;
+    color: var(--pine);
+    line-height: 1.4;
+  }
+  .coverage-info-icon {
+    width: 28px; height: 28px;
+    background: var(--forest);
+    color: white;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .coverage-info strong { color: var(--ink); font-weight: 700; }
+
+  /* ── Address card ── */
+  .addr-card {
+    margin: 0 16px 12px;
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+  .addr-card:active { transform: scale(0.99); }
+  .addr-card.removing {
+    opacity: 0;
+    transform: scale(0.96);
+    margin-top: -100px;
+    margin-bottom: 0;
+    pointer-events: none;
+    max-height: 0;
+    overflow: hidden;
+  }
+
+  .addr-content {
+    display: flex; gap: 12px;
+    padding: 14px;
+  }
+
+  /* Mini map preview */
+  .addr-map {
+    width: 78px; height: 78px;
+    border-radius: 12px;
+    overflow: hidden;
+    flex-shrink: 0;
+    position: relative;
+    background: #E8F0F2;
+  }
+  .addr-map svg {
+    display: block;
+    width: 100%; height: 100%;
+  }
+  .addr-info {
+    flex: 1; min-width: 0;
+  }
+  .addr-header-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 4px;
+  }
+  .addr-type-icon {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    color: white;
+  }
+  .addr-type-icon.home { background: linear-gradient(135deg, var(--forest), var(--pine)); }
+  .addr-type-icon.work { background: linear-gradient(135deg, var(--steel), var(--ink)); }
+  .addr-type-icon.other { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+
+  .addr-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+  .addr-default-badge {
+    background: var(--frost);
+    color: var(--pine);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .addr-line1 {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.4;
+    margin-bottom: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .addr-line2 {
+    font-size: 10.5px;
+    color: var(--slate);
+    line-height: 1.3;
+    margin-bottom: 2px;
+  }
+  .addr-line2 strong { color: var(--ink); font-weight: 700; }
+  .addr-distance {
+    font-size: 9.5px;
+    color: var(--slate);
+    margin-top: 4px;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .addr-distance svg { color: var(--steel); }
+  .addr-distance strong { color: var(--ink); font-weight: 700; }
+
+  /* Action row */
+  .addr-actions {
+    display: flex;
+    border-top: 1px solid var(--mist);
+    background: var(--paper);
+  }
+  .addr-action-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--ink);
+    padding: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px;
+    transition: background 0.15s;
+  }
+  .addr-action-btn:active { transform: scale(0.97); }
+  .addr-action-btn:hover { background: white; }
+  .addr-action-btn + .addr-action-btn {
+    border-left: 1px solid var(--mist);
+  }
+  .addr-action-btn.danger {
+    color: var(--danger);
+  }
+  .addr-action-btn.forest {
+    color: var(--forest);
+  }
+  .addr-action-btn.disabled {
+    color: var(--slate);
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  /* ── Add new card ── */
+  .add-new-card {
+    margin: 0 16px 12px;
+    background: white;
+    border: 1.5px dashed var(--mist);
+    border-radius: 16px;
+    padding: 18px 14px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .add-new-card:hover {
+    border-color: var(--forest);
+    background: var(--frost);
+  }
+  .add-new-card:active { transform: scale(0.99); }
+  .add-new-icon {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    color: var(--steel);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .add-new-card:hover .add-new-icon {
+    background: var(--forest);
+    color: white;
+  }
+  .add-new-text { flex: 1; }
+  .add-new-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .add-new-sub {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .add-new-arrow { color: var(--slate); }
+
+  /* Section title */
+  .section-title {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin: 4px 16px 8px;
+  }
+
+  /* ── Bottom sheet ── */
+  .sheet-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+  }
+  .sheet-overlay.active { display: block; animation: scrimIn 250ms ease-out; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 41;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+    max-height: 92%;
+    overflow-y: auto;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .sheet.active { transform: translateY(0); }
+  .sheet::-webkit-scrollbar { display: none; }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+  .sheet-content { padding: 14px 20px 24px; }
+  .sheet-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .sheet-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .sheet-close-btn {
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+  }
+
+  /* Big map in add sheet */
+  .addr-big-map {
+    width: 100%;
+    height: 180px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #E8F0F2;
+    position: relative;
+    margin-bottom: 14px;
+  }
+  .addr-big-map svg {
+    display: block;
+    width: 100%; height: 100%;
+  }
+  .addr-big-map-locate {
+    position: absolute;
+    top: 12px; right: 12px;
+    background: white;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    box-shadow: 0 4px 10px rgba(0,29,47,0.15);
+    color: var(--ink);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .addr-big-map-locate:active { transform: scale(0.96); }
+  .addr-big-map-locate svg { color: var(--forest); }
+  .addr-big-map-pin {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -100%);
+    pointer-events: none;
+  }
+
+  /* Sheet form fields */
+  .sf-row {
+    margin-bottom: 12px;
+  }
+  .sf-label {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 6px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .sf-required {
+    color: var(--danger);
+    font-weight: 700;
+  }
+  .sf-input {
+    width: 100%;
+    background: var(--paper);
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    color: var(--ink);
+    font-weight: 600;
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .sf-input::placeholder { color: var(--slate); font-weight: 500; }
+  .sf-input:focus {
+    border-color: var(--forest);
+    background: white;
+  }
+  .sf-row.split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* Type pills */
+  .type-row {
+    display: flex; gap: 6px;
+  }
+  .type-pill {
+    flex: 1;
+    background: white;
+    border: 1.5px solid var(--mist);
+    color: var(--ink);
+    border-radius: 12px;
+    padding: 10px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-align: center;
+    transition: all 0.15s;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 4px;
+  }
+  .type-pill:active { transform: scale(0.96); }
+  .type-pill svg {
+    color: var(--slate);
+    transition: color 0.15s;
+  }
+  .type-pill.selected {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+  .type-pill.selected svg {
+    color: var(--amber);
+  }
+
+  /* Coverage warning banner */
+  .coverage-warning {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: var(--danger);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    font-size: 11px;
+    line-height: 1.5;
+    display: none;
+    align-items: flex-start; gap: 8px;
+  }
+  .coverage-warning.visible { display: flex; }
+  .coverage-warning svg { flex-shrink: 0; margin-top: 1px; }
+  .coverage-warning strong { color: var(--danger); font-weight: 700; }
+
+  /* Sheet sticky bottom */
+  .sheet-sticky-bottom {
+    display: flex; gap: 8px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--mist);
+  }
+  .sheet-btn {
+    flex: 1;
+    height: 48px;
+    border: none;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    transition: all 0.15s;
+  }
+  .sheet-btn:active:not(:disabled) { transform: scale(0.98); }
+  .sheet-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .sheet-btn.cancel {
+    background: white;
+    color: var(--ink);
+    border: 1.5px solid var(--mist);
+  }
+  .sheet-btn.confirm {
+    background: var(--ink);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.20);
+  }
+
+  /* Set default toggle row */
+  .toggle-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px;
+    background: var(--paper);
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+  .toggle-row-text { flex: 1; }
+  .toggle-row-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .toggle-row-sub {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .toggle {
+    position: relative;
+    width: 44px; height: 24px;
+    background: var(--mist);
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.18s;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 20px; height: 20px;
+    background: white;
+    border-radius: 50%;
+    transition: all 0.18s;
+    box-shadow: 0 2px 4px rgba(0,29,47,0.15);
+  }
+  .toggle.on { background: var(--forest); }
+  .toggle.on::after { transform: translateX(20px); }
+
+  /* ── Action sheet (edit/menu options) ── */
+  .action-sheet-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-bottom: 4px;
+  }
+  .action-sheet-row:hover { background: var(--paper); }
+  .action-sheet-row:active { transform: scale(0.99); }
+  .action-sheet-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    color: white;
+  }
+  .action-sheet-icon.steel { background: linear-gradient(135deg, var(--steel), var(--ink)); }
+  .action-sheet-icon.forest { background: linear-gradient(135deg, var(--forest), var(--pine)); }
+  .action-sheet-icon.danger { background: #fef2f2; color: var(--danger); }
+  .action-sheet-text { flex: 1; }
+  .action-sheet-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .action-sheet-title.danger { color: var(--danger); }
+  .action-sheet-sub {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.65);
+    backdrop-filter: blur(4px);
+    z-index: 60;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.active {
+    display: flex;
+    animation: scrimIn 250ms ease-out;
+  }
+  .modal {
+    background: white;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 320px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,29,47,0.30);
+    animation: modalIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-content { padding: 20px; }
+  .modal-icon-wrap {
+    width: 56px; height: 56px;
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px;
+  }
+  .modal-icon-wrap.danger { background: #fef2f2; color: var(--danger); }
+  .modal-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    text-align: center;
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .modal-sub {
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.5;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .modal-sub strong { color: var(--ink); font-weight: 700; }
+  .modal-actions {
+    display: flex; gap: 8px;
+  }
+  .modal-btn {
+    flex: 1;
+    height: 44px;
+    border: none;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .modal-btn:active { transform: scale(0.97); }
+  .modal-btn.cancel { background: var(--paper); color: var(--ink); }
+  .modal-btn.danger { background: var(--danger); color: white; box-shadow: 0 4px 12px rgba(220,38,38,0.25); }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Saved Addresses</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 6 · Screen 37 of 41 · Manage My Account</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.7.2</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">📋 Default List</button>
+    <button class="scenario-btn" data-scenario="set-default">🏠 Set Default</button>
+    <button class="scenario-btn" data-scenario="edit">✏️ Edit Address</button>
+    <button class="scenario-btn" data-scenario="add">➕ Add New</button>
+    <button class="scenario-btn" data-scenario="type-picker">🏷 Type Picker</button>
+    <button class="scenario-btn" data-scenario="map">🗺 Pick on Map</button>
+    <button class="scenario-btn warn" data-scenario="coverage">🚫 Out of Coverage</button>
+    <button class="scenario-btn danger" data-scenario="delete">🗑 Delete Confirm</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="icon-btn" id="backBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </div>
+        <div class="top-nav-title-wrap">
+          <div class="top-nav-title">Saved addresses</div>
+          <div class="top-nav-sub"><strong id="addrCount">3</strong> addresses · Used at checkout</div>
+        </div>
+        <div class="icon-btn primary" id="topAddBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Coverage info -->
+        <div class="coverage-info">
+          <div class="coverage-info-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <div><strong>LocalBites delivers across Bengaluru</strong> · All 3 addresses are within our coverage zone</div>
+        </div>
+
+        <div class="section-title">Your addresses</div>
+
+        <!-- Address list -->
+        <div id="addressList">
+
+          <!-- Home (default) -->
+          <div class="addr-card" data-addr="home">
+            <div class="addr-content">
+              <div class="addr-map">
+                <svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <pattern id="gp1" width="12" height="12" patternUnits="userSpaceOnUse">
+                      <path d="M 12 0 L 0 0 0 12" fill="none" stroke="#D5DCDF" stroke-width="0.4"/>
+                    </pattern>
+                  </defs>
+                  <rect width="78" height="78" fill="url(#gp1)"/>
+                  <path d="M 0 39 Q 30 30, 50 39 T 78 39" stroke="white" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.9"/>
+                  <path d="M 0 39 Q 30 30, 50 39 T 78 39" stroke="#D5DCDF" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.6"/>
+                  <path d="M 39 0 Q 45 39, 39 78" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.85"/>
+                  <circle cx="39" cy="39" r="9" fill="#008D67"/>
+                  <circle cx="39" cy="39" r="3.5" fill="white"/>
+                </svg>
+              </div>
+              <div class="addr-info">
+                <div class="addr-header-row">
+                  <div class="addr-type-icon home">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+                    </svg>
+                  </div>
+                  <div class="addr-label">Home</div>
+                  <div class="addr-default-badge" id="badgeHome">DEFAULT</div>
+                </div>
+                <div class="addr-line1">5th Cross, Koramangala 1st Block</div>
+                <div class="addr-line2"><strong>Bengaluru 560034</strong> · Arjun · +91 9876543210</div>
+                <div class="addr-distance">
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                  </svg>
+                  <span><strong>2.4 km</strong> from current location</span>
+                </div>
+              </div>
+            </div>
+            <div class="addr-actions">
+              <button class="addr-action-btn disabled" data-action="default" data-target="home">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                Default
+              </button>
+              <button class="addr-action-btn" data-action="edit" data-target="home">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+                Edit
+              </button>
+              <button class="addr-action-btn danger" data-action="delete" data-target="home">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+                </svg>
+                Delete
+              </button>
+            </div>
+          </div>
+
+          <!-- Work -->
+          <div class="addr-card" data-addr="work">
+            <div class="addr-content">
+              <div class="addr-map">
+                <svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <pattern id="gp2" width="12" height="12" patternUnits="userSpaceOnUse">
+                      <path d="M 12 0 L 0 0 0 12" fill="none" stroke="#D5DCDF" stroke-width="0.4"/>
+                    </pattern>
+                  </defs>
+                  <rect width="78" height="78" fill="url(#gp2)"/>
+                  <path d="M 0 30 L 78 50" stroke="white" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.9"/>
+                  <path d="M 0 30 L 78 50" stroke="#D5DCDF" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.6"/>
+                  <path d="M 30 0 L 50 78" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.85"/>
+                  <circle cx="39" cy="39" r="9" fill="#33617E"/>
+                  <circle cx="39" cy="39" r="3.5" fill="white"/>
+                </svg>
+              </div>
+              <div class="addr-info">
+                <div class="addr-header-row">
+                  <div class="addr-type-icon work">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2" y="7" width="20" height="14" rx="2"/>
+                      <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/>
+                    </svg>
+                  </div>
+                  <div class="addr-label">Work</div>
+                </div>
+                <div class="addr-line1">Embassy Tech Village, Outer Ring Road</div>
+                <div class="addr-line2"><strong>Bellandur · Bengaluru 560103</strong> · Tower B, Floor 7</div>
+                <div class="addr-distance">
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                  </svg>
+                  <span><strong>8.2 km</strong> from current location</span>
+                </div>
+              </div>
+            </div>
+            <div class="addr-actions">
+              <button class="addr-action-btn forest" data-action="default" data-target="work">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                </svg>
+                Make default
+              </button>
+              <button class="addr-action-btn" data-action="edit" data-target="work">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+                Edit
+              </button>
+              <button class="addr-action-btn danger" data-action="delete" data-target="work">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+                </svg>
+                Delete
+              </button>
+            </div>
+          </div>
+
+          <!-- Mom's place -->
+          <div class="addr-card" data-addr="mom">
+            <div class="addr-content">
+              <div class="addr-map">
+                <svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <pattern id="gp3" width="12" height="12" patternUnits="userSpaceOnUse">
+                      <path d="M 12 0 L 0 0 0 12" fill="none" stroke="#D5DCDF" stroke-width="0.4"/>
+                    </pattern>
+                  </defs>
+                  <rect width="78" height="78" fill="url(#gp3)"/>
+                  <path d="M 10 10 Q 40 30, 70 20" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.9"/>
+                  <path d="M 10 60 Q 35 50, 70 65" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.85"/>
+                  <path d="M 39 0 Q 45 40, 39 78" stroke="white" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.85"/>
+                  <circle cx="39" cy="39" r="9" fill="#DE980D"/>
+                  <circle cx="39" cy="39" r="3.5" fill="white"/>
+                </svg>
+              </div>
+              <div class="addr-info">
+                <div class="addr-header-row">
+                  <div class="addr-type-icon other">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/>
+                    </svg>
+                  </div>
+                  <div class="addr-label">Mom's place</div>
+                </div>
+                <div class="addr-line1">42, 7th Main, Jayanagar 4th Block</div>
+                <div class="addr-line2"><strong>Bengaluru 560011</strong> · Ring bell twice</div>
+                <div class="addr-distance">
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                  </svg>
+                  <span><strong>5.6 km</strong> from current location</span>
+                </div>
+              </div>
+            </div>
+            <div class="addr-actions">
+              <button class="addr-action-btn forest" data-action="default" data-target="mom">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                </svg>
+                Make default
+              </button>
+              <button class="addr-action-btn" data-action="edit" data-target="mom">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+                Edit
+              </button>
+              <button class="addr-action-btn danger" data-action="delete" data-target="mom">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+                </svg>
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add new card -->
+        <div class="add-new-card" id="addNewCard">
+          <div class="add-new-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </div>
+          <div class="add-new-text">
+            <div class="add-new-title">Add a new address</div>
+            <div class="add-new-sub">Use current location or pick on map</div>
+          </div>
+          <svg class="add-new-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+      </div>
+
+      <!-- ═══ Add/Edit address sheet ═══ -->
+      <div class="sheet-overlay" id="addrOverlay"></div>
+      <div class="sheet" id="addrSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title" id="addrSheetTitle">Add new address</div>
+            <button class="sheet-close-btn" data-close="addr">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Big map -->
+          <div class="addr-big-map" id="bigMap">
+            <svg viewBox="0 0 350 180" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <pattern id="bigGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#D5DCDF" stroke-width="0.5"/>
+                </pattern>
+              </defs>
+              <rect width="350" height="180" fill="url(#bigGrid)"/>
+              <path d="M 0 90 Q 80 70, 175 90 T 350 90" stroke="white" stroke-width="14" fill="none" stroke-linecap="round" opacity="0.9"/>
+              <path d="M 0 90 Q 80 70, 175 90 T 350 90" stroke="#D5DCDF" stroke-width="13" fill="none" stroke-linecap="round" opacity="0.6"/>
+              <path d="M 175 0 Q 200 90, 175 180" stroke="white" stroke-width="11" fill="none" stroke-linecap="round" opacity="0.9"/>
+              <path d="M 175 0 Q 200 90, 175 180" stroke="#D5DCDF" stroke-width="10" fill="none" stroke-linecap="round" opacity="0.5"/>
+              <path d="M 50 30 Q 100 80, 150 50" stroke="white" stroke-width="8" fill="none" stroke-linecap="round" opacity="0.85"/>
+              <path d="M 200 130 Q 250 100, 320 80" stroke="white" stroke-width="8" fill="none" stroke-linecap="round" opacity="0.85"/>
+              <!-- subtle area labels -->
+              <text x="60" y="50" font-family="DM Sans" font-size="9" font-weight="600" fill="#5C8198" opacity="0.8">Indiranagar</text>
+              <text x="220" y="40" font-family="DM Sans" font-size="9" font-weight="600" fill="#5C8198" opacity="0.8">HAL</text>
+              <text x="55" y="160" font-family="DM Sans" font-size="9" font-weight="600" fill="#5C8198" opacity="0.8">Koramangala</text>
+              <text x="240" y="160" font-family="DM Sans" font-size="9" font-weight="600" fill="#5C8198" opacity="0.8">Bellandur</text>
+            </svg>
+            <button class="addr-big-map-locate" id="locateBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <circle cx="12" cy="12" r="2"/>
+                <line x1="12" y1="2" x2="12" y2="4"/>
+                <line x1="12" y1="20" x2="12" y2="22"/>
+                <line x1="2" y1="12" x2="4" y2="12"/>
+                <line x1="20" y1="12" x2="22" y2="12"/>
+              </svg>
+              Locate me
+            </button>
+            <!-- Pin -->
+            <div class="addr-big-map-pin">
+              <svg width="38" height="48" viewBox="0 0 24 30" fill="none">
+                <path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 18 12 18s12-9 12-18c0-6.6-5.4-12-12-12z" fill="#001D2F"/>
+                <circle cx="12" cy="12" r="5" fill="#FFC01F"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Coverage warning (visible only out-of-coverage) -->
+          <div class="coverage-warning" id="coverageWarning">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <div><strong>Out of LocalBites coverage</strong> · We currently deliver only within Bengaluru. Pick an address inside the city to continue.</div>
+          </div>
+
+          <!-- Address line -->
+          <div class="sf-row">
+            <div class="sf-label">FLAT / HOUSE NO. <span class="sf-required">*</span></div>
+            <input type="text" class="sf-input" id="flatInput" placeholder="e.g. 5th Cross, Apt 401" />
+          </div>
+          <div class="sf-row">
+            <div class="sf-label">FULL ADDRESS <span class="sf-required">*</span></div>
+            <input type="text" class="sf-input" id="addrInput" placeholder="Auto-filled from map pin" />
+          </div>
+          <div class="sf-row split">
+            <div>
+              <div class="sf-label">PINCODE</div>
+              <input type="text" class="sf-input" id="pinInput" placeholder="560034" maxlength="6" />
+            </div>
+            <div>
+              <div class="sf-label">LANDMARK</div>
+              <input type="text" class="sf-input" id="landmarkInput" placeholder="Near coffee shop" />
+            </div>
+          </div>
+
+          <div class="sf-row">
+            <div class="sf-label">SAVE AS <span class="sf-required">*</span></div>
+            <div class="type-row">
+              <button class="type-pill selected" data-type="home">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+                </svg>
+                Home
+              </button>
+              <button class="type-pill" data-type="work">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="7" width="20" height="14" rx="2"/>
+                  <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/>
+                </svg>
+                Work
+              </button>
+              <button class="type-pill" data-type="other">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/>
+                </svg>
+                Other
+              </button>
+            </div>
+          </div>
+
+          <!-- Custom label (for Other) -->
+          <div class="sf-row" id="customLabelRow" style="display:none;">
+            <div class="sf-label">CUSTOM LABEL <span class="sf-required">*</span></div>
+            <input type="text" class="sf-input" id="customLabelInput" placeholder="e.g. Mom's place, Gym, Friend's house" maxlength="20" />
+          </div>
+
+          <!-- Default toggle -->
+          <div class="toggle-row">
+            <div class="toggle-row-text">
+              <div class="toggle-row-title">Make default</div>
+              <div class="toggle-row-sub">Used at checkout for all your orders</div>
+            </div>
+            <div class="toggle" id="defaultToggle"></div>
+          </div>
+
+          <div class="sheet-sticky-bottom">
+            <button class="sheet-btn cancel" data-close="addr">Cancel</button>
+            <button class="sheet-btn confirm" id="addrSaveBtn">Save address</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Delete modal -->
+      <div class="modal-overlay" id="deleteModal">
+        <div class="modal">
+          <div class="modal-content">
+            <div class="modal-icon-wrap danger">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+              </svg>
+            </div>
+            <div class="modal-title" id="deleteModalTitle">Delete this address?</div>
+            <div class="modal-sub" id="deleteModalSub">Remove <strong id="deleteAddrName">Mom's place</strong> from your saved addresses. You can always add it again later.</div>
+            <div class="modal-actions">
+              <button class="modal-btn cancel" id="deleteCancel">Keep</button>
+              <button class="modal-btn danger" id="deleteConfirm">Delete</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.7.2 alignment:</strong>
+  <strong>3 saved addresses</strong> (Home / Work / Mom's) with type icons (forest / steel / amber) · <strong>Map preview thumbnail</strong> per address with stylized roads + pin · <strong>Default badge</strong> on Home + "Make default" CTA on others (one tap to swap) · <strong>Edit / Delete actions</strong> per row · <strong>Add new card</strong> with dashed border · Pincode + landmark · <strong>Coverage check</strong> (Bengaluru-only) with red banner if out-of-coverage · Type pills (Home / Work / Other) — Other reveals custom-label input · <strong>Make-default toggle</strong> in add/edit sheet · 2-step delete confirm modal · Bengaluru context: Koramangala / Bellandur / Jayanagar mock addresses · Distance-from-current line per address
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'default';
+  let defaultAddr = 'home';
+  let editingAddr = null;
+  let pendingDeleteAddr = null;
+  let selectedType = 'home';
+  let setAsDefault = false;
+
+  // Mock data
+  const ADDR = {
+    home: { label: 'Home', name: 'Home' },
+    work: { label: 'Work', name: 'Work' },
+    mom:  { label: "Mom's place", name: "Mom's place" },
+  };
+
+  // ── Refs ──
+  const addrOverlay = document.getElementById('addrOverlay');
+  const addrSheet = document.getElementById('addrSheet');
+  const addrSheetTitle = document.getElementById('addrSheetTitle');
+  const flatInput = document.getElementById('flatInput');
+  const addrInput = document.getElementById('addrInput');
+  const pinInput = document.getElementById('pinInput');
+  const landmarkInput = document.getElementById('landmarkInput');
+  const customLabelRow = document.getElementById('customLabelRow');
+  const customLabelInput = document.getElementById('customLabelInput');
+  const defaultToggle = document.getElementById('defaultToggle');
+  const coverageWarning = document.getElementById('coverageWarning');
+  const deleteModal = document.getElementById('deleteModal');
+  const deleteAddrName = document.getElementById('deleteAddrName');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Sheet helpers ──
+  function openAddrSheet(mode, target) {
+    addrOverlay.classList.add('active');
+    addrSheet.classList.add('active');
+    coverageWarning.classList.remove('visible');
+    if (mode === 'add') {
+      addrSheetTitle.textContent = 'Add new address';
+      flatInput.value = '';
+      addrInput.value = '';
+      pinInput.value = '';
+      landmarkInput.value = '';
+      customLabelInput.value = '';
+      selectedType = 'home';
+      setAsDefault = false;
+      defaultToggle.classList.remove('on');
+      customLabelRow.style.display = 'none';
+      document.querySelectorAll('.type-pill').forEach(p => {
+        p.classList.toggle('selected', p.getAttribute('data-type') === 'home');
+      });
+      editingAddr = null;
+    } else if (mode === 'edit') {
+      addrSheetTitle.textContent = 'Edit address';
+      editingAddr = target;
+      // Prefill mock data per target
+      if (target === 'home') {
+        flatInput.value = '5th Cross, Apt 4A';
+        addrInput.value = 'Koramangala 1st Block, Bengaluru';
+        pinInput.value = '560034';
+        landmarkInput.value = 'Near Sony World Junction';
+        selectedType = 'home';
+      } else if (target === 'work') {
+        flatInput.value = 'Tower B, Floor 7';
+        addrInput.value = 'Embassy Tech Village, Outer Ring Road, Bellandur';
+        pinInput.value = '560103';
+        landmarkInput.value = 'Opposite Cessna Business Park';
+        selectedType = 'work';
+      } else if (target === 'mom') {
+        flatInput.value = '42, 7th Main';
+        addrInput.value = 'Jayanagar 4th Block, Bengaluru';
+        pinInput.value = '560011';
+        landmarkInput.value = 'Ring bell twice';
+        selectedType = 'other';
+        customLabelInput.value = "Mom's place";
+      }
+      setAsDefault = (defaultAddr === target);
+      defaultToggle.classList.toggle('on', setAsDefault);
+      customLabelRow.style.display = selectedType === 'other' ? '' : 'none';
+      document.querySelectorAll('.type-pill').forEach(p => {
+        p.classList.toggle('selected', p.getAttribute('data-type') === selectedType);
+      });
+    }
+  }
+  function closeAddrSheet() {
+    addrOverlay.classList.remove('active');
+    addrSheet.classList.remove('active');
+  }
+  addrOverlay.addEventListener('click', closeAddrSheet);
+  document.querySelectorAll('[data-close="addr"]').forEach(btn => btn.addEventListener('click', closeAddrSheet));
+
+  // ── Type pills ──
+  document.querySelectorAll('.type-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.type-pill').forEach(p => p.classList.remove('selected'));
+      pill.classList.add('selected');
+      selectedType = pill.getAttribute('data-type');
+      customLabelRow.style.display = selectedType === 'other' ? '' : 'none';
+    });
+  });
+
+  // ── Default toggle ──
+  defaultToggle.addEventListener('click', () => {
+    setAsDefault = !setAsDefault;
+    defaultToggle.classList.toggle('on', setAsDefault);
+  });
+
+  // ── Locate me ──
+  document.getElementById('locateBtn').addEventListener('click', () => {
+    flatInput.value = '5th Cross, Apt 4A';
+    addrInput.value = 'Koramangala 1st Block, Bengaluru';
+    pinInput.value = '560034';
+    landmarkInput.value = 'Near Sony World Junction';
+    coverageWarning.classList.remove('visible');
+    showToast('Location detected · Koramangala 1st Block', 'success');
+  });
+
+  // ── Save address ──
+  document.getElementById('addrSaveBtn').addEventListener('click', () => {
+    if (coverageWarning.classList.contains('visible')) {
+      showToast('Address out of coverage · Pick an address in Bengaluru', 'warn');
+      return;
+    }
+    if (!flatInput.value || !addrInput.value) {
+      showToast('Please fill required fields', 'warn');
+      return;
+    }
+    closeAddrSheet();
+    const action = editingAddr ? 'updated' : 'added';
+    if (setAsDefault) defaultAddr = editingAddr || 'new';
+    showToast(`Address ${action}${setAsDefault ? ' · Set as default' : ''}`, 'success');
+  });
+
+  // ── Address card actions ──
+  document.querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const action = btn.getAttribute('data-action');
+      const target = btn.getAttribute('data-target');
+
+      if (action === 'edit') {
+        openAddrSheet('edit', target);
+      } else if (action === 'delete') {
+        pendingDeleteAddr = target;
+        deleteAddrName.textContent = ADDR[target].name;
+        deleteModal.classList.add('active');
+      } else if (action === 'default') {
+        if (defaultAddr === target) return;
+        // Swap default
+        document.getElementById(`badgeHome`)?.remove();
+        // Remove old default badge
+        document.querySelectorAll('.addr-default-badge').forEach(b => b.remove());
+        document.querySelectorAll('[data-action="default"]').forEach(b => {
+          b.classList.add('forest');
+          b.classList.remove('disabled');
+          b.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg> Make default`;
+        });
+
+        // Add new default badge to target
+        const targetCard = document.querySelector(`[data-addr="${target}"]`);
+        const headerRow = targetCard.querySelector('.addr-header-row');
+        const badge = document.createElement('div');
+        badge.className = 'addr-default-badge';
+        badge.textContent = 'DEFAULT';
+        headerRow.appendChild(badge);
+
+        // Update target's button to "Default" disabled state
+        const targetBtn = targetCard.querySelector('[data-action="default"]');
+        targetBtn.classList.remove('forest');
+        targetBtn.classList.add('disabled');
+        targetBtn.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Default`;
+
+        defaultAddr = target;
+
+        // Move card to top of list
+        const list = document.getElementById('addressList');
+        list.prepend(targetCard);
+
+        showToast(`${ADDR[target].name} set as default · Used at checkout`, 'success');
+      }
+    });
+  });
+
+  // ── Delete confirm ──
+  document.getElementById('deleteCancel').addEventListener('click', () => {
+    deleteModal.classList.remove('active');
+    pendingDeleteAddr = null;
+  });
+  document.getElementById('deleteConfirm').addEventListener('click', () => {
+    deleteModal.classList.remove('active');
+    if (pendingDeleteAddr) {
+      const card = document.querySelector(`[data-addr="${pendingDeleteAddr}"]`);
+      const name = ADDR[pendingDeleteAddr].name;
+      card.classList.add('removing');
+      setTimeout(() => {
+        card.remove();
+        // Update count
+        const remaining = document.querySelectorAll('.addr-card:not(.removing)').length;
+        document.getElementById('addrCount').textContent = remaining;
+      }, 320);
+      showToast(`${name} deleted`, 'danger');
+      pendingDeleteAddr = null;
+    }
+  });
+
+  // ── Add new ──
+  document.getElementById('addNewCard').addEventListener('click', () => openAddrSheet('add'));
+  document.getElementById('topAddBtn').addEventListener('click', () => openAddrSheet('add'));
+
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to Account'));
+
+  // Address card body click
+  document.querySelectorAll('.addr-card').forEach(card => {
+    card.querySelector('.addr-content').addEventListener('click', () => {
+      const target = card.getAttribute('data-addr');
+      if (defaultAddr !== target) {
+        showToast(`Tap "Make default" to use ${ADDR[target].name} at checkout`);
+      }
+    });
+  });
+
+  // ── Scenarios ──
+  function rebuild() {
+    // Restore the address list to original 3-card state
+    const list = document.getElementById('addressList');
+    list.innerHTML = '';
+    // Re-build all 3 cards from scratch
+    list.innerHTML = `
+      <div class="addr-card" data-addr="home">
+        <div class="addr-content">
+          <div class="addr-map">
+            <svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg">
+              <defs><pattern id="gp1r" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M 12 0 L 0 0 0 12" fill="none" stroke="#D5DCDF" stroke-width="0.4"/></pattern></defs>
+              <rect width="78" height="78" fill="url(#gp1r)"/>
+              <path d="M 0 39 Q 30 30, 50 39 T 78 39" stroke="white" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.9"/>
+              <path d="M 0 39 Q 30 30, 50 39 T 78 39" stroke="#D5DCDF" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.6"/>
+              <path d="M 39 0 Q 45 39, 39 78" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.85"/>
+              <circle cx="39" cy="39" r="9" fill="#008D67"/>
+              <circle cx="39" cy="39" r="3.5" fill="white"/>
+            </svg>
+          </div>
+          <div class="addr-info">
+            <div class="addr-header-row">
+              <div class="addr-type-icon home"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></div>
+              <div class="addr-label">Home</div>
+              ${defaultAddr === 'home' ? '<div class="addr-default-badge">DEFAULT</div>' : ''}
+            </div>
+            <div class="addr-line1">5th Cross, Koramangala 1st Block</div>
+            <div class="addr-line2"><strong>Bengaluru 560034</strong> · Arjun · +91 9876543210</div>
+            <div class="addr-distance">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/></svg>
+              <span><strong>2.4 km</strong> from current location</span>
+            </div>
+          </div>
+        </div>
+        <div class="addr-actions">
+          <button class="addr-action-btn ${defaultAddr === 'home' ? 'disabled' : 'forest'}" data-action="default" data-target="home">
+            ${defaultAddr === 'home' ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Default' : '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg> Make default'}
+          </button>
+          <button class="addr-action-btn" data-action="edit" data-target="home">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            Edit
+          </button>
+          <button class="addr-action-btn danger" data-action="delete" data-target="home">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/></svg>
+            Delete
+          </button>
+        </div>
+      </div>
+      <div class="addr-card" data-addr="work">
+        <div class="addr-content">
+          <div class="addr-map">
+            <svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg">
+              <defs><pattern id="gp2r" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M 12 0 L 0 0 0 12" fill="none" stroke="#D5DCDF" stroke-width="0.4"/></pattern></defs>
+              <rect width="78" height="78" fill="url(#gp2r)"/>
+              <path d="M 0 30 L 78 50" stroke="white" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.9"/>
+              <path d="M 0 30 L 78 50" stroke="#D5DCDF" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.6"/>
+              <path d="M 30 0 L 50 78" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.85"/>
+              <circle cx="39" cy="39" r="9" fill="#33617E"/>
+              <circle cx="39" cy="39" r="3.5" fill="white"/>
+            </svg>
+          </div>
+          <div class="addr-info">
+            <div class="addr-header-row">
+              <div class="addr-type-icon work"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg></div>
+              <div class="addr-label">Work</div>
+              ${defaultAddr === 'work' ? '<div class="addr-default-badge">DEFAULT</div>' : ''}
+            </div>
+            <div class="addr-line1">Embassy Tech Village, Outer Ring Road</div>
+            <div class="addr-line2"><strong>Bellandur · Bengaluru 560103</strong> · Tower B, Floor 7</div>
+            <div class="addr-distance">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/></svg>
+              <span><strong>8.2 km</strong> from current location</span>
+            </div>
+          </div>
+        </div>
+        <div class="addr-actions">
+          <button class="addr-action-btn ${defaultAddr === 'work' ? 'disabled' : 'forest'}" data-action="default" data-target="work">
+            ${defaultAddr === 'work' ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Default' : '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg> Make default'}
+          </button>
+          <button class="addr-action-btn" data-action="edit" data-target="work">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            Edit
+          </button>
+          <button class="addr-action-btn danger" data-action="delete" data-target="work">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/></svg>
+            Delete
+          </button>
+        </div>
+      </div>
+      <div class="addr-card" data-addr="mom">
+        <div class="addr-content">
+          <div class="addr-map">
+            <svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg">
+              <defs><pattern id="gp3r" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M 12 0 L 0 0 0 12" fill="none" stroke="#D5DCDF" stroke-width="0.4"/></pattern></defs>
+              <rect width="78" height="78" fill="url(#gp3r)"/>
+              <path d="M 10 10 Q 40 30, 70 20" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.9"/>
+              <path d="M 10 60 Q 35 50, 70 65" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.85"/>
+              <path d="M 39 0 Q 45 40, 39 78" stroke="white" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.85"/>
+              <circle cx="39" cy="39" r="9" fill="#DE980D"/>
+              <circle cx="39" cy="39" r="3.5" fill="white"/>
+            </svg>
+          </div>
+          <div class="addr-info">
+            <div class="addr-header-row">
+              <div class="addr-type-icon other"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg></div>
+              <div class="addr-label">Mom's place</div>
+              ${defaultAddr === 'mom' ? '<div class="addr-default-badge">DEFAULT</div>' : ''}
+            </div>
+            <div class="addr-line1">42, 7th Main, Jayanagar 4th Block</div>
+            <div class="addr-line2"><strong>Bengaluru 560011</strong> · Ring bell twice</div>
+            <div class="addr-distance">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/></svg>
+              <span><strong>5.6 km</strong> from current location</span>
+            </div>
+          </div>
+        </div>
+        <div class="addr-actions">
+          <button class="addr-action-btn ${defaultAddr === 'mom' ? 'disabled' : 'forest'}" data-action="default" data-target="mom">
+            ${defaultAddr === 'mom' ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Default' : '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg> Make default'}
+          </button>
+          <button class="addr-action-btn" data-action="edit" data-target="mom">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            Edit
+          </button>
+          <button class="addr-action-btn danger" data-action="delete" data-target="mom">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/></svg>
+            Delete
+          </button>
+        </div>
+      </div>
+    `;
+    document.getElementById('addrCount').textContent = '3';
+    bindActions();
+  }
+
+  function bindActions() {
+    document.querySelectorAll('[data-action]').forEach(btn => {
+      if (btn._bound) return;
+      btn._bound = true;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const action = btn.getAttribute('data-action');
+        const target = btn.getAttribute('data-target');
+        if (action === 'edit') {
+          openAddrSheet('edit', target);
+        } else if (action === 'delete') {
+          pendingDeleteAddr = target;
+          deleteAddrName.textContent = ADDR[target].name;
+          deleteModal.classList.add('active');
+        } else if (action === 'default') {
+          if (defaultAddr === target) return;
+          // Remove old default badge
+          document.querySelectorAll('.addr-default-badge').forEach(b => b.remove());
+          // Reset all default buttons to "Make default"
+          document.querySelectorAll('[data-action="default"]').forEach(b => {
+            b.classList.remove('disabled');
+            b.classList.add('forest');
+            b.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg> Make default';
+          });
+          // Add badge to target
+          const targetCard = document.querySelector(`[data-addr="${target}"]`);
+          const headerRow = targetCard.querySelector('.addr-header-row');
+          const badge = document.createElement('div');
+          badge.className = 'addr-default-badge';
+          badge.textContent = 'DEFAULT';
+          headerRow.appendChild(badge);
+          // Update target's button
+          const targetBtn = targetCard.querySelector('[data-action="default"]');
+          targetBtn.classList.remove('forest');
+          targetBtn.classList.add('disabled');
+          targetBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Default';
+          defaultAddr = target;
+          // Move to top
+          const list = document.getElementById('addressList');
+          list.prepend(targetCard);
+          showToast(`${ADDR[target].name} set as default · Used at checkout`, 'success');
+        }
+      });
+    });
+  }
+
+  function reset() {
+    closeAddrSheet();
+    deleteModal.classList.remove('active');
+    pendingDeleteAddr = null;
+    defaultAddr = 'home';
+    rebuild();
+    bodyScroll.scrollTop = 0;
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      // default state
+    }
+    else if (scenario === 'set-default') {
+      setTimeout(() => {
+        const workBtn = document.querySelector('[data-addr="work"] [data-action="default"]');
+        workBtn.click();
+      }, 500);
+    }
+    else if (scenario === 'edit') {
+      setTimeout(() => {
+        const editBtn = document.querySelector('[data-addr="home"] [data-action="edit"]');
+        editBtn.click();
+      }, 400);
+    }
+    else if (scenario === 'add') {
+      setTimeout(() => openAddrSheet('add'), 400);
+    }
+    else if (scenario === 'type-picker') {
+      setTimeout(() => openAddrSheet('add'), 300);
+      setTimeout(() => {
+        document.querySelector('.type-pill[data-type="other"]').click();
+        showToast('Other type · Custom label revealed', 'success');
+      }, 900);
+    }
+    else if (scenario === 'map') {
+      setTimeout(() => openAddrSheet('add'), 300);
+      setTimeout(() => {
+        document.getElementById('locateBtn').click();
+      }, 1000);
+    }
+    else if (scenario === 'coverage') {
+      setTimeout(() => openAddrSheet('add'), 300);
+      setTimeout(() => {
+        flatInput.value = '12, MG Road';
+        addrInput.value = 'Mumbai, Maharashtra 400001';
+        pinInput.value = '400001';
+        coverageWarning.classList.add('visible');
+        showToast('Out of Bengaluru coverage · Pick a Bengaluru address', 'warn');
+      }, 800);
+    }
+    else if (scenario === 'delete') {
+      setTimeout(() => {
+        const deleteBtn = document.querySelector('[data-addr="mom"] [data-action="delete"]');
+        deleteBtn.click();
+      }, 500);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  bindActions();
+  // Add card body click handler
+  document.querySelectorAll('.addr-card').forEach(card => {
+    const content = card.querySelector('.addr-content');
+    if (!content || content._bound) return;
+    content._bound = true;
+    content.addEventListener('click', () => {
+      const target = card.getAttribute('data-addr');
+      if (defaultAddr !== target) {
+        showToast(`Tap "Make default" to use ${ADDR[target].name} at checkout`);
+      }
+    });
+  });
+  runScenario('default');
+</script>
+
+</body>
+</html>

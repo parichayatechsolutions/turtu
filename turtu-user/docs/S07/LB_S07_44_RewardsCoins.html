@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S07 — Rewards & Coins</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 22px 0 28px; z-index: 101;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+    pointer-events: none;
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Top nav */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 12px;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 5;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .top-nav-title-wrap { flex: 1; }
+  .top-nav-title-row {
+    display: flex; align-items: center; gap: 6px;
+    line-height: 1.1;
+  }
+  .top-nav-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .top-nav-coin {
+    width: 18px; height: 18px;
+    background: linear-gradient(135deg, var(--amber), var(--gold));
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    color: var(--ink);
+    font-weight: 800;
+    font-family: 'Fraunces', serif;
+  }
+  .top-nav-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .top-nav-sub strong { color: var(--gold); font-weight: 700; }
+
+  /* Body */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 12px 0 32px;
+    position: relative;
+    z-index: 6;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── Hero card ── */
+  .hero-card {
+    margin: 0 16px 12px;
+    background: linear-gradient(135deg, var(--amber) 0%, var(--gold) 100%);
+    color: var(--ink);
+    border-radius: 20px;
+    padding: 18px 16px;
+    box-shadow: 0 12px 30px rgba(255,192,31,0.30);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-card::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 140px; height: 140px;
+    background: rgba(255,255,255,0.25);
+    border-radius: 50%;
+    filter: blur(30px);
+  }
+  .hero-card::after {
+    content: '';
+    position: absolute;
+    bottom: -50px; left: -30px;
+    width: 110px; height: 110px;
+    background: rgba(0,29,47,0.15);
+    border-radius: 50%;
+    filter: blur(30px);
+  }
+
+  /* Floating coin decoration */
+  .hero-coin-decor {
+    position: absolute;
+    font-size: 22px;
+    opacity: 0.30;
+    animation: coinFloat 4s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .hero-coin-decor.c1 { top: 12%; left: 8%; font-size: 16px; animation-delay: 0s; }
+  .hero-coin-decor.c2 { top: 60%; right: 10%; font-size: 22px; animation-delay: 1s; }
+  .hero-coin-decor.c3 { top: 30%; right: 22%; font-size: 14px; animation-delay: 2s; opacity: 0.22; }
+  @keyframes coinFloat {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-10px) rotate(20deg); }
+  }
+
+  .hero-row {
+    display: flex; align-items: center; gap: 14px;
+    position: relative; z-index: 2;
+    margin-bottom: 10px;
+  }
+  .hero-coin {
+    width: 64px; height: 64px;
+    background: var(--ink);
+    color: var(--amber);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-size: 26px;
+    font-weight: 600;
+    flex-shrink: 0;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.30);
+    position: relative;
+  }
+  .hero-coin::before {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border: 2px solid var(--ink);
+    opacity: 0.20;
+    border-radius: 50%;
+    animation: ringExpand 2s ease-out infinite;
+  }
+  @keyframes ringExpand {
+    0% { transform: scale(1); opacity: 0.4; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+
+  .hero-balance-wrap { flex: 1; }
+  .hero-balance-label {
+    font-size: 9.5px;
+    color: var(--ink);
+    opacity: 0.65;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .hero-balance-num {
+    font-family: 'Fraunces', serif;
+    font-size: 38px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--ink);
+    letter-spacing: -0.03em;
+    margin-top: 2px;
+  }
+  .hero-balance-equiv {
+    font-size: 12px;
+    color: var(--ink);
+    opacity: 0.75;
+    margin-top: 4px;
+    font-weight: 700;
+  }
+  .hero-balance-equiv strong { font-weight: 800; opacity: 1; }
+
+  .hero-warning {
+    background: rgba(0,29,47,0.85);
+    backdrop-filter: blur(10px);
+    color: white;
+    border-radius: 100px;
+    padding: 8px 14px;
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    position: relative; z-index: 2;
+    transition: all 0.15s;
+  }
+  .hero-warning:active { transform: scale(0.98); }
+  .hero-warning svg { color: var(--amber); flex-shrink: 0; }
+  .hero-warning strong { color: var(--amber); }
+  .hero-warning-arrow { color: var(--amber); margin-left: auto; }
+
+  /* Quick stats strip */
+  .stats-strip {
+    margin: 0 16px 14px;
+    background: white;
+    border-radius: 16px;
+    padding: 14px 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 4px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .stat-cell {
+    text-align: center;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 10px;
+    transition: background 0.15s;
+  }
+  .stat-cell:hover { background: var(--paper); }
+  .stat-cell:active { transform: scale(0.97); }
+  .stat-cell + .stat-cell {
+    border-left: 1px solid var(--mist);
+  }
+  .stat-num {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+    letter-spacing: -0.01em;
+    display: flex; align-items: center; justify-content: center;
+    gap: 4px;
+  }
+  .stat-num.earned { color: var(--forest); }
+  .stat-num.spent { color: var(--steel); }
+  .stat-num.saved { color: var(--gold); }
+  .stat-coin {
+    width: 14px; height: 14px;
+    background: linear-gradient(135deg, var(--amber), var(--gold));
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 9px;
+    color: var(--ink);
+    font-weight: 800;
+  }
+  .stat-label {
+    font-size: 9.5px;
+    color: var(--slate);
+    margin-top: 4px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .stat-period {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    color: var(--slate);
+    margin-top: 2px;
+    letter-spacing: 0.04em;
+  }
+
+  /* Section title */
+  .section-title {
+    font-size: 10.5px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin: 14px 16px 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .section-title-action {
+    background: transparent;
+    border: none;
+    color: var(--forest);
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .section-title-action:hover { background: var(--frost); }
+
+  /* Featured voucher hero */
+  .featured-card {
+    margin: 0 16px 14px;
+    background: linear-gradient(135deg, var(--ink) 0%, #002B47 100%);
+    color: white;
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 14px;
+    cursor: pointer;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 4px 14px rgba(0,29,47,0.18);
+  }
+  .featured-card::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 120px; height: 120px;
+    background: rgba(255,192,31,0.22);
+    border-radius: 50%;
+    filter: blur(35px);
+  }
+  .featured-card:active { transform: scale(0.99); }
+  .featured-icon {
+    width: 50px; height: 50px;
+    background: var(--amber);
+    color: var(--ink);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 22px;
+    z-index: 2; position: relative;
+  }
+  .featured-info {
+    flex: 1; min-width: 0;
+    z-index: 2; position: relative;
+  }
+  .featured-tag {
+    background: var(--amber);
+    color: var(--ink);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    display: inline-block;
+    margin-bottom: 4px;
+  }
+  .featured-title {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .featured-title em { color: var(--amber); font-style: italic; font-weight: 600; }
+  .featured-sub {
+    font-size: 10.5px;
+    color: rgba(255,255,255,0.75);
+    margin-top: 3px;
+  }
+  .featured-redeem-btn {
+    background: var(--amber);
+    color: var(--ink);
+    border: none;
+    border-radius: 100px;
+    padding: 8px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+    z-index: 2; position: relative;
+    box-shadow: 0 4px 12px rgba(255,192,31,0.30);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .featured-redeem-btn:active { transform: scale(0.96); }
+  .featured-coin-mini {
+    background: var(--ink);
+    color: var(--amber);
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 9px;
+    font-weight: 800;
+    font-family: 'Fraunces', serif;
+  }
+
+  /* Catalogue category tabs */
+  .cat-tabs {
+    margin: 0 16px 10px;
+    display: flex; gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .cat-tabs::-webkit-scrollbar { display: none; }
+  .cat-tab {
+    background: white;
+    border: 1.5px solid var(--mist);
+    color: var(--ink);
+    border-radius: 100px;
+    padding: 6px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .cat-tab:active { transform: scale(0.96); }
+  .cat-tab.selected {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+  .cat-tab-count {
+    background: var(--paper);
+    color: var(--slate);
+    border-radius: 100px;
+    padding: 1px 6px;
+    font-size: 9.5px;
+    font-weight: 700;
+  }
+  .cat-tab.selected .cat-tab-count {
+    background: rgba(255,192,31,0.25);
+    color: var(--amber);
+  }
+
+  /* Voucher grid */
+  .voucher-grid {
+    padding: 0 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .voucher-card {
+    background: white;
+    border-radius: 14px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.18s;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    position: relative;
+    overflow: hidden;
+  }
+  .voucher-card.hidden { display: none; }
+  .voucher-card:active { transform: scale(0.98); }
+  .voucher-card:hover { box-shadow: 0 4px 12px rgba(0,29,47,0.10); }
+  .voucher-card.unaffordable {
+    opacity: 0.55;
+  }
+  .voucher-card.unaffordable .voucher-cta {
+    background: var(--paper);
+    color: var(--slate);
+    border-color: var(--mist);
+  }
+
+  .voucher-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 8px;
+    font-size: 20px;
+  }
+  .voucher-icon.gold { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .voucher-icon.forest { background: linear-gradient(135deg, var(--forest), var(--pine)); color: white; }
+  .voucher-icon.steel { background: linear-gradient(135deg, var(--steel), var(--ink)); color: white; }
+  .voucher-icon.purple { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); color: white; }
+  .voucher-icon.red { background: linear-gradient(135deg, #FCE4D6, #B85450); color: white; }
+  .voucher-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 2px;
+  }
+  .voucher-title em { font-style: normal; color: var(--gold); font-weight: 800; }
+  .voucher-desc {
+    font-size: 10.5px;
+    color: var(--slate);
+    line-height: 1.35;
+    margin-bottom: 8px;
+    min-height: 26px;
+  }
+  .voucher-cost-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--mist);
+  }
+  .voucher-cost {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+    letter-spacing: -0.01em;
+    display: flex; align-items: center; gap: 3px;
+  }
+  .voucher-cost-coin {
+    width: 14px; height: 14px;
+    background: linear-gradient(135deg, var(--amber), var(--gold));
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 9px;
+    color: var(--ink);
+    font-weight: 800;
+    font-family: 'Fraunces', serif;
+  }
+  .voucher-saving {
+    font-size: 9.5px;
+    color: var(--forest);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-left: auto;
+  }
+  .voucher-cta {
+    width: 100%;
+    background: var(--ink);
+    color: var(--amber);
+    border: 1.5px solid var(--ink);
+    border-radius: 8px;
+    padding: 7px 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .voucher-cta:active { transform: scale(0.97); }
+  .voucher-stock-pill {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: var(--frost);
+    color: var(--pine);
+    border-radius: 100px;
+    padding: 2px 6px;
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .voucher-stock-pill.hot {
+    background: #FFF8E1;
+    color: var(--gold);
+  }
+  .voucher-stock-pill.low {
+    background: #fef2f2;
+    color: var(--danger);
+  }
+
+  /* Earn ways grid */
+  .earn-ways {
+    padding: 0 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .earn-tile {
+    background: white;
+    border-radius: 14px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.18s;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    display: flex; flex-direction: column;
+    gap: 6px;
+  }
+  .earn-tile:active { transform: scale(0.98); }
+  .earn-tile.highlight {
+    animation: highlightPulse 1.6s ease-out;
+  }
+  @keyframes highlightPulse {
+    0% { box-shadow: 0 1px 6px rgba(0,29,47,0.04); transform: scale(1); }
+    25% { box-shadow: 0 0 0 4px var(--amber), 0 8px 20px rgba(255,192,31,0.30); transform: scale(1.03); }
+    100% { box-shadow: 0 1px 6px rgba(0,29,47,0.04); transform: scale(1); }
+  }
+  .earn-tile-icon {
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    flex-shrink: 0;
+  }
+  .earn-tile-icon.forest { background: linear-gradient(135deg, var(--forest), var(--pine)); }
+  .earn-tile-icon.gold { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .earn-tile-icon.steel { background: linear-gradient(135deg, var(--steel), var(--ink)); }
+  .earn-tile-icon.purple { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); }
+  .earn-tile-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .earn-tile-rate {
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--gold);
+    line-height: 1;
+    display: flex; align-items: center; gap: 4px;
+    letter-spacing: -0.01em;
+  }
+  .earn-tile-rate-coin {
+    width: 12px; height: 12px;
+    background: linear-gradient(135deg, var(--amber), var(--gold));
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 8px;
+    color: var(--ink);
+    font-weight: 800;
+    font-family: 'Fraunces', serif;
+  }
+  .earn-tile-sub {
+    font-size: 10px;
+    color: var(--slate);
+    line-height: 1.3;
+  }
+
+  /* Activity rows */
+  .activity-card {
+    margin: 0 16px 8px;
+    background: white;
+    border-radius: 14px;
+    padding: 0;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    overflow: hidden;
+  }
+  .activity-row {
+    padding: 11px 14px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .activity-row + .activity-row {
+    border-top: 1px solid var(--mist);
+  }
+  .activity-icon {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .activity-icon.earn { background: var(--frost); color: var(--pine); }
+  .activity-icon.spend { background: #fef2f2; color: var(--danger); }
+  .activity-icon.expire { background: var(--paper); color: var(--slate); }
+  .activity-info { flex: 1; min-width: 0; }
+  .activity-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .activity-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--slate);
+    margin-top: 2px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .activity-amount {
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 600;
+    flex-shrink: 0;
+    display: flex; align-items: center; gap: 4px;
+    letter-spacing: -0.01em;
+  }
+  .activity-amount.earn { color: var(--forest); }
+  .activity-amount.spend { color: var(--danger); }
+  .activity-amount.expire { color: var(--slate); }
+  .activity-coin-mini {
+    width: 13px; height: 13px;
+    background: linear-gradient(135deg, var(--amber), var(--gold));
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 8.5px;
+    color: var(--ink);
+    font-weight: 800;
+    font-family: 'Fraunces', serif;
+  }
+
+  /* Footer card */
+  .footer-card {
+    margin: 14px 16px 0;
+    background: white;
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .footer-link {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 4px;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
+  .footer-link + .footer-link {
+    border-top: 1px solid var(--mist);
+    margin-top: 4px;
+    padding-top: 12px;
+  }
+  .footer-link:hover { background: var(--paper); }
+  .footer-link svg { color: var(--steel); flex-shrink: 0; }
+  .footer-link-text { flex: 1; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  .footer-link-arrow { color: var(--slate); }
+
+  /* ── Sheets / modals ── */
+  .sheet-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+  }
+  .sheet-overlay.active { display: block; animation: scrimIn 250ms ease-out; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 41;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+    max-height: 88%;
+    overflow-y: auto;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .sheet.active { transform: translateY(0); }
+  .sheet::-webkit-scrollbar { display: none; }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+  .sheet-content { padding: 14px 20px 24px; }
+  .sheet-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .sheet-title-wrap { flex: 1; }
+  .sheet-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .sheet-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .sheet-sub strong { color: var(--gold); font-weight: 700; }
+  .sheet-close-btn {
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+  }
+
+  /* Expiring sheet */
+  .expire-summary {
+    background: linear-gradient(135deg, #FFF8E1 0%, #FFE9A8 100%);
+    border: 1px solid var(--gold);
+    border-radius: 14px;
+    padding: 14px;
+    margin: 8px 0 14px;
+    text-align: center;
+  }
+  .expire-summary-num {
+    font-family: 'Fraunces', serif;
+    font-size: 34px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px;
+  }
+  .expire-summary-label {
+    font-size: 11px;
+    color: var(--ink);
+    margin-top: 4px;
+    font-weight: 700;
+  }
+  .expire-summary-cta {
+    background: var(--ink);
+    color: var(--amber);
+    border: none;
+    border-radius: 100px;
+    padding: 8px 16px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-top: 10px;
+  }
+  .expire-summary-cta:active { transform: scale(0.96); }
+
+  /* Tier multiplier sheet */
+  .tier-card {
+    margin-bottom: 12px;
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--paper);
+    border: 1.5px solid var(--mist);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .tier-card.current {
+    background: var(--frost);
+    border-color: var(--forest);
+  }
+  .tier-card.locked {
+    opacity: 0.65;
+  }
+  .tier-badge {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 22px;
+  }
+  .tier-badge.bronze { background: linear-gradient(135deg, #C9A87C, #8B7355); color: white; }
+  .tier-badge.silver { background: linear-gradient(135deg, var(--mist), var(--slate)); color: white; }
+  .tier-badge.gold { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .tier-badge.platinum { background: linear-gradient(135deg, #E0E0E0, #A0A0A0); color: var(--ink); }
+
+  .tier-info { flex: 1; }
+  .tier-name-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 2px;
+  }
+  .tier-name {
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .tier-current-pill {
+    background: var(--forest);
+    color: white;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .tier-multiplier {
+    font-size: 11.5px;
+    color: var(--slate);
+    font-weight: 700;
+  }
+  .tier-multiplier strong { color: var(--gold); font-weight: 800; }
+  .tier-perks-list {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--mist);
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.6;
+  }
+
+  /* Redeem confirm modal */
+  .modal-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.65);
+    backdrop-filter: blur(4px);
+    z-index: 60;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.active { display: flex; animation: scrimIn 250ms ease-out; }
+  .modal {
+    background: white;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 320px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,29,47,0.30);
+    animation: modalIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-content { padding: 22px; }
+  .modal-icon-center { display: flex; justify-content: center; }
+  .modal-icon-wrap {
+    width: 64px; height: 64px;
+    background: linear-gradient(135deg, var(--amber), var(--gold));
+    color: var(--ink);
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px;
+  }
+  .modal-icon-wrap.warn {
+    background: #FFF8E1;
+    color: var(--gold);
+  }
+  .modal-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    text-align: center;
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .modal-sub {
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.5;
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  .modal-sub strong { color: var(--ink); font-weight: 700; }
+  .modal-cost-card {
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-cost-cell { text-align: center; flex: 1; }
+  .modal-cost-cell + .modal-cost-cell { border-left: 1px solid var(--mist); }
+  .modal-cost-label {
+    font-size: 9px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .modal-cost-num {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+    display: inline-flex; align-items: center; gap: 4px;
+    letter-spacing: -0.01em;
+  }
+  .modal-cost-num.spend { color: var(--danger); }
+  .modal-cost-num.balance { color: var(--forest); }
+  .modal-actions { display: flex; gap: 8px; }
+  .modal-btn {
+    flex: 1;
+    height: 44px;
+    border: none;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .modal-btn:active { transform: scale(0.97); }
+  .modal-btn.cancel { background: var(--paper); color: var(--ink); }
+  .modal-btn.confirm {
+    background: var(--ink);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.20);
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+
+  /* Confetti */
+  .confetti-canvas {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 65;
+  }
+  .confetti-piece {
+    position: absolute;
+    width: 8px; height: 8px;
+    border-radius: 1px;
+    opacity: 0;
+  }
+  .confetti-canvas.firing .confetti-piece {
+    animation: confettiFall 1.6s ease-out forwards;
+  }
+  @keyframes confettiFall {
+    0% { opacity: 0; transform: translateY(-20px) rotate(0deg) scale(0.5); }
+    20% { opacity: 1; transform: translateY(80px) rotate(120deg) scale(1); }
+    100% { opacity: 0; transform: translateY(500px) rotate(720deg) scale(0.7); }
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Rewards & Coins</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 7 · Screen 44 of 47 · Growth Features</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.8.3</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">🪙 Default View</button>
+    <button class="scenario-btn" data-scenario="redeem">🎟 Redeem Voucher</button>
+    <button class="scenario-btn" data-scenario="filter">💎 Filter Catalogue</button>
+    <button class="scenario-btn warn" data-scenario="expiring">⚠️ Expiring Coins</button>
+    <button class="scenario-btn" data-scenario="earn">📈 Earn More</button>
+    <button class="scenario-btn" data-scenario="history">📊 Activity History</button>
+    <button class="scenario-btn" data-scenario="tier">🚀 Tier Boost</button>
+    <button class="scenario-btn danger" data-scenario="insufficient">🚫 Insufficient</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="icon-btn" id="backBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </div>
+        <div class="top-nav-title-wrap">
+          <div class="top-nav-title-row">
+            <div class="top-nav-title">LocalCoins</div>
+            <div class="top-nav-coin">₵</div>
+          </div>
+          <div class="top-nav-sub">Balance · <strong id="navBalance">1,240 coins</strong> · ₹124 value</div>
+        </div>
+        <div class="icon-btn" id="historyIconBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Hero card -->
+        <div class="hero-card">
+          <div class="hero-coin-decor c1">🪙</div>
+          <div class="hero-coin-decor c2">💰</div>
+          <div class="hero-coin-decor c3">🪙</div>
+
+          <div class="hero-row">
+            <div class="hero-coin">₵</div>
+            <div class="hero-balance-wrap">
+              <div class="hero-balance-label">YOUR BALANCE</div>
+              <div class="hero-balance-num"><span id="heroBalance">1,240</span></div>
+              <div class="hero-balance-equiv">= <strong id="heroEquiv">₹124</strong> redeemable savings</div>
+            </div>
+          </div>
+
+          <div class="hero-warning" id="expiringWarning">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <span><strong>200 coins</strong> expire in 30 days</span>
+            <svg class="hero-warning-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Quick stats -->
+        <div class="stats-strip">
+          <div class="stat-cell" data-stat="earned">
+            <div class="stat-num earned">+ 320 <div class="stat-coin">₵</div></div>
+            <div class="stat-label">EARNED</div>
+            <div class="stat-period">THIS MONTH</div>
+          </div>
+          <div class="stat-cell" data-stat="spent">
+            <div class="stat-num spent">- 180 <div class="stat-coin">₵</div></div>
+            <div class="stat-label">SPENT</div>
+            <div class="stat-period">THIS MONTH</div>
+          </div>
+          <div class="stat-cell" data-stat="saved">
+            <div class="stat-num saved">₹342</div>
+            <div class="stat-label">SAVED</div>
+            <div class="stat-period">LIFETIME</div>
+          </div>
+        </div>
+
+        <!-- Featured voucher -->
+        <div class="section-title">
+          <span>Recommended for you</span>
+        </div>
+        <div class="featured-card" id="featuredCard">
+          <div class="featured-icon">🎁</div>
+          <div class="featured-info">
+            <div class="featured-tag">PEAK VALUE</div>
+            <div class="featured-title">Trade <em>500 coins</em> for ₹50 off</div>
+            <div class="featured-sub">Use on any food order · valid 30 days</div>
+          </div>
+          <button class="featured-redeem-btn" id="featuredRedeem">
+            500 <div class="featured-coin-mini">₵</div>
+          </button>
+        </div>
+
+        <!-- Catalogue -->
+        <div class="section-title">
+          <span>Redemption catalogue</span>
+          <button class="section-title-action" id="seeAllCatalogue">SEE ALL</button>
+        </div>
+
+        <div class="cat-tabs">
+          <button class="cat-tab selected" data-cat="all">All <span class="cat-tab-count">12</span></button>
+          <button class="cat-tab" data-cat="vouchers">🎟 Vouchers <span class="cat-tab-count">5</span></button>
+          <button class="cat-tab" data-cat="delivery">🚚 Free delivery <span class="cat-tab-count">4</span></button>
+          <button class="cat-tab" data-cat="boosters">⚡ Boosters <span class="cat-tab-count">3</span></button>
+        </div>
+
+        <div class="voucher-grid" id="voucherGrid">
+
+          <div class="voucher-card" data-voucher="v1" data-cat="vouchers" data-cost="200">
+            <div class="voucher-stock-pill hot">HOT</div>
+            <div class="voucher-icon gold">🎟</div>
+            <div class="voucher-title">₹20 off · <em>any order</em></div>
+            <div class="voucher-desc">Min order ₹199 · Cap 1 per order · Valid 14 days</div>
+            <div class="voucher-cost-row">
+              <div class="voucher-cost"><div class="voucher-cost-coin">₵</div>200</div>
+              <div class="voucher-saving">10% off</div>
+            </div>
+            <button class="voucher-cta" data-redeem="v1">Redeem</button>
+          </div>
+
+          <div class="voucher-card" data-voucher="v2" data-cat="vouchers" data-cost="500">
+            <div class="voucher-icon gold">🎁</div>
+            <div class="voucher-title">₹50 off · <em>food order</em></div>
+            <div class="voucher-desc">Min ₹399 · Restaurants only · Valid 30 days</div>
+            <div class="voucher-cost-row">
+              <div class="voucher-cost"><div class="voucher-cost-coin">₵</div>500</div>
+              <div class="voucher-saving">12% off</div>
+            </div>
+            <button class="voucher-cta" data-redeem="v2">Redeem</button>
+          </div>
+
+          <div class="voucher-card" data-voucher="v3" data-cat="delivery" data-cost="100">
+            <div class="voucher-icon forest">🚚</div>
+            <div class="voucher-title">Free delivery · <em>1 use</em></div>
+            <div class="voucher-desc">Saves ₹29 · Valid for 7 days · Any order</div>
+            <div class="voucher-cost-row">
+              <div class="voucher-cost"><div class="voucher-cost-coin">₵</div>100</div>
+              <div class="voucher-saving">SAVE ₹29</div>
+            </div>
+            <button class="voucher-cta" data-redeem="v3">Redeem</button>
+          </div>
+
+          <div class="voucher-card" data-voucher="v4" data-cat="delivery" data-cost="350">
+            <div class="voucher-stock-pill low">LOW STOCK</div>
+            <div class="voucher-icon forest">🚀</div>
+            <div class="voucher-title">Free delivery · <em>5 uses</em></div>
+            <div class="voucher-desc">5-pack bundle · Valid 30 days · Auto-applied</div>
+            <div class="voucher-cost-row">
+              <div class="voucher-cost"><div class="voucher-cost-coin">₵</div>350</div>
+              <div class="voucher-saving">SAVE ₹145</div>
+            </div>
+            <button class="voucher-cta" data-redeem="v4">Redeem</button>
+          </div>
+
+          <div class="voucher-card" data-voucher="v5" data-cat="boosters" data-cost="800">
+            <div class="voucher-icon purple">⚡</div>
+            <div class="voucher-title">2× <em>coins boost</em></div>
+            <div class="voucher-desc">Earn 2× LocalCoins on next 5 orders · 14 days</div>
+            <div class="voucher-cost-row">
+              <div class="voucher-cost"><div class="voucher-cost-coin">₵</div>800</div>
+              <div class="voucher-saving">VIP PERK</div>
+            </div>
+            <button class="voucher-cta" data-redeem="v5">Redeem</button>
+          </div>
+
+          <div class="voucher-card unaffordable" data-voucher="v6" data-cat="vouchers" data-cost="1500">
+            <div class="voucher-icon red">💎</div>
+            <div class="voucher-title">₹150 off · <em>premium</em></div>
+            <div class="voucher-desc">Min ₹999 · Multi-store eligible · Valid 60 days</div>
+            <div class="voucher-cost-row">
+              <div class="voucher-cost"><div class="voucher-cost-coin">₵</div>1,500</div>
+              <div class="voucher-saving">10% off</div>
+            </div>
+            <button class="voucher-cta" data-redeem="v6">Need 260 more</button>
+          </div>
+
+        </div>
+
+        <!-- Earn more -->
+        <div class="section-title">
+          <span>Earn more coins</span>
+        </div>
+        <div class="earn-ways">
+
+          <div class="earn-tile" data-earn="order">
+            <div class="earn-tile-icon forest">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+              </svg>
+            </div>
+            <div class="earn-tile-title">Order more</div>
+            <div class="earn-tile-rate"><div class="earn-tile-rate-coin">₵</div>5 / ₹100</div>
+            <div class="earn-tile-sub">Per ₹100 spent · all verticals</div>
+          </div>
+
+          <div class="earn-tile" data-earn="refer">
+            <div class="earn-tile-icon gold">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
+              </svg>
+            </div>
+            <div class="earn-tile-title">Refer a friend</div>
+            <div class="earn-tile-rate"><div class="earn-tile-rate-coin">₵</div>50 each</div>
+            <div class="earn-tile-sub">+ ₹100 wallet bonus too</div>
+          </div>
+
+          <div class="earn-tile" data-earn="tier">
+            <div class="earn-tile-icon purple">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/>
+              </svg>
+            </div>
+            <div class="earn-tile-title">Reach Gold tier</div>
+            <div class="earn-tile-rate">2× boost</div>
+            <div class="earn-tile-sub">Double coins on every order</div>
+          </div>
+
+          <div class="earn-tile" data-earn="promo">
+            <div class="earn-tile-icon steel">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+            </div>
+            <div class="earn-tile-title">Special promos</div>
+            <div class="earn-tile-rate"><div class="earn-tile-rate-coin">₵</div>100+</div>
+            <div class="earn-tile-sub">Limited-time offers · weekly drops</div>
+          </div>
+
+        </div>
+
+        <!-- Recent activity -->
+        <div class="section-title">
+          <span>Recent activity</span>
+          <button class="section-title-action" id="seeAllActivity">SEE ALL</button>
+        </div>
+
+        <div class="activity-card">
+          <div class="activity-row">
+            <div class="activity-icon earn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="19" x2="12" y2="5"/>
+                <polyline points="5 12 12 5 19 12"/>
+              </svg>
+            </div>
+            <div class="activity-info">
+              <div class="activity-title">Magnolia + Glen's + Sapna order</div>
+              <div class="activity-meta">TODAY 9:41 · #LBM4XK29P · ₹2,160 SPEND</div>
+            </div>
+            <div class="activity-amount earn">+ 108<div class="activity-coin-mini">₵</div></div>
+          </div>
+          <div class="activity-row">
+            <div class="activity-icon earn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="19" x2="12" y2="5"/>
+                <polyline points="5 12 12 5 19 12"/>
+              </svg>
+            </div>
+            <div class="activity-info">
+              <div class="activity-title">Referral · Rohan K. first order</div>
+              <div class="activity-meta">YESTERDAY · BONUS</div>
+            </div>
+            <div class="activity-amount earn">+ 50<div class="activity-coin-mini">₵</div></div>
+          </div>
+          <div class="activity-row">
+            <div class="activity-icon spend">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <polyline points="19 12 12 19 5 12"/>
+              </svg>
+            </div>
+            <div class="activity-info">
+              <div class="activity-title">Redeemed · ₹20 off voucher</div>
+              <div class="activity-meta">22 APR · APPLIED ON #LB89C3F4A</div>
+            </div>
+            <div class="activity-amount spend">- 200<div class="activity-coin-mini">₵</div></div>
+          </div>
+          <div class="activity-row">
+            <div class="activity-icon earn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="19" x2="12" y2="5"/>
+                <polyline points="5 12 12 5 19 12"/>
+              </svg>
+            </div>
+            <div class="activity-info">
+              <div class="activity-title">Meghana Foods order</div>
+              <div class="activity-meta">21 APR · #LB28A4F71 · ₹782 SPEND</div>
+            </div>
+            <div class="activity-amount earn">+ 39<div class="activity-coin-mini">₵</div></div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer-card">
+          <div class="footer-link" id="howItWorksFooter">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <div class="footer-link-text">How LocalCoins work</div>
+            <svg class="footer-link-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+          <div class="footer-link" id="rulesFooter">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+            </svg>
+            <div class="footer-link-text">Terms & rules</div>
+            <svg class="footer-link-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Expiring sheet -->
+      <div class="sheet-overlay" id="expireOverlay"></div>
+      <div class="sheet" id="expireSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <div class="sheet-title">Expiring coins</div>
+              <div class="sheet-sub">Use them before <strong>30 May 2026</strong></div>
+            </div>
+            <button class="sheet-close-btn" data-close="expire">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="expire-summary">
+            <div class="expire-summary-num">200 <div class="stat-coin" style="width:24px;height:24px;font-size:14px;">₵</div></div>
+            <div class="expire-summary-label">= ₹20 worth · expire in 30 days</div>
+            <button class="expire-summary-cta" id="expireRedeemBtn">Redeem now</button>
+          </div>
+
+          <div style="font-size: 11.5px; color: var(--slate); line-height: 1.6;">
+            Coins expire <strong style="color: var(--ink);">12 months</strong> after they're earned. We'll send you a <strong style="color: var(--ink);">7-day reminder</strong> before expiry. Redeemed vouchers don't expire — they keep their full validity period.
+          </div>
+
+          <div class="activity-card" style="margin-top: 14px; margin-left: 0; margin-right: 0;">
+            <div class="activity-row">
+              <div class="activity-icon expire">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polyline points="12 6 12 12 16 14"/>
+                </svg>
+              </div>
+              <div class="activity-info">
+                <div class="activity-title">120 coins · earned 30 May 2025</div>
+                <div class="activity-meta">EXPIRES 30 MAY 2026 · IN 30 DAYS</div>
+              </div>
+              <div class="activity-amount expire">- 120<div class="activity-coin-mini">₵</div></div>
+            </div>
+            <div class="activity-row">
+              <div class="activity-icon expire">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polyline points="12 6 12 12 16 14"/>
+                </svg>
+              </div>
+              <div class="activity-info">
+                <div class="activity-title">80 coins · earned 30 May 2025</div>
+                <div class="activity-meta">EXPIRES 30 MAY 2026 · IN 30 DAYS</div>
+              </div>
+              <div class="activity-amount expire">- 80<div class="activity-coin-mini">₵</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tier multiplier sheet -->
+      <div class="sheet-overlay" id="tierOverlay"></div>
+      <div class="sheet" id="tierSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <div class="sheet-title">Tier coin multipliers</div>
+              <div class="sheet-sub">Higher tier = more coins per order</div>
+            </div>
+            <button class="sheet-close-btn" data-close="tier">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="tier-card">
+            <div class="tier-badge bronze">🥉</div>
+            <div class="tier-info">
+              <div class="tier-name-row">
+                <div class="tier-name">Bronze</div>
+              </div>
+              <div class="tier-multiplier">Base rate · <strong>5 coins / ₹100</strong></div>
+            </div>
+          </div>
+
+          <div class="tier-card current">
+            <div class="tier-badge silver">🥈</div>
+            <div class="tier-info">
+              <div class="tier-name-row">
+                <div class="tier-name">Silver</div>
+                <div class="tier-current-pill">YOU'RE HERE</div>
+              </div>
+              <div class="tier-multiplier">1.25× boost · <strong>6.25 coins / ₹100</strong></div>
+            </div>
+          </div>
+
+          <div class="tier-card locked">
+            <div class="tier-badge gold">🥇</div>
+            <div class="tier-info">
+              <div class="tier-name-row">
+                <div class="tier-name">Gold</div>
+              </div>
+              <div class="tier-multiplier">1.5× boost · <strong>7.5 coins / ₹100</strong></div>
+              <div class="tier-perks-list" style="border-top: none; padding-top: 4px; margin-top: 4px;">
+                Unlock at <strong style="color:var(--ink);">25 orders</strong> · 7 to go
+              </div>
+            </div>
+          </div>
+
+          <div class="tier-card locked">
+            <div class="tier-badge platinum">💎</div>
+            <div class="tier-info">
+              <div class="tier-name-row">
+                <div class="tier-name">Platinum</div>
+              </div>
+              <div class="tier-multiplier">2× boost · <strong>10 coins / ₹100</strong></div>
+              <div class="tier-perks-list" style="border-top: none; padding-top: 4px; margin-top: 4px;">
+                Unlock at <strong style="color:var(--ink);">75 orders</strong> · 57 to go
+              </div>
+            </div>
+          </div>
+
+          <button style="width:100%; margin-top:10px; height: 48px; border: none; border-radius: 12px; background: var(--ink); color: white; font-family: 'DM Sans', sans-serif; font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer; box-shadow: 0 4px 12px rgba(0,29,47,0.20);" id="tierToLoyalty">
+            View loyalty hub →
+          </button>
+        </div>
+      </div>
+
+      <!-- Activity full sheet -->
+      <div class="sheet-overlay" id="activityOverlay"></div>
+      <div class="sheet" id="activitySheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <div class="sheet-title">Coins activity</div>
+              <div class="sheet-sub">Last <strong>90 days</strong> · 18 events</div>
+            </div>
+            <button class="sheet-close-btn" data-close="activity">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="activity-card" style="margin: 0;">
+            <div class="activity-row">
+              <div class="activity-icon earn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+              </div>
+              <div class="activity-info">
+                <div class="activity-title">Magnolia + Glen's + Sapna</div>
+                <div class="activity-meta">TODAY 9:41 · ₹2,160</div>
+              </div>
+              <div class="activity-amount earn">+ 108<div class="activity-coin-mini">₵</div></div>
+            </div>
+            <div class="activity-row">
+              <div class="activity-icon earn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+              </div>
+              <div class="activity-info">
+                <div class="activity-title">Rohan K. referral bonus</div>
+                <div class="activity-meta">YESTERDAY · FRIEND JOINED</div>
+              </div>
+              <div class="activity-amount earn">+ 50<div class="activity-coin-mini">₵</div></div>
+            </div>
+            <div class="activity-row">
+              <div class="activity-icon spend">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+              </div>
+              <div class="activity-info">
+                <div class="activity-title">₹20 off voucher</div>
+                <div class="activity-meta">22 APR · #LB89C3F4A</div>
+              </div>
+              <div class="activity-amount spend">- 200<div class="activity-coin-mini">₵</div></div>
+            </div>
+            <div class="activity-row">
+              <div class="activity-icon earn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+              </div>
+              <div class="activity-info">
+                <div class="activity-title">Meghana Foods</div>
+                <div class="activity-meta">21 APR · ₹782</div>
+              </div>
+              <div class="activity-amount earn">+ 39<div class="activity-coin-mini">₵</div></div>
+            </div>
+            <div class="activity-row">
+              <div class="activity-icon earn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+              </div>
+              <div class="activity-info">
+                <div class="activity-title">BigBasket grocery</div>
+                <div class="activity-meta">19 APR · ₹1,485</div>
+              </div>
+              <div class="activity-amount earn">+ 119<div class="activity-coin-mini">₵</div></div>
+            </div>
+            <div class="activity-row">
+              <div class="activity-icon spend">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+              </div>
+              <div class="activity-info">
+                <div class="activity-title">Free delivery voucher</div>
+                <div class="activity-meta">15 APR · 1-USE</div>
+              </div>
+              <div class="activity-amount spend">- 100<div class="activity-coin-mini">₵</div></div>
+            </div>
+            <div class="activity-row">
+              <div class="activity-icon earn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+              </div>
+              <div class="activity-info">
+                <div class="activity-title">Truffles dinner</div>
+                <div class="activity-meta">12 APR · ₹650</div>
+              </div>
+              <div class="activity-amount earn">+ 32<div class="activity-coin-mini">₵</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Redeem confirm modal -->
+      <div class="modal-overlay" id="redeemModal">
+        <div class="modal">
+          <div class="modal-content">
+            <div class="modal-icon-center">
+              <div class="modal-icon-wrap">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.3 9 8.5"/>
+                </svg>
+              </div>
+            </div>
+            <div class="modal-title" id="redeemTitle">Redeem ₹20 off voucher?</div>
+            <div class="modal-sub" id="redeemSub">This will deduct <strong>200 coins</strong> from your balance. The voucher will be ready to use right away.</div>
+
+            <div class="modal-cost-card">
+              <div class="modal-cost-cell">
+                <div class="modal-cost-label">CURRENT</div>
+                <div class="modal-cost-num">1,240 <div class="featured-coin-mini" style="background:var(--ink);color:var(--amber);">₵</div></div>
+              </div>
+              <div class="modal-cost-cell">
+                <div class="modal-cost-label">SPEND</div>
+                <div class="modal-cost-num spend" id="redeemCost">- 200</div>
+              </div>
+              <div class="modal-cost-cell">
+                <div class="modal-cost-label">AFTER</div>
+                <div class="modal-cost-num balance" id="redeemAfter">1,040</div>
+              </div>
+            </div>
+
+            <div class="modal-actions">
+              <button class="modal-btn cancel" id="redeemCancel">Cancel</button>
+              <button class="modal-btn confirm" id="redeemConfirm">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                Redeem now
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Insufficient modal -->
+      <div class="modal-overlay" id="insufficientModal">
+        <div class="modal">
+          <div class="modal-content">
+            <div class="modal-icon-center">
+              <div class="modal-icon-wrap warn">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                  <line x1="12" y1="9" x2="12" y2="13"/>
+                  <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+              </div>
+            </div>
+            <div class="modal-title">Need <strong style="color: var(--gold);">260 more coins</strong></div>
+            <div class="modal-sub">You have <strong>1,240 coins</strong> and this voucher costs <strong>1,500 coins</strong>. Place 1 more order of ₹2,500 to unlock it.</div>
+
+            <div class="modal-cost-card">
+              <div class="modal-cost-cell">
+                <div class="modal-cost-label">YOU HAVE</div>
+                <div class="modal-cost-num">1,240</div>
+              </div>
+              <div class="modal-cost-cell">
+                <div class="modal-cost-label">NEEDED</div>
+                <div class="modal-cost-num spend">1,500</div>
+              </div>
+            </div>
+
+            <div class="modal-actions">
+              <button class="modal-btn cancel" id="insufficientClose">Got it</button>
+              <button class="modal-btn confirm" id="insufficientOrder">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                Order now
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Confetti canvas -->
+      <div class="confetti-canvas" id="confettiCanvas"></div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.8.3 alignment:</strong>
+  <strong>Hero card</strong> (gold gradient with floating coins) shows balance <strong>1,240 LocalCoins = ₹124</strong>, ink coin badge with pulse ring, and "200 expire in 30 days" warning pill · <strong>3-stat strip</strong> (Earned this month / Spent this month / Lifetime saved ₹342) · <strong>Featured peak voucher</strong> (₹50 off for 500 coins) — ink-amber call to action · <strong>4 catalogue category tabs</strong> (All / Vouchers / Free delivery / Boosters) · <strong>6 voucher cards</strong> in 2-col grid with cost-coin display, % savings, stock pills (HOT / LOW STOCK), and unaffordable variants · <strong>4-tile earn-more grid</strong> (Order more 5/₹100 / Refer 50 each / Tier-up 2× / Special promos) with highlight-pulse animation · <strong>Recent activity</strong> with 4 transactions (earned + spent) showing JetBrains-mono date stamps · <strong>Expiring sheet</strong> with ₹20 worth of expiring coins + breakdown · <strong>Tier multiplier sheet</strong> showing Bronze/Silver(current)/Gold/Platinum tiers with locked unlock criteria · <strong>Full activity sheet</strong> with 7 transactions · <strong>Redeem confirm modal</strong> showing balance change (current → spend → after) · <strong>Insufficient coins modal</strong> for unaffordable items · Confetti animation on successful redeem · Bengaluru context: Magnolia + Glen's + Sapna, BigBasket, Truffles, Meghana Foods, Rohan K. referral
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'default';
+  let activeCategory = 'all';
+  let coinBalance = 1240;
+  let pendingRedeem = null;
+
+  const VOUCHERS = {
+    v1: { name: '₹20 off · any order', cost: 200, value: 20 },
+    v2: { name: '₹50 off · food order', cost: 500, value: 50 },
+    v3: { name: 'Free delivery · 1 use', cost: 100, value: 29 },
+    v4: { name: 'Free delivery · 5 uses', cost: 350, value: 145 },
+    v5: { name: '2× coins boost', cost: 800, value: 0 },
+    v6: { name: '₹150 off · premium', cost: 1500, value: 150 },
+  };
+
+  // ── Refs ──
+  const expireOverlay = document.getElementById('expireOverlay');
+  const expireSheet = document.getElementById('expireSheet');
+  const tierOverlay = document.getElementById('tierOverlay');
+  const tierSheet = document.getElementById('tierSheet');
+  const activityOverlay = document.getElementById('activityOverlay');
+  const activitySheet = document.getElementById('activitySheet');
+  const redeemModal = document.getElementById('redeemModal');
+  const insufficientModal = document.getElementById('insufficientModal');
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const heroBalance = document.getElementById('heroBalance');
+  const heroEquiv = document.getElementById('heroEquiv');
+  const navBalance = document.getElementById('navBalance');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Confetti ──
+  function fireConfetti() {
+    const colors = ['#FFC01F', '#DE980D', '#008D67', '#92CAAF', '#FFFFFF', '#001D2F'];
+    confettiCanvas.innerHTML = '';
+    for (let i = 0; i < 30; i++) {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.left = (10 + Math.random() * 80) + '%';
+      piece.style.top = (Math.random() * 30) + '%';
+      piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+      piece.style.animationDelay = (Math.random() * 0.4) + 's';
+      const size = 6 + Math.random() * 6;
+      piece.style.width = size + 'px';
+      piece.style.height = size + 'px';
+      if (Math.random() > 0.5) piece.style.borderRadius = '50%';
+      confettiCanvas.appendChild(piece);
+    }
+    confettiCanvas.classList.remove('firing');
+    void confettiCanvas.offsetWidth;
+    confettiCanvas.classList.add('firing');
+    setTimeout(() => confettiCanvas.classList.remove('firing'), 1800);
+  }
+
+  // ── Sheet helpers ──
+  function openSheet(name) {
+    const map = { expire: [expireOverlay, expireSheet], tier: [tierOverlay, tierSheet], activity: [activityOverlay, activitySheet] };
+    const [o, s] = map[name];
+    o.classList.add('active');
+    s.classList.add('active');
+  }
+  function closeSheet(name) {
+    const map = { expire: [expireOverlay, expireSheet], tier: [tierOverlay, tierSheet], activity: [activityOverlay, activitySheet] };
+    const [o, s] = map[name];
+    o.classList.remove('active');
+    s.classList.remove('active');
+  }
+  function closeAll() {
+    closeSheet('expire'); closeSheet('tier'); closeSheet('activity');
+    redeemModal.classList.remove('active');
+    insufficientModal.classList.remove('active');
+  }
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => closeSheet(btn.getAttribute('data-close')));
+  });
+  expireOverlay.addEventListener('click', () => closeSheet('expire'));
+  tierOverlay.addEventListener('click', () => closeSheet('tier'));
+  activityOverlay.addEventListener('click', () => closeSheet('activity'));
+
+  // ── Catalogue filter ──
+  function applyFilter() {
+    document.querySelectorAll('.voucher-card').forEach(card => {
+      const cat = card.getAttribute('data-cat');
+      const show = activeCategory === 'all' || cat === activeCategory;
+      card.classList.toggle('hidden', !show);
+    });
+  }
+  document.querySelectorAll('.cat-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('selected'));
+      tab.classList.add('selected');
+      activeCategory = tab.getAttribute('data-cat');
+      applyFilter();
+    });
+  });
+
+  // ── Redeem flow ──
+  function openRedeemConfirm(voucherId) {
+    const v = VOUCHERS[voucherId];
+    if (!v) return;
+    if (coinBalance < v.cost) {
+      insufficientModal.classList.add('active');
+      return;
+    }
+    pendingRedeem = voucherId;
+    document.getElementById('redeemTitle').textContent = `Redeem ${v.name}?`;
+    document.getElementById('redeemSub').innerHTML = `This will deduct <strong>${v.cost} coins</strong> from your balance. The voucher will be ready to use right away.`;
+    document.getElementById('redeemCost').innerHTML = `- ${v.cost}`;
+    document.getElementById('redeemAfter').textContent = (coinBalance - v.cost).toLocaleString();
+    redeemModal.classList.add('active');
+  }
+
+  document.querySelectorAll('[data-redeem]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.getAttribute('data-redeem');
+      openRedeemConfirm(id);
+    });
+  });
+  document.getElementById('featuredRedeem').addEventListener('click', (e) => {
+    e.stopPropagation();
+    openRedeemConfirm('v2');
+  });
+  document.getElementById('featuredCard').addEventListener('click', () => openRedeemConfirm('v2'));
+
+  document.getElementById('redeemCancel').addEventListener('click', () => {
+    redeemModal.classList.remove('active');
+    pendingRedeem = null;
+  });
+  document.getElementById('redeemConfirm').addEventListener('click', () => {
+    if (!pendingRedeem) return;
+    const v = VOUCHERS[pendingRedeem];
+    coinBalance -= v.cost;
+    redeemModal.classList.remove('active');
+    heroBalance.textContent = coinBalance.toLocaleString();
+    heroEquiv.textContent = `₹${Math.round(coinBalance * 0.10)}`;
+    navBalance.textContent = `${coinBalance.toLocaleString()} coins`;
+    fireConfetti();
+    showToast(`${v.name} redeemed · check your wallet`, 'success');
+    pendingRedeem = null;
+  });
+
+  document.getElementById('insufficientClose').addEventListener('click', () => insufficientModal.classList.remove('active'));
+  document.getElementById('insufficientOrder').addEventListener('click', () => {
+    insufficientModal.classList.remove('active');
+    showToast('→ Home · Order to earn coins', 'success');
+  });
+
+  // ── Other ──
+  document.getElementById('expiringWarning').addEventListener('click', () => openSheet('expire'));
+  document.getElementById('expireRedeemBtn').addEventListener('click', () => {
+    closeSheet('expire');
+    setTimeout(() => openRedeemConfirm('v1'), 300);
+  });
+  document.getElementById('historyIconBtn').addEventListener('click', () => openSheet('activity'));
+  document.getElementById('seeAllActivity').addEventListener('click', () => openSheet('activity'));
+  document.querySelectorAll('[data-stat]').forEach(cell => {
+    cell.addEventListener('click', () => openSheet('activity'));
+  });
+  document.querySelectorAll('[data-earn]').forEach(tile => {
+    tile.addEventListener('click', () => {
+      const action = tile.getAttribute('data-earn');
+      if (action === 'tier') openSheet('tier');
+      else if (action === 'refer') showToast('→ Refer & Earn (Screen 42)', 'success');
+      else if (action === 'order') showToast('→ Home · Place order to earn coins', 'success');
+      else showToast('→ Promo offers', 'success');
+    });
+  });
+  document.getElementById('tierToLoyalty').addEventListener('click', () => {
+    closeSheet('tier');
+    showToast('→ Loyalty Hub (Screen 45)', 'success');
+  });
+  document.getElementById('seeAllCatalogue').addEventListener('click', () => showToast('→ Full catalogue · 12 items'));
+  document.getElementById('howItWorksFooter').addEventListener('click', () => showToast('→ How LocalCoins work'));
+  document.getElementById('rulesFooter').addEventListener('click', () => showToast('→ Terms & rules'));
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to Account'));
+
+  // ── Scenarios ──
+  function reset() {
+    closeAll();
+    activeCategory = 'all';
+    document.querySelectorAll('.cat-tab').forEach(t => t.classList.toggle('selected', t.getAttribute('data-cat') === 'all'));
+    document.querySelectorAll('.earn-tile').forEach(t => t.classList.remove('highlight'));
+    applyFilter();
+    bodyScroll.scrollTop = 0;
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      // default
+    }
+    else if (scenario === 'redeem') {
+      setTimeout(() => openRedeemConfirm('v1'), 500);
+    }
+    else if (scenario === 'filter') {
+      setTimeout(() => {
+        document.querySelector('.cat-tab[data-cat="delivery"]').click();
+        showToast('Filtered: 2 free-delivery vouchers', 'success');
+      }, 400);
+    }
+    else if (scenario === 'expiring') {
+      setTimeout(() => openSheet('expire'), 400);
+    }
+    else if (scenario === 'earn') {
+      setTimeout(() => {
+        document.querySelectorAll('.earn-tile').forEach(t => t.classList.add('highlight'));
+        showToast('4 ways to earn more coins', 'success');
+      }, 400);
+    }
+    else if (scenario === 'history') {
+      setTimeout(() => openSheet('activity'), 400);
+    }
+    else if (scenario === 'tier') {
+      setTimeout(() => openSheet('tier'), 400);
+    }
+    else if (scenario === 'insufficient') {
+      setTimeout(() => openRedeemConfirm('v6'), 500);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    if (activeBtn.dataset.scenario === 'redeem') {
+      // Reset balance for clean replay
+      coinBalance = 1240;
+      heroBalance.textContent = '1,240';
+      heroEquiv.textContent = '₹124';
+      navBalance.textContent = '1,240 coins';
+    }
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  applyFilter();
+  runScenario('default');
+</script>
+
+</body>
+</html>

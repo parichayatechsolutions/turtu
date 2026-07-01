@@ -1,0 +1,2294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S06 — Favourites</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+    --heart: #E94B4B;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Top nav */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 12px;
+    flex-shrink: 0;
+    z-index: 5;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .top-nav-title-wrap { flex: 1; }
+  .top-nav-title-row {
+    display: flex; align-items: center; gap: 8px;
+    line-height: 1.1;
+  }
+  .top-nav-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .top-nav-title-heart {
+    color: var(--heart);
+    fill: var(--heart);
+  }
+  .top-nav-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .top-nav-sub strong { color: var(--ink); font-weight: 700; }
+
+  /* Tab bar */
+  .tab-bar {
+    background: white;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 4;
+    overflow: hidden;
+  }
+  .tab-row {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tab-row::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 1;
+    background: transparent;
+    border: none;
+    padding: 12px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--slate);
+    position: relative;
+    transition: color 0.15s;
+    white-space: nowrap;
+    display: flex; flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .tab:active { transform: scale(0.96); }
+  .tab.active { color: var(--ink); }
+  .tab-count {
+    font-size: 9.5px;
+    color: var(--slate);
+    font-weight: 700;
+    background: var(--paper);
+    border-radius: 100px;
+    padding: 1px 7px;
+  }
+  .tab.active .tab-count {
+    background: var(--ink);
+    color: var(--amber);
+  }
+  .tab::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 16%; right: 16%;
+    height: 3px;
+    background: var(--ink);
+    border-radius: 2px 2px 0 0;
+    transform: scaleX(0);
+    transition: transform 0.18s;
+  }
+  .tab.active::after { transform: scaleX(1); }
+
+  /* Body */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 12px 0 32px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* Sort row */
+  .sort-row {
+    margin: 0 16px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px;
+  }
+  .sort-meta {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.4;
+  }
+  .sort-meta strong { color: var(--ink); font-weight: 700; }
+  .sort-btn {
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 100px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; gap: 5px;
+    flex-shrink: 0;
+  }
+  .sort-btn:active { transform: scale(0.96); }
+  .sort-btn:hover { border-color: var(--forest); color: var(--forest); }
+  .sort-btn svg { color: inherit; }
+
+  /* Tab pane (only one active at a time) */
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* Restaurant / Store card */
+  .fav-card {
+    margin: 0 16px 10px;
+    background: white;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    cursor: pointer;
+    transition: all 0.18s;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .fav-card:active { transform: scale(0.99); }
+  .fav-card.removing {
+    opacity: 0;
+    transform: scale(0.96);
+    margin-top: -100px;
+    margin-bottom: 0;
+    pointer-events: none;
+    max-height: 0;
+    overflow: hidden;
+    transition: all 0.32s ease;
+  }
+
+  .fav-top {
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .fav-thumb {
+    width: 52px; height: 52px;
+    border-radius: 12px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    position: relative;
+  }
+  .fav-thumb.meghana { background: linear-gradient(135deg, #FCE4D6, #B85450); }
+  .fav-thumb.truffles { background: linear-gradient(135deg, #FFE9A8, var(--gold)); }
+  .fav-thumb.empire { background: linear-gradient(135deg, #B8DBC9, var(--forest)); }
+  .fav-thumb.a2b { background: linear-gradient(135deg, var(--frost), var(--sage)); }
+  .fav-thumb.smallys { background: linear-gradient(135deg, #FFE9A8, #B85450); }
+  .fav-thumb.onesta { background: linear-gradient(135deg, #FCE4D6, var(--gold)); }
+  .fav-thumb.glens { background: linear-gradient(135deg, #FFE9A8, var(--gold)); }
+  .fav-thumb.mast { background: linear-gradient(135deg, #FFE9A8, #B85450); }
+  .fav-thumb.magnolia { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+  .fav-thumb.sapna { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); color: white; }
+  .fav-thumb.tanishq { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .fav-thumb.trends { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); color: white; }
+  .fav-status-dot {
+    position: absolute;
+    top: -2px; right: -2px;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    border: 2px solid white;
+  }
+  .fav-status-dot.open { background: var(--forest); }
+  .fav-status-dot.closed { background: var(--slate); }
+
+  .fav-info { flex: 1; min-width: 0; }
+  .fav-name-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 2px;
+  }
+  .fav-name {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+  }
+  .fav-status-pill {
+    flex-shrink: 0;
+    padding: 2px 7px;
+    border-radius: 100px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .fav-status-pill.open { background: var(--frost); color: var(--pine); }
+  .fav-status-pill.closed { background: var(--paper); color: var(--slate); }
+  .fav-meta {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .fav-meta strong { color: var(--ink); font-weight: 700; }
+  .fav-meta-row {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 4px;
+    font-size: 10.5px;
+    color: var(--slate);
+  }
+  .fav-meta-rating {
+    display: flex; align-items: center; gap: 3px;
+    background: var(--forest);
+    color: white;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 9.5px;
+    font-weight: 700;
+  }
+  .fav-meta-rating svg { color: white; }
+  .fav-meta-dot { color: var(--mist); }
+
+  /* Heart button (remove fave) */
+  .fav-heart-btn {
+    background: transparent;
+    border: none;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .fav-heart-btn:active { transform: scale(0.85); }
+  .fav-heart-btn:hover { background: var(--paper); }
+  .fav-heart-btn svg {
+    color: var(--heart);
+    fill: var(--heart);
+    transition: all 0.18s;
+  }
+  .fav-heart-btn.un-faved svg {
+    color: var(--mist);
+    fill: none;
+  }
+
+  .fav-bottom {
+    display: flex;
+    border-top: 1px solid var(--mist);
+    background: var(--paper);
+  }
+  .fav-action {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--ink);
+    padding: 9px 6px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: flex; align-items: center; justify-content: center;
+    gap: 4px;
+    transition: background 0.15s;
+  }
+  .fav-action:active { transform: scale(0.97); }
+  .fav-action:hover { background: white; }
+  .fav-action + .fav-action {
+    border-left: 1px solid var(--mist);
+  }
+  .fav-action.primary { color: var(--forest); }
+  .fav-action.danger { color: var(--danger); }
+
+  /* ── Dish card (more compact, image-led) ── */
+  .dish-grid {
+    padding: 0 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .dish-card {
+    background: white;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .dish-card:active { transform: scale(0.99); }
+  .dish-card.removing {
+    opacity: 0;
+    transform: scale(0.94);
+    pointer-events: none;
+  }
+
+  .dish-thumb {
+    height: 90px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 38px;
+    position: relative;
+  }
+  .dish-thumb.biryani { background: linear-gradient(135deg, #FFE9A8, #B85450); }
+  .dish-thumb.burger { background: linear-gradient(135deg, #FCE4D6, #B85450); }
+  .dish-thumb.cake { background: linear-gradient(135deg, #FCE4D6, #B85450); }
+  .dish-thumb.coffee { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+  .dish-thumb.dosa { background: linear-gradient(135deg, var(--frost), var(--sage)); }
+  .dish-thumb.pizza { background: linear-gradient(135deg, #FCE4D6, var(--gold)); }
+  .dish-thumb.curry { background: linear-gradient(135deg, #FFE9A8, var(--gold)); }
+  .dish-thumb.cheesecake { background: linear-gradient(135deg, #FCE4D6, var(--gold)); }
+  .dish-thumb.mutton { background: linear-gradient(135deg, #FCE4D6, #B85450); }
+  .dish-thumb.pasta { background: linear-gradient(135deg, #FFE9A8, var(--gold)); }
+  .dish-thumb.cookies { background: linear-gradient(135deg, #FFE9A8, var(--gold)); }
+  .dish-thumb.filter { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+
+  .dish-heart {
+    position: absolute;
+    top: 8px; right: 8px;
+    width: 26px; height: 26px;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(4px);
+    border: none;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,29,47,0.10);
+    transition: all 0.15s;
+  }
+  .dish-heart:active { transform: scale(0.85); }
+  .dish-heart svg {
+    color: var(--heart);
+    fill: var(--heart);
+  }
+  .dish-veg-mark {
+    position: absolute;
+    bottom: 8px; left: 8px;
+    width: 14px; height: 14px;
+    background: white;
+    border: 1.5px solid var(--forest);
+    border-radius: 3px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .dish-veg-mark::after {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--forest);
+    border-radius: 50%;
+  }
+  .dish-veg-mark.non-veg {
+    border-color: #B85450;
+  }
+  .dish-veg-mark.non-veg::after {
+    background: transparent;
+    border-style: solid;
+    border-width: 0 3px 5px 3px;
+    border-color: transparent transparent #B85450 transparent;
+    border-radius: 0;
+    width: 0; height: 0;
+  }
+
+  .dish-info {
+    padding: 10px 12px 12px;
+  }
+  .dish-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 2px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .dish-shop {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-bottom: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dish-price-row {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .dish-price {
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .dish-add-btn {
+    background: var(--ink);
+    color: var(--amber);
+    border: none;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .dish-add-btn:active { transform: scale(0.95); }
+
+  /* Address card (mini list) */
+  .addr-fav-card {
+    margin: 0 16px 10px;
+    background: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    cursor: pointer;
+  }
+  .addr-fav-card:active { transform: scale(0.99); }
+  .addr-fav-icon {
+    width: 38px; height: 38px;
+    border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    color: white;
+  }
+  .addr-fav-icon.mom { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .addr-fav-icon.priya { background: linear-gradient(135deg, var(--steel), var(--ink)); }
+  .addr-fav-icon.dad { background: linear-gradient(135deg, var(--forest), var(--pine)); }
+  .addr-fav-info { flex: 1; min-width: 0; }
+  .addr-fav-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .addr-fav-line {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 2px;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .addr-fav-line strong { color: var(--ink); font-weight: 700; }
+  .addr-fav-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--slate);
+    margin-top: 3px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
+  /* Empty state */
+  .empty-state {
+    margin: 32px 16px;
+    padding: 32px 20px;
+    text-align: center;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    display: none;
+  }
+  .empty-state.visible { display: block; }
+  .empty-state-heart {
+    width: 80px; height: 80px;
+    background: var(--paper);
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 14px;
+    color: var(--mist);
+    position: relative;
+  }
+  .empty-state-heart::before {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border: 1.5px dashed var(--mist);
+    border-radius: 50%;
+  }
+  .empty-state-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .empty-state-sub {
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.5;
+    margin-bottom: 16px;
+  }
+  .empty-state-cta {
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 100px;
+    padding: 9px 18px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .empty-state-cta:active { transform: scale(0.97); }
+
+  /* ── Sheets ── */
+  .sheet-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+  }
+  .sheet-overlay.active { display: block; animation: scrimIn 250ms ease-out; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 41;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+    max-height: 85%;
+    overflow-y: auto;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .sheet.active { transform: translateY(0); }
+  .sheet::-webkit-scrollbar { display: none; }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+  .sheet-content { padding: 14px 20px 24px; }
+  .sheet-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .sheet-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .sheet-close-btn {
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+  }
+
+  .sheet-radio-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 12px;
+    border: 1.5px solid var(--mist);
+    border-radius: 10px;
+    margin-bottom: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .sheet-radio-row:active { transform: scale(0.99); }
+  .sheet-radio-row.selected {
+    border-color: var(--forest);
+    background: var(--frost);
+  }
+  .sheet-radio-text { flex: 1; }
+  .sheet-radio-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .sheet-radio-row.selected .sheet-radio-title { color: var(--pine); }
+  .sheet-radio-sub {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .sheet-radio-circle {
+    width: 20px; height: 20px;
+    border: 2px solid var(--mist);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .sheet-radio-row.selected .sheet-radio-circle {
+    border-color: var(--forest);
+    background: var(--forest);
+  }
+  .sheet-radio-row.selected .sheet-radio-circle::after {
+    content: '';
+    width: 8px; height: 8px;
+    background: white;
+    border-radius: 50%;
+  }
+
+  /* Long press menu */
+  .lp-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-bottom: 4px;
+  }
+  .lp-row:hover { background: var(--paper); }
+  .lp-row:active { transform: scale(0.99); }
+  .lp-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    color: white;
+  }
+  .lp-icon.steel { background: linear-gradient(135deg, var(--steel), var(--ink)); }
+  .lp-icon.forest { background: linear-gradient(135deg, var(--forest), var(--pine)); }
+  .lp-icon.gold { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .lp-icon.danger { background: #fef2f2; color: var(--danger); }
+  .lp-text { flex: 1; }
+  .lp-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .lp-title.danger { color: var(--danger); }
+  .lp-sub {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+
+  .sheet-sticky-bottom {
+    display: flex; gap: 8px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--mist);
+  }
+  .sheet-btn {
+    flex: 1;
+    height: 48px;
+    border: none;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .sheet-btn:active { transform: scale(0.98); }
+  .sheet-btn.cancel {
+    background: white;
+    color: var(--ink);
+    border: 1.5px solid var(--mist);
+  }
+  .sheet-btn.confirm {
+    background: var(--ink);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.20);
+  }
+
+  /* Undo snackbar */
+  .undo-snack {
+    position: absolute;
+    bottom: 30px; left: 16px; right: 16px;
+    background: var(--ink);
+    color: white;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    animation: snackIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .undo-snack.visible { display: flex; }
+  @keyframes snackIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .undo-snack-icon {
+    color: var(--heart);
+  }
+  .undo-snack-text {
+    flex: 1;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .undo-snack-text strong { color: var(--amber); }
+  .undo-snack-btn {
+    background: transparent;
+    border: 1.5px solid rgba(255,192,31,0.45);
+    color: var(--amber);
+    border-radius: 100px;
+    padding: 5px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    flex-shrink: 0;
+  }
+  .undo-snack-btn:active { transform: scale(0.95); }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Favourites</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 6 · Screen 40 of 41 · Manage My Account</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.7.5</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">❤️ Restaurants Tab</button>
+    <button class="scenario-btn" data-scenario="stores">🛍 Stores Tab</button>
+    <button class="scenario-btn" data-scenario="dishes">🍕 Dishes Tab</button>
+    <button class="scenario-btn" data-scenario="reorder">🚀 Order Again</button>
+    <button class="scenario-btn warn" data-scenario="long-press">👋 Long Press</button>
+    <button class="scenario-btn" data-scenario="remove">💔 Remove + Undo</button>
+    <button class="scenario-btn" data-scenario="sort">📊 Sort</button>
+    <button class="scenario-btn danger" data-scenario="empty">🚫 Empty State</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="icon-btn" id="backBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </div>
+        <div class="top-nav-title-wrap">
+          <div class="top-nav-title-row">
+            <div class="top-nav-title">Favourites</div>
+            <svg class="top-nav-title-heart" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+            </svg>
+          </div>
+          <div class="top-nav-sub"><strong id="totalFavs">27</strong> saved · across 4 verticals</div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tab-bar">
+        <div class="tab-row">
+          <button class="tab active" data-tab="restaurants">
+            <span>Restaurants</span>
+            <span class="tab-count" id="tabCount-restaurants">8</span>
+          </button>
+          <button class="tab" data-tab="stores">
+            <span>Stores</span>
+            <span class="tab-count" id="tabCount-stores">4</span>
+          </button>
+          <button class="tab" data-tab="dishes">
+            <span>Dishes</span>
+            <span class="tab-count" id="tabCount-dishes">12</span>
+          </button>
+          <button class="tab" data-tab="addresses">
+            <span>Addresses</span>
+            <span class="tab-count" id="tabCount-addresses">3</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Sort row -->
+        <div class="sort-row">
+          <div class="sort-meta"><strong id="visibleCount">8 restaurants</strong> · sorted by <strong id="sortLabel">recently added</strong></div>
+          <button class="sort-btn" id="sortBtn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <line x1="6" y1="12" x2="18" y2="12"/>
+              <line x1="9" y1="18" x2="15" y2="18"/>
+            </svg>
+            Sort
+          </button>
+        </div>
+
+        <!-- ═══ Restaurants tab ═══ -->
+        <div class="tab-pane active" data-pane="restaurants">
+
+          <div class="fav-card" data-id="meghana" data-name="Meghana Foods">
+            <div class="fav-top">
+              <div class="fav-thumb meghana">🍛<div class="fav-status-dot open"></div></div>
+              <div class="fav-info">
+                <div class="fav-name-row">
+                  <div class="fav-name">Meghana Foods</div>
+                  <div class="fav-status-pill open">OPEN</div>
+                </div>
+                <div class="fav-meta">Biryani · Andhra · Indian</div>
+                <div class="fav-meta-row">
+                  <div class="fav-meta-rating">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.4
+                  </div>
+                  <span class="fav-meta-dot">·</span>
+                  <span><strong>28 min</strong></span>
+                  <span class="fav-meta-dot">·</span>
+                  <span>1.2 km</span>
+                </div>
+              </div>
+              <button class="fav-heart-btn" data-fave="meghana">
+                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                  <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="fav-bottom">
+              <button class="fav-action primary" data-action="order" data-target="Meghana Foods">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+                Order
+              </button>
+              <button class="fav-action" data-action="visit" data-target="Meghana Foods">View menu</button>
+              <button class="fav-action" data-action="more" data-target="meghana" data-target-name="Meghana Foods">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="fav-card" data-id="truffles" data-name="Truffles">
+            <div class="fav-top">
+              <div class="fav-thumb truffles">🍔<div class="fav-status-dot open"></div></div>
+              <div class="fav-info">
+                <div class="fav-name-row">
+                  <div class="fav-name">Truffles</div>
+                  <div class="fav-status-pill open">OPEN</div>
+                </div>
+                <div class="fav-meta">European · Burgers · Last ordered <strong>4 days ago</strong></div>
+                <div class="fav-meta-row">
+                  <div class="fav-meta-rating">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.6
+                  </div>
+                  <span class="fav-meta-dot">·</span>
+                  <span><strong>32 min</strong></span>
+                  <span class="fav-meta-dot">·</span>
+                  <span>0.8 km</span>
+                </div>
+              </div>
+              <button class="fav-heart-btn" data-fave="truffles">
+                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                  <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="fav-bottom">
+              <button class="fav-action primary" data-action="order" data-target="Truffles">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+                Order
+              </button>
+              <button class="fav-action" data-action="visit" data-target="Truffles">View menu</button>
+              <button class="fav-action" data-action="more" data-target="truffles" data-target-name="Truffles">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="fav-card" data-id="empire" data-name="Empire Restaurant">
+            <div class="fav-top">
+              <div class="fav-thumb empire">🍗<div class="fav-status-dot closed"></div></div>
+              <div class="fav-info">
+                <div class="fav-name-row">
+                  <div class="fav-name">Empire Restaurant</div>
+                  <div class="fav-status-pill closed">CLOSED · OPENS 11 AM</div>
+                </div>
+                <div class="fav-meta">Mughlai · North Indian · Biryani</div>
+                <div class="fav-meta-row">
+                  <div class="fav-meta-rating">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.3
+                  </div>
+                  <span class="fav-meta-dot">·</span>
+                  <span><strong>35 min</strong></span>
+                  <span class="fav-meta-dot">·</span>
+                  <span>2.1 km</span>
+                </div>
+              </div>
+              <button class="fav-heart-btn" data-fave="empire">
+                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                  <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="fav-bottom">
+              <button class="fav-action" style="color:var(--slate);">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polyline points="12 6 12 12 16 14"/>
+                </svg>
+                Schedule
+              </button>
+              <button class="fav-action" data-action="visit" data-target="Empire Restaurant">View menu</button>
+              <button class="fav-action" data-action="more" data-target="empire" data-target-name="Empire Restaurant">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="fav-card" data-id="a2b" data-name="A2B">
+            <div class="fav-top">
+              <div class="fav-thumb a2b">🥞<div class="fav-status-dot open"></div></div>
+              <div class="fav-info">
+                <div class="fav-name-row">
+                  <div class="fav-name">A2B</div>
+                  <div class="fav-status-pill open">OPEN</div>
+                </div>
+                <div class="fav-meta">South Indian · Veg · <strong>8 orders here</strong></div>
+                <div class="fav-meta-row">
+                  <div class="fav-meta-rating">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.5
+                  </div>
+                  <span class="fav-meta-dot">·</span>
+                  <span><strong>22 min</strong></span>
+                  <span class="fav-meta-dot">·</span>
+                  <span>1.8 km</span>
+                </div>
+              </div>
+              <button class="fav-heart-btn" data-fave="a2b">
+                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                  <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="fav-bottom">
+              <button class="fav-action primary" data-action="order" data-target="A2B">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+                Order
+              </button>
+              <button class="fav-action" data-action="visit" data-target="A2B">View menu</button>
+              <button class="fav-action" data-action="more" data-target="a2b" data-target-name="A2B">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="fav-card" data-id="smallys" data-name="Smally's">
+            <div class="fav-top">
+              <div class="fav-thumb smallys">🍕<div class="fav-status-dot open"></div></div>
+              <div class="fav-info">
+                <div class="fav-name-row">
+                  <div class="fav-name">Smally's</div>
+                  <div class="fav-status-pill open">OPEN</div>
+                </div>
+                <div class="fav-meta">Pizza · Late night · Fast food</div>
+                <div class="fav-meta-row">
+                  <div class="fav-meta-rating">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.2
+                  </div>
+                  <span class="fav-meta-dot">·</span>
+                  <span><strong>25 min</strong></span>
+                  <span class="fav-meta-dot">·</span>
+                  <span>0.9 km</span>
+                </div>
+              </div>
+              <button class="fav-heart-btn" data-fave="smallys">
+                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                  <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="fav-bottom">
+              <button class="fav-action primary" data-action="order" data-target="Smally's">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+                Order
+              </button>
+              <button class="fav-action" data-action="visit" data-target="Smally's">View menu</button>
+              <button class="fav-action" data-action="more" data-target="smallys" data-target-name="Smally's">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="fav-card" data-id="onesta" data-name="Onesta">
+            <div class="fav-top">
+              <div class="fav-thumb onesta">🍕<div class="fav-status-dot open"></div></div>
+              <div class="fav-info">
+                <div class="fav-name-row">
+                  <div class="fav-name">Onesta</div>
+                  <div class="fav-status-pill open">OPEN</div>
+                </div>
+                <div class="fav-meta">Pizza · Italian · Veg-friendly</div>
+                <div class="fav-meta-row">
+                  <div class="fav-meta-rating">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.4
+                  </div>
+                  <span class="fav-meta-dot">·</span>
+                  <span><strong>30 min</strong></span>
+                  <span class="fav-meta-dot">·</span>
+                  <span>1.5 km</span>
+                </div>
+              </div>
+              <button class="fav-heart-btn" data-fave="onesta">
+                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                  <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="fav-bottom">
+              <button class="fav-action primary" data-action="order" data-target="Onesta">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+                Order
+              </button>
+              <button class="fav-action" data-action="visit" data-target="Onesta">View menu</button>
+              <button class="fav-action" data-action="more" data-target="onesta" data-target-name="Onesta">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="fav-card" data-id="glens-r" data-name="Glen's Bakehouse">
+            <div class="fav-top">
+              <div class="fav-thumb glens">🥐<div class="fav-status-dot open"></div></div>
+              <div class="fav-info">
+                <div class="fav-name-row">
+                  <div class="fav-name">Glen's Bakehouse</div>
+                  <div class="fav-status-pill open">OPEN</div>
+                </div>
+                <div class="fav-meta">Bakery · Coffee · Pastries</div>
+                <div class="fav-meta-row">
+                  <div class="fav-meta-rating">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.7
+                  </div>
+                  <span class="fav-meta-dot">·</span>
+                  <span><strong>25 min</strong></span>
+                  <span class="fav-meta-dot">·</span>
+                  <span>1.8 km</span>
+                </div>
+              </div>
+              <button class="fav-heart-btn" data-fave="glens-r">
+                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                  <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="fav-bottom">
+              <button class="fav-action primary" data-action="order" data-target="Glen's Bakehouse">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+                Order
+              </button>
+              <button class="fav-action" data-action="visit" data-target="Glen's Bakehouse">View menu</button>
+              <button class="fav-action" data-action="more" data-target="glens-r" data-target-name="Glen's Bakehouse">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="fav-card" data-id="mast" data-name="Mast Kalandar">
+            <div class="fav-top">
+              <div class="fav-thumb mast">🍛<div class="fav-status-dot open"></div></div>
+              <div class="fav-info">
+                <div class="fav-name-row">
+                  <div class="fav-name">Mast Kalandar</div>
+                  <div class="fav-status-pill open">OPEN</div>
+                </div>
+                <div class="fav-meta">North Indian · Thali · Curries</div>
+                <div class="fav-meta-row">
+                  <div class="fav-meta-rating">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.3
+                  </div>
+                  <span class="fav-meta-dot">·</span>
+                  <span><strong>28 min</strong></span>
+                  <span class="fav-meta-dot">·</span>
+                  <span>2.4 km</span>
+                </div>
+              </div>
+              <button class="fav-heart-btn" data-fave="mast">
+                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                  <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="fav-bottom">
+              <button class="fav-action primary" data-action="order" data-target="Mast Kalandar">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+                Order
+              </button>
+              <button class="fav-action" data-action="visit" data-target="Mast Kalandar">View menu</button>
+              <button class="fav-action" data-action="more" data-target="mast" data-target-name="Mast Kalandar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ═══ Stores tab ═══ -->
+        <div class="tab-pane" data-pane="stores">
+
+          <div class="fav-card" data-id="magnolia" data-name="Magnolia Bakery">
+            <div class="fav-top">
+              <div class="fav-thumb magnolia">🍞<div class="fav-status-dot open"></div></div>
+              <div class="fav-info">
+                <div class="fav-name-row">
+                  <div class="fav-name">Magnolia Bakery</div>
+                  <div class="fav-status-pill open">OPEN · TILL 10 PM</div>
+                </div>
+                <div class="fav-meta">Bakery · Indiranagar · <strong>Your top store</strong></div>
+                <div class="fav-meta-row">
+                  <div class="fav-meta-rating">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.8
+                  </div>
+                  <span class="fav-meta-dot">·</span>
+                  <span><strong>30 min</strong></span>
+                  <span class="fav-meta-dot">·</span>
+                  <span>2.1 km</span>
+                </div>
+              </div>
+              <button class="fav-heart-btn" data-fave="magnolia">
+                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                  <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="fav-bottom">
+              <button class="fav-action primary" data-action="visit-store" data-target="Magnolia Bakery">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+                </svg>
+                Visit store
+              </button>
+              <button class="fav-action" data-action="visit" data-target="Magnolia Bakery">Catalogue</button>
+              <button class="fav-action" data-action="more" data-target="magnolia" data-target-name="Magnolia Bakery">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="fav-card" data-id="sapna" data-name="Sapna Book House">
+            <div class="fav-top">
+              <div class="fav-thumb sapna">📚<div class="fav-status-dot open"></div></div>
+              <div class="fav-info">
+                <div class="fav-name-row">
+                  <div class="fav-name">Sapna Book House</div>
+                  <div class="fav-status-pill open">OPEN</div>
+                </div>
+                <div class="fav-meta">Books · Stationery · Koramangala 5th Block</div>
+                <div class="fav-meta-row">
+                  <div class="fav-meta-rating">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.6
+                  </div>
+                  <span class="fav-meta-dot">·</span>
+                  <span><strong>35 min</strong></span>
+                  <span class="fav-meta-dot">·</span>
+                  <span>1.4 km</span>
+                </div>
+              </div>
+              <button class="fav-heart-btn" data-fave="sapna">
+                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                  <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="fav-bottom">
+              <button class="fav-action primary" data-action="visit-store" data-target="Sapna Book House">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+                </svg>
+                Visit store
+              </button>
+              <button class="fav-action" data-action="visit" data-target="Sapna Book House">Catalogue</button>
+              <button class="fav-action" data-action="more" data-target="sapna" data-target-name="Sapna Book House">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="fav-card" data-id="tanishq" data-name="Tanishq Jewels">
+            <div class="fav-top">
+              <div class="fav-thumb tanishq">💎<div class="fav-status-dot open"></div></div>
+              <div class="fav-info">
+                <div class="fav-name-row">
+                  <div class="fav-name">Tanishq Jewels</div>
+                  <div class="fav-status-pill open">OPEN · TILL 9 PM</div>
+                </div>
+                <div class="fav-meta">Jewellery · Forum Mall · Hand-delivery</div>
+                <div class="fav-meta-row">
+                  <div class="fav-meta-rating">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.9
+                  </div>
+                  <span class="fav-meta-dot">·</span>
+                  <span><strong>By appt</strong></span>
+                  <span class="fav-meta-dot">·</span>
+                  <span>3.2 km</span>
+                </div>
+              </div>
+              <button class="fav-heart-btn" data-fave="tanishq">
+                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                  <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="fav-bottom">
+              <button class="fav-action primary" data-action="visit-store" data-target="Tanishq Jewels">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+                </svg>
+                Visit store
+              </button>
+              <button class="fav-action" data-action="visit" data-target="Tanishq Jewels">Catalogue</button>
+              <button class="fav-action" data-action="more" data-target="tanishq" data-target-name="Tanishq Jewels">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="fav-card" data-id="trends" data-name="Trends Apparel">
+            <div class="fav-top">
+              <div class="fav-thumb trends">👕<div class="fav-status-dot open"></div></div>
+              <div class="fav-info">
+                <div class="fav-name-row">
+                  <div class="fav-name">Trends Apparel</div>
+                  <div class="fav-status-pill open">OPEN</div>
+                </div>
+                <div class="fav-meta">Fashion · Koramangala · Try & buy</div>
+                <div class="fav-meta-row">
+                  <div class="fav-meta-rating">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.4
+                  </div>
+                  <span class="fav-meta-dot">·</span>
+                  <span><strong>40 min</strong></span>
+                  <span class="fav-meta-dot">·</span>
+                  <span>1.6 km</span>
+                </div>
+              </div>
+              <button class="fav-heart-btn" data-fave="trends">
+                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                  <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="fav-bottom">
+              <button class="fav-action primary" data-action="visit-store" data-target="Trends Apparel">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+                </svg>
+                Visit store
+              </button>
+              <button class="fav-action" data-action="visit" data-target="Trends Apparel">Catalogue</button>
+              <button class="fav-action" data-action="more" data-target="trends" data-target-name="Trends Apparel">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ═══ Dishes tab ═══ -->
+        <div class="tab-pane" data-pane="dishes">
+
+          <div class="dish-grid">
+
+            <div class="dish-card" data-id="biryani" data-name="Chicken Biryani">
+              <div class="dish-thumb biryani">
+                🍛
+                <button class="dish-heart" data-fave="biryani">
+                  <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                    <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                  </svg>
+                </button>
+                <div class="dish-veg-mark non-veg"></div>
+              </div>
+              <div class="dish-info">
+                <div class="dish-name">Chicken Biryani</div>
+                <div class="dish-shop">Meghana Foods · 1d ago</div>
+                <div class="dish-price-row">
+                  <div class="dish-price">₹260</div>
+                  <button class="dish-add-btn" data-action="add" data-target="Chicken Biryani">+ Add</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="dish-card" data-id="truffles-burger" data-name="Truffles Special Burger">
+              <div class="dish-thumb burger">
+                🍔
+                <button class="dish-heart" data-fave="truffles-burger">
+                  <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                    <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                  </svg>
+                </button>
+                <div class="dish-veg-mark non-veg"></div>
+              </div>
+              <div class="dish-info">
+                <div class="dish-name">Truffles Special Burger</div>
+                <div class="dish-shop">Truffles · ordered 8x</div>
+                <div class="dish-price-row">
+                  <div class="dish-price">₹385</div>
+                  <button class="dish-add-btn" data-action="add" data-target="Truffles Special Burger">+ Add</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="dish-card" data-id="redvelvet" data-name="Red Velvet Cake">
+              <div class="dish-thumb cake">
+                🎂
+                <button class="dish-heart" data-fave="redvelvet">
+                  <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                    <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                  </svg>
+                </button>
+                <div class="dish-veg-mark"></div>
+              </div>
+              <div class="dish-info">
+                <div class="dish-name">Red Velvet Cake</div>
+                <div class="dish-shop">Magnolia · today</div>
+                <div class="dish-price-row">
+                  <div class="dish-price">₹1,200</div>
+                  <button class="dish-add-btn" data-action="add" data-target="Red Velvet Cake">+ Add</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="dish-card" data-id="cappuccino" data-name="Cappuccino">
+              <div class="dish-thumb coffee">
+                ☕
+                <button class="dish-heart" data-fave="cappuccino">
+                  <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                    <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                  </svg>
+                </button>
+                <div class="dish-veg-mark"></div>
+              </div>
+              <div class="dish-info">
+                <div class="dish-name">Cappuccino · Large</div>
+                <div class="dish-shop">Glen's Bakehouse</div>
+                <div class="dish-price-row">
+                  <div class="dish-price">₹180</div>
+                  <button class="dish-add-btn" data-action="add" data-target="Cappuccino">+ Add</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="dish-card" data-id="dosa" data-name="Masala Dosa">
+              <div class="dish-thumb dosa">
+                🥞
+                <button class="dish-heart" data-fave="dosa">
+                  <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                    <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                  </svg>
+                </button>
+                <div class="dish-veg-mark"></div>
+              </div>
+              <div class="dish-info">
+                <div class="dish-name">Masala Dosa</div>
+                <div class="dish-shop">A2B</div>
+                <div class="dish-price-row">
+                  <div class="dish-price">₹110</div>
+                  <button class="dish-add-btn" data-action="add" data-target="Masala Dosa">+ Add</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="dish-card" data-id="vegpizza" data-name="Veg Pizza">
+              <div class="dish-thumb pizza">
+                🍕
+                <button class="dish-heart" data-fave="vegpizza">
+                  <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                    <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                  </svg>
+                </button>
+                <div class="dish-veg-mark"></div>
+              </div>
+              <div class="dish-info">
+                <div class="dish-name">Veg Pizza · Margherita</div>
+                <div class="dish-shop">Onesta</div>
+                <div class="dish-price-row">
+                  <div class="dish-price">₹420</div>
+                  <button class="dish-add-btn" data-action="add" data-target="Veg Pizza">+ Add</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="dish-card" data-id="paneer" data-name="Paneer Butter Masala">
+              <div class="dish-thumb curry">
+                🥘
+                <button class="dish-heart" data-fave="paneer">
+                  <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                    <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                  </svg>
+                </button>
+                <div class="dish-veg-mark"></div>
+              </div>
+              <div class="dish-info">
+                <div class="dish-name">Paneer Butter Masala</div>
+                <div class="dish-shop">Empire Restaurant</div>
+                <div class="dish-price-row">
+                  <div class="dish-price">₹320</div>
+                  <button class="dish-add-btn" data-action="add" data-target="Paneer Butter Masala">+ Add</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="dish-card" data-id="cheesecake" data-name="Mango Cheesecake">
+              <div class="dish-thumb cheesecake">
+                🥧
+                <button class="dish-heart" data-fave="cheesecake">
+                  <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                    <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                  </svg>
+                </button>
+                <div class="dish-veg-mark"></div>
+              </div>
+              <div class="dish-info">
+                <div class="dish-name">Mango Cheesecake</div>
+                <div class="dish-shop">Magnolia</div>
+                <div class="dish-price-row">
+                  <div class="dish-price">₹420</div>
+                  <button class="dish-add-btn" data-action="add" data-target="Mango Cheesecake">+ Add</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="dish-card" data-id="mutton" data-name="Mutton Curry">
+              <div class="dish-thumb mutton">
+                🍖
+                <button class="dish-heart" data-fave="mutton">
+                  <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                    <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                  </svg>
+                </button>
+                <div class="dish-veg-mark non-veg"></div>
+              </div>
+              <div class="dish-info">
+                <div class="dish-name">Mutton Curry</div>
+                <div class="dish-shop">Meghana Foods</div>
+                <div class="dish-price-row">
+                  <div class="dish-price">₹420</div>
+                  <button class="dish-add-btn" data-action="add" data-target="Mutton Curry">+ Add</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="dish-card" data-id="pasta" data-name="Pasta Alfredo">
+              <div class="dish-thumb pasta">
+                🍝
+                <button class="dish-heart" data-fave="pasta">
+                  <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                    <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                  </svg>
+                </button>
+                <div class="dish-veg-mark"></div>
+              </div>
+              <div class="dish-info">
+                <div class="dish-name">Pasta Alfredo</div>
+                <div class="dish-shop">Truffles</div>
+                <div class="dish-price-row">
+                  <div class="dish-price">₹340</div>
+                  <button class="dish-add-btn" data-action="add" data-target="Pasta Alfredo">+ Add</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="dish-card" data-id="cookies" data-name="Choc Chip Cookies">
+              <div class="dish-thumb cookies">
+                🍪
+                <button class="dish-heart" data-fave="cookies">
+                  <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                    <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                  </svg>
+                </button>
+                <div class="dish-veg-mark"></div>
+              </div>
+              <div class="dish-info">
+                <div class="dish-name">Choc Chip Cookies</div>
+                <div class="dish-shop">Glen's Bakehouse</div>
+                <div class="dish-price-row">
+                  <div class="dish-price">₹240</div>
+                  <button class="dish-add-btn" data-action="add" data-target="Choc Chip Cookies">+ Add</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="dish-card" data-id="filtercoffee" data-name="Filter Coffee">
+              <div class="dish-thumb filter">
+                ☕
+                <button class="dish-heart" data-fave="filtercoffee">
+                  <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                    <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                  </svg>
+                </button>
+                <div class="dish-veg-mark"></div>
+              </div>
+              <div class="dish-info">
+                <div class="dish-name">Filter Coffee</div>
+                <div class="dish-shop">A2B</div>
+                <div class="dish-price-row">
+                  <div class="dish-price">₹50</div>
+                  <button class="dish-add-btn" data-action="add" data-target="Filter Coffee">+ Add</button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ═══ Addresses tab ═══ -->
+        <div class="tab-pane" data-pane="addresses">
+
+          <div class="addr-fav-card" data-id="addr-mom">
+            <div class="addr-fav-icon mom">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/>
+              </svg>
+            </div>
+            <div class="addr-fav-info">
+              <div class="addr-fav-name">Mom's place</div>
+              <div class="addr-fav-line"><strong>42, 7th Main</strong> · Jayanagar 4th Block · 560011</div>
+              <div class="addr-fav-meta">5 PARCEL DELIVERIES · 5.6 KM</div>
+            </div>
+            <button class="fav-heart-btn" data-fave="addr-mom">
+              <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="addr-fav-card" data-id="addr-priya">
+            <div class="addr-fav-icon priya">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+            </div>
+            <div class="addr-fav-info">
+              <div class="addr-fav-name">Priya's home</div>
+              <div class="addr-fav-line"><strong>3rd Cross</strong> · HSR Layout Sector 2 · 560102</div>
+              <div class="addr-fav-meta">3 PARCEL DELIVERIES · 3.4 KM</div>
+            </div>
+            <button class="fav-heart-btn" data-fave="addr-priya">
+              <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="addr-fav-card" data-id="addr-dad">
+            <div class="addr-fav-icon dad">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="7" width="20" height="14" rx="2"/>
+                <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/>
+              </svg>
+            </div>
+            <div class="addr-fav-info">
+              <div class="addr-fav-name">Dad's office</div>
+              <div class="addr-fav-line"><strong>Cessna Business Park</strong> · Bellandur · 560103</div>
+              <div class="addr-fav-meta">2 PARCEL DELIVERIES · 8.0 KM</div>
+            </div>
+            <button class="fav-heart-btn" data-fave="addr-dad">
+              <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="0">
+                <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+              </svg>
+            </button>
+          </div>
+
+        </div>
+
+        <!-- Empty state (shown only when current tab has 0 items) -->
+        <div class="empty-state" id="emptyState">
+          <div class="empty-state-heart">
+            <svg width="34" height="34" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+            </svg>
+          </div>
+          <div class="empty-state-title" id="emptyTitle">Nothing saved yet</div>
+          <div class="empty-state-sub" id="emptySub">Tap the heart on any item across LocalBites to save it for later. Your favourites sync across all devices.</div>
+          <button class="empty-state-cta" id="emptyCta">Browse home</button>
+        </div>
+
+      </div>
+
+      <!-- Sort sheet -->
+      <div class="sheet-overlay" id="sortOverlay"></div>
+      <div class="sheet" id="sortSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title">Sort favourites</div>
+            <button class="sheet-close-btn" data-close="sort">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="sheet-radio-row selected" data-sort="recent">
+            <div class="sheet-radio-text">
+              <div class="sheet-radio-title">Recently added</div>
+              <div class="sheet-radio-sub">Newest favourites first</div>
+            </div>
+            <div class="sheet-radio-circle"></div>
+          </div>
+          <div class="sheet-radio-row" data-sort="name">
+            <div class="sheet-radio-text">
+              <div class="sheet-radio-title">Name (A-Z)</div>
+              <div class="sheet-radio-sub">Alphabetical order</div>
+            </div>
+            <div class="sheet-radio-circle"></div>
+          </div>
+          <div class="sheet-radio-row" data-sort="rating">
+            <div class="sheet-radio-text">
+              <div class="sheet-radio-title">Rating: high to low</div>
+              <div class="sheet-radio-sub">Top rated first</div>
+            </div>
+            <div class="sheet-radio-circle"></div>
+          </div>
+          <div class="sheet-radio-row" data-sort="distance">
+            <div class="sheet-radio-text">
+              <div class="sheet-radio-title">Distance: nearest first</div>
+              <div class="sheet-radio-sub">Closest to your location</div>
+            </div>
+            <div class="sheet-radio-circle"></div>
+          </div>
+          <div class="sheet-radio-row" data-sort="frequent">
+            <div class="sheet-radio-text">
+              <div class="sheet-radio-title">Most ordered</div>
+              <div class="sheet-radio-sub">By total orders placed</div>
+            </div>
+            <div class="sheet-radio-circle"></div>
+          </div>
+
+          <div class="sheet-sticky-bottom">
+            <button class="sheet-btn cancel" data-close="sort">Cancel</button>
+            <button class="sheet-btn confirm" id="sortApply">Apply sort</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Long-press menu sheet -->
+      <div class="sheet-overlay" id="lpOverlay"></div>
+      <div class="sheet" id="lpSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title" id="lpTitle">Quick actions</div>
+            <button class="sheet-close-btn" data-close="lp">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="lp-row" data-lp="order">
+            <div class="lp-icon forest">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+              </svg>
+            </div>
+            <div class="lp-text">
+              <div class="lp-title">Order again</div>
+              <div class="lp-sub">Reuse last order's items in 1 tap</div>
+            </div>
+          </div>
+
+          <div class="lp-row" data-lp="visit">
+            <div class="lp-icon steel">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+              </svg>
+            </div>
+            <div class="lp-text">
+              <div class="lp-title">Visit page</div>
+              <div class="lp-sub">Browse menu / catalogue</div>
+            </div>
+          </div>
+
+          <div class="lp-row" data-lp="share">
+            <div class="lp-icon gold">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="18" cy="5" r="3"/>
+                <circle cx="6" cy="12" r="3"/>
+                <circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+            </div>
+            <div class="lp-text">
+              <div class="lp-title">Share with friends</div>
+              <div class="lp-sub">Recommend via WhatsApp / link</div>
+            </div>
+          </div>
+
+          <div class="lp-row" data-lp="remove">
+            <div class="lp-icon danger">
+              <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                <line x1="3" y1="3" x2="21" y2="21" stroke="currentColor" stroke-width="2.2"/>
+              </svg>
+            </div>
+            <div class="lp-text">
+              <div class="lp-title danger">Remove from favourites</div>
+              <div class="lp-sub">You can re-add anytime</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Undo snackbar -->
+      <div class="undo-snack" id="undoSnack">
+        <svg class="undo-snack-icon" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+        </svg>
+        <div class="undo-snack-text"><strong id="undoName">Truffles</strong> removed from favourites</div>
+        <button class="undo-snack-btn" id="undoBtn">Undo</button>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.7.5 alignment:</strong>
+  <strong>4-tab navigation</strong> (Restaurants / Stores / Dishes / Addresses) with item counts in pill badges and ink underline indicator · Total of <strong>27 saved items</strong> across all tabs · Per-tab cards with <strong>open/closed status</strong> + status pills + ratings + distance + last-ordered metadata · <strong>Heart toggle</strong> per item with red fill = saved, hollow = un-saved · <strong>Sort sheet</strong> (Recently added / Name / Rating / Distance / Most ordered) · <strong>Long-press menu</strong> with Order again / Visit / Share / Remove · <strong>Undo snackbar</strong> after remove (re-adds the favourite) · Dishes shown as <strong>2-col grid</strong> with veg/non-veg FSSAI marks · Addresses tab shows parcel-destination favourites with delivery counts · Empty state with browse-home CTA · Bengaluru context: Meghana / Truffles / Empire / A2B / Magnolia / Sapna / Tanishq stores, Jayanagar / HSR / Bellandur addresses
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'default';
+  let activeTab = 'restaurants';
+  let activeSort = 'recent';
+  let lpTarget = null;
+  let lpName = null;
+  let lastRemovedCard = null;
+  let lastRemovedParent = null;
+  let lastRemovedNext = null;
+  let lastRemovedTab = null;
+  let lastRemovedName = null;
+
+  const TAB_COUNTS = { restaurants: 8, stores: 4, dishes: 12, addresses: 3 };
+  const TAB_LABELS = { restaurants: 'restaurants', stores: 'stores', dishes: 'dishes', addresses: 'addresses' };
+
+  // ── Refs ──
+  const sortOverlay = document.getElementById('sortOverlay');
+  const sortSheet = document.getElementById('sortSheet');
+  const lpOverlay = document.getElementById('lpOverlay');
+  const lpSheet = document.getElementById('lpSheet');
+  const lpTitle = document.getElementById('lpTitle');
+  const undoSnack = document.getElementById('undoSnack');
+  const undoName = document.getElementById('undoName');
+  const emptyState = document.getElementById('emptyState');
+  const visibleCount = document.getElementById('visibleCount');
+  const sortLabel = document.getElementById('sortLabel');
+  const totalFavs = document.getElementById('totalFavs');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Tab switch ──
+  function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.getAttribute('data-tab') === tab));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.getAttribute('data-pane') === tab));
+    visibleCount.textContent = `${TAB_COUNTS[tab]} ${TAB_LABELS[tab]}`;
+    totalFavs.textContent = Object.values(TAB_COUNTS).reduce((a,b)=>a+b, 0);
+    bodyScroll.scrollTop = 0;
+    checkEmptyState();
+  }
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => switchTab(tab.getAttribute('data-tab')));
+  });
+
+  function checkEmptyState() {
+    emptyState.classList.toggle('visible', TAB_COUNTS[activeTab] === 0);
+    document.querySelector(`.tab-pane[data-pane="${activeTab}"]`).style.display = TAB_COUNTS[activeTab] === 0 ? 'none' : '';
+  }
+
+  // ── Heart toggle (remove/add favourite) ──
+  function removeFavourite(card, name) {
+    // Find which tab pane this card belongs to
+    const pane = card.closest('.tab-pane');
+    const tab = pane ? pane.getAttribute('data-pane') : activeTab;
+
+    // Save reference for undo
+    lastRemovedCard = card;
+    lastRemovedParent = card.parentNode;
+    lastRemovedNext = card.nextSibling;
+    lastRemovedTab = tab;
+    lastRemovedName = name;
+
+    card.classList.add('removing');
+    setTimeout(() => {
+      if (card.parentNode) card.parentNode.removeChild(card);
+    }, 320);
+
+    TAB_COUNTS[tab]--;
+    document.getElementById(`tabCount-${tab}`).textContent = TAB_COUNTS[tab];
+    visibleCount.textContent = `${TAB_COUNTS[activeTab]} ${TAB_LABELS[activeTab]}`;
+    totalFavs.textContent = Object.values(TAB_COUNTS).reduce((a,b)=>a+b, 0);
+
+    undoName.textContent = name;
+    undoSnack.classList.add('visible');
+    clearTimeout(undoSnack._timer);
+    undoSnack._timer = setTimeout(() => {
+      undoSnack.classList.remove('visible');
+      lastRemovedCard = null;
+    }, 4500);
+
+    setTimeout(checkEmptyState, 320);
+  }
+
+  function attachHeartHandlers() {
+    document.querySelectorAll('[data-fave]').forEach(btn => {
+      if (btn._bound) return;
+      btn._bound = true;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const card = btn.closest('.fav-card, .dish-card, .addr-fav-card');
+        const name = card.getAttribute('data-name') || 'Item';
+        removeFavourite(card, name);
+      });
+    });
+  }
+  attachHeartHandlers();
+
+  // ── Undo ──
+  document.getElementById('undoBtn').addEventListener('click', () => {
+    if (!lastRemovedCard) return;
+    lastRemovedCard.classList.remove('removing');
+    if (lastRemovedNext && lastRemovedNext.parentNode) {
+      lastRemovedParent.insertBefore(lastRemovedCard, lastRemovedNext);
+    } else {
+      lastRemovedParent.appendChild(lastRemovedCard);
+    }
+    TAB_COUNTS[lastRemovedTab]++;
+    document.getElementById(`tabCount-${lastRemovedTab}`).textContent = TAB_COUNTS[lastRemovedTab];
+    visibleCount.textContent = `${TAB_COUNTS[activeTab]} ${TAB_LABELS[activeTab]}`;
+    totalFavs.textContent = Object.values(TAB_COUNTS).reduce((a,b)=>a+b, 0);
+    undoSnack.classList.remove('visible');
+    showToast(`${lastRemovedName} re-added to favourites`, 'success');
+    lastRemovedCard = null;
+    checkEmptyState();
+  });
+
+  // ── Sort sheet ──
+  function openSortSheet() { sortOverlay.classList.add('active'); sortSheet.classList.add('active'); }
+  function closeSortSheet() { sortOverlay.classList.remove('active'); sortSheet.classList.remove('active'); }
+  document.getElementById('sortBtn').addEventListener('click', openSortSheet);
+  sortOverlay.addEventListener('click', closeSortSheet);
+  document.querySelectorAll('[data-close="sort"]').forEach(b => b.addEventListener('click', closeSortSheet));
+  document.querySelectorAll('[data-sort]').forEach(row => {
+    row.addEventListener('click', () => {
+      document.querySelectorAll('[data-sort]').forEach(r => r.classList.remove('selected'));
+      row.classList.add('selected');
+      activeSort = row.getAttribute('data-sort');
+    });
+  });
+  document.getElementById('sortApply').addEventListener('click', () => {
+    closeSortSheet();
+    const labels = { recent: 'recently added', name: 'A-Z', rating: 'rating', distance: 'distance', frequent: 'most ordered' };
+    sortLabel.textContent = labels[activeSort];
+    showToast(`Sorted by ${labels[activeSort]}`, 'success');
+  });
+
+  // ── Long-press menu ──
+  function openLpSheet(target, name) {
+    lpTarget = target;
+    lpName = name;
+    lpTitle.textContent = name;
+    lpOverlay.classList.add('active');
+    lpSheet.classList.add('active');
+  }
+  function closeLpSheet() { lpOverlay.classList.remove('active'); lpSheet.classList.remove('active'); }
+  lpOverlay.addEventListener('click', closeLpSheet);
+  document.querySelectorAll('[data-close="lp"]').forEach(b => b.addEventListener('click', closeLpSheet));
+  document.querySelectorAll('[data-lp]').forEach(row => {
+    row.addEventListener('click', () => {
+      const action = row.getAttribute('data-lp');
+      closeLpSheet();
+      if (action === 'order') showToast(`Cart prefilled with ${lpName} items · 1 tap to checkout`, 'success');
+      else if (action === 'visit') showToast(`→ ${lpName} page`, 'success');
+      else if (action === 'share') showToast(`→ Share ${lpName} via WhatsApp / link`, 'success');
+      else if (action === 'remove') {
+        const card = document.querySelector(`[data-id="${lpTarget}"]`);
+        if (card) removeFavourite(card, lpName);
+      }
+    });
+  });
+
+  // ── Card actions ──
+  document.querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const action = btn.getAttribute('data-action');
+      const target = btn.getAttribute('data-target');
+      if (action === 'order') showToast(`Cart prefilled with ${target} items · 1 tap to checkout`, 'success');
+      else if (action === 'visit') showToast(`→ ${target} menu page`, 'success');
+      else if (action === 'visit-store') showToast(`→ ${target} store page`, 'success');
+      else if (action === 'add') showToast(`${target} added to cart`, 'success');
+      else if (action === 'more') {
+        const targetId = btn.getAttribute('data-target');
+        const targetName = btn.getAttribute('data-target-name');
+        openLpSheet(targetId, targetName);
+      }
+    });
+  });
+
+  // Long-press simulation (mousedown 600ms)
+  document.querySelectorAll('.fav-card, .dish-card, .addr-fav-card').forEach(card => {
+    let pressTimer = null;
+    const start = () => {
+      pressTimer = setTimeout(() => {
+        const id = card.getAttribute('data-id');
+        const name = card.getAttribute('data-name') || 'Item';
+        if (navigator.vibrate) navigator.vibrate(10);
+        openLpSheet(id, name);
+      }, 600);
+    };
+    const stop = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+    card.addEventListener('mousedown', start);
+    card.addEventListener('mouseup', stop);
+    card.addEventListener('mouseleave', stop);
+    card.addEventListener('touchstart', start);
+    card.addEventListener('touchend', stop);
+    card.addEventListener('touchcancel', stop);
+
+    // Card body click → detail
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      const name = card.getAttribute('data-name') || 'Item';
+      showToast(`→ ${name} detail page`);
+    });
+  });
+
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to Account'));
+  document.getElementById('emptyCta').addEventListener('click', () => showToast('→ Home dashboard'));
+
+  // ── Scenarios ──
+  function reset() {
+    closeSortSheet();
+    closeLpSheet();
+    undoSnack.classList.remove('visible');
+    activeTab = 'restaurants';
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.getAttribute('data-tab') === 'restaurants'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.getAttribute('data-pane') === 'restaurants'));
+    visibleCount.textContent = `${TAB_COUNTS.restaurants} restaurants`;
+    bodyScroll.scrollTop = 0;
+    emptyState.classList.remove('visible');
+    document.querySelectorAll('.tab-pane').forEach(p => p.style.display = '');
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      // default
+    }
+    else if (scenario === 'stores') {
+      setTimeout(() => switchTab('stores'), 300);
+    }
+    else if (scenario === 'dishes') {
+      setTimeout(() => switchTab('dishes'), 300);
+    }
+    else if (scenario === 'reorder') {
+      setTimeout(() => {
+        document.querySelector('[data-action="order"][data-target="Meghana Foods"]').click();
+      }, 500);
+    }
+    else if (scenario === 'long-press') {
+      setTimeout(() => {
+        // Simulate long-press via direct call
+        openLpSheet('truffles', 'Truffles');
+        showToast('Long-press to reveal quick actions', 'success');
+      }, 500);
+    }
+    else if (scenario === 'remove') {
+      setTimeout(() => {
+        const card = document.querySelector('.fav-card[data-id="truffles"]');
+        if (card) {
+          removeFavourite(card, 'Truffles');
+        }
+      }, 500);
+    }
+    else if (scenario === 'sort') {
+      setTimeout(() => openSortSheet(), 400);
+      setTimeout(() => {
+        document.querySelector('[data-sort="rating"]').click();
+      }, 1000);
+    }
+    else if (scenario === 'empty') {
+      setTimeout(() => switchTab('addresses'), 300);
+      // Empty out the addresses tab
+      setTimeout(() => {
+        ['addr-mom', 'addr-priya', 'addr-dad'].forEach((id, i) => {
+          setTimeout(() => {
+            const card = document.querySelector(`[data-id="${id}"]`);
+            if (card) {
+              card.classList.add('removing');
+              setTimeout(() => card.remove(), 320);
+              TAB_COUNTS.addresses--;
+              document.getElementById('tabCount-addresses').textContent = TAB_COUNTS.addresses;
+              visibleCount.textContent = `${TAB_COUNTS.addresses} addresses`;
+              totalFavs.textContent = Object.values(TAB_COUNTS).reduce((a,b)=>a+b, 0);
+              if (TAB_COUNTS.addresses === 0) {
+                document.getElementById('emptyTitle').textContent = 'No saved addresses yet';
+                document.getElementById('emptySub').textContent = 'Save your frequent parcel destinations like Mom\'s place or a friend\'s home for quick reuse.';
+                checkEmptyState();
+              }
+            }
+          }, i * 250);
+        });
+      }, 800);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    // For empty / remove scenarios, fully reload by re-creating cards is heavy; instead
+    // we only replay what doesn't depend on prior DOM state.
+    if (activeBtn.dataset.scenario === 'remove' || activeBtn.dataset.scenario === 'empty') {
+      showToast('Refresh the page to fully reset · Tip: switch to default first', 'warn');
+    } else {
+      runScenario(activeBtn.dataset.scenario);
+    }
+  });
+
+  // ── Init ──
+  visibleCount.textContent = `${TAB_COUNTS.restaurants} restaurants`;
+  totalFavs.textContent = Object.values(TAB_COUNTS).reduce((a,b)=>a+b, 0);
+</script>
+
+</body>
+</html>

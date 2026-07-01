@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turtu Rider — R2 — Incoming Job Ping</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight:'#001D2F', forest:'#008D67', pine:'#306B30', steel:'#33617E',
+    slate:'#5C8198', amber:'#FFC01F', gold:'#DE980D', sage:'#92CAAF',
+    frost:'#DEF3DF', mist:'#E1E4EC', paper:'#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E; --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF; --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ font-family:'DM Sans',sans-serif; background:#15181B; min-height:100vh; padding:32px 16px 80px; color:white; }
+  .toolbar{ max-width:1100px; margin:0 auto 28px; background:#25282B; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px 22px; }
+  .toolbar-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .toolbar-title{ font-family:'Fraunces',serif; font-size:19px; font-weight:500; color:white; }
+  .toolbar-meta{ font-size:11px; color:rgba(255,255,255,0.45); margin-left:auto; }
+  .toolbar-meta span{ color:var(--amber); font-weight:600; }
+  .toolbar-section{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.06); }
+  .toolbar-label{ font-size:10px; font-weight:700; color:rgba(255,255,255,0.4); letter-spacing:0.1em; text-transform:uppercase; margin-right:6px; }
+  .scenario-btn{ background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:500; font-family:'DM Sans',sans-serif; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .scenario-btn:hover{ background:rgba(255,255,255,0.09); color:white; border-color:rgba(255,255,255,0.18); }
+  .scenario-btn.active{ background:var(--forest); color:white; border-color:var(--forest); box-shadow:0 2px 12px rgba(0,141,103,0.35); }
+  .scenario-btn.warn.active{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+  .scenario-btn.danger.active{ background:var(--danger); border-color:var(--danger); }
+  .replay-btn{ background:rgba(255,192,31,0.12); color:var(--amber); border:1px solid rgba(255,192,31,0.3); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:600; font-family:'DM Sans',sans-serif; cursor:pointer; margin-left:auto; }
+  .phone-wrap{ display:flex; justify-content:center; perspective:1200px; }
+  .phone{ width:390px; height:844px; background:var(--paper); border-radius:50px; border:11px solid #0a0c0e; overflow:hidden; position:relative; box-shadow:inset 0 0 0 2px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.6), 0 60px 120px rgba(0,0,0,0.4); }
+  .phone::before{ content:''; position:absolute; top:11px; left:50%; transform:translateX(-50%); width:122px; height:32px; background:#0a0c0e; border-radius:0 0 18px 18px; z-index:100; }
+  .status-bar{ position:absolute; top:0; left:0; right:0; height:47px; display:flex; align-items:center; justify-content:space-between; padding:0 32px; z-index:50; font-size:14px; font-weight:600; color:white; }
+  .status-bar-icons{ display:flex; align-items:center; gap:5px; }
+  /* dark dispatch-takeover background */
+  .screen{ position:absolute; inset:0; background:radial-gradient(circle at 50% 30%, #023a2c 0%, #012018 60%, #01130e 100%); overflow:hidden; display:flex; flex-direction:column; }
+
+  /* top: incoming banner + countdown ring */
+  .ping-head{ padding:60px 20px 6px; text-align:center; flex-shrink:0; position:relative; z-index:3; }
+  .ping-kicker{ display:inline-flex; align-items:center; gap:7px; background:rgba(255,192,31,0.16); border:1px solid rgba(255,192,31,0.4); color:var(--amber); font-size:11px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; padding:6px 14px; border-radius:999px; }
+  .ping-kicker .pulse{ width:7px; height:7px; border-radius:50%; background:var(--amber); animation:pulse 1s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.4;transform:scale(1.4);} }
+  .ping-title{ font-family:'Fraunces',serif; font-size:23px; font-weight:500; color:white; margin-top:12px; }
+
+  /* countdown ring */
+  .ring-wrap{ display:flex; justify-content:center; margin-top:10px; position:relative; }
+  .ring{ width:64px; height:64px; }
+  .ring-track{ fill:none; stroke:rgba(255,255,255,0.15); stroke-width:5; }
+  .ring-prog{ fill:none; stroke:var(--amber); stroke-width:5; stroke-linecap:round; transform:rotate(-90deg); transform-origin:50% 50%; transition:stroke-dashoffset 1s linear, stroke 0.3s; }
+  .ring-num{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-family:'JetBrains Mono',monospace; font-size:22px; font-weight:700; color:white; }
+
+  .card-scroll{ flex:1; overflow-y:auto; padding:14px 16px 0; position:relative; z-index:3; }
+  .card-scroll::-webkit-scrollbar{ display:none; }
+
+  /* job card */
+  .job-card{ background:white; border-radius:22px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.4); }
+  /* vertical badge bar */
+  .vbar{ display:flex; align-items:center; gap:9px; padding:13px 16px; color:white; }
+  .vbar.food{ background:linear-gradient(90deg,#E8612C,#C94A1B); }
+  .vbar.grocery{ background:linear-gradient(90deg,var(--forest),var(--pine)); }
+  .vbar.parcel{ background:linear-gradient(90deg,#3A6EA5,#2A5280); }
+  .vbar-ico{ width:30px; height:30px; border-radius:9px; background:rgba(255,255,255,0.2); display:flex; align-items:center; justify-content:center; }
+  .vbar-name{ font-size:13.5px; font-weight:700; }
+  .vbar-tag{ margin-left:auto; font-size:10.5px; font-weight:700; background:rgba(255,255,255,0.22); padding:4px 10px; border-radius:999px; }
+
+  /* EARNINGS — shown before accept */
+  .earn-block{ padding:18px 16px 14px; text-align:center; border-bottom:1px dashed var(--mist); position:relative; }
+  .earn-label{ font-size:11px; font-weight:700; color:var(--slate); letter-spacing:0.06em; text-transform:uppercase; }
+  .earn-amt{ font-family:'Fraunces',serif; font-size:42px; font-weight:600; color:var(--ink); margin-top:2px; letter-spacing:-0.02em; }
+  .earn-amt .cur{ font-size:26px; color:var(--forest); }
+  .earn-break{ display:inline-flex; gap:14px; margin-top:7px; }
+  .eb{ font-size:11px; color:var(--slate); }
+  .eb strong{ color:var(--ink); font-weight:700; font-family:'JetBrains Mono',monospace; }
+  .surge-pill{ display:inline-flex; align-items:center; gap:5px; background:#FEF7E6; color:var(--gold); font-size:10.5px; font-weight:700; padding:4px 9px; border-radius:999px; margin-top:8px; }
+
+  /* DISTANCE breakdown — both legs */
+  .route-block{ padding:14px 16px 8px; }
+  .route-summary{ display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .rs-item{ text-align:center; flex:1; }
+  .rs-num{ font-family:'Fraunces',serif; font-size:19px; font-weight:600; color:var(--ink); }
+  .rs-lbl{ font-size:10px; color:var(--slate); margin-top:1px; }
+  .rs-div{ width:1px; height:30px; background:var(--mist); }
+
+  .leg{ display:flex; gap:12px; }
+  .leg-rail{ display:flex; flex-direction:column; align-items:center; flex-shrink:0; padding-top:3px; }
+  .leg-dot{ width:13px; height:13px; border-radius:50%; border:3px solid var(--steel); background:white; }
+  .leg-dot.you{ border-color:var(--slate); background:var(--slate); }
+  .leg-dot.pickup{ border-color:var(--amber); }
+  .leg-dot.drop{ border-color:var(--forest); background:var(--forest); }
+  .leg-line{ width:2px; flex:1; min-height:24px; background:repeating-linear-gradient(var(--mist) 0 4px, transparent 4px 8px); margin:2px 0; }
+  .leg-body{ flex:1; min-width:0; padding-bottom:14px; }
+  .leg-top{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+  .leg-role{ font-size:10.5px; font-weight:700; color:var(--slate); letter-spacing:0.05em; text-transform:uppercase; }
+  .leg-dist{ font-size:12px; font-weight:700; color:var(--ink); font-family:'JetBrains Mono',monospace; flex-shrink:0; }
+  .leg-name{ font-size:14px; font-weight:700; color:var(--ink); margin-top:2px; }
+  .leg-addr{ font-size:11.5px; color:var(--slate); margin-top:1px; line-height:1.35; }
+
+  /* multi-pickup extra */
+  .multi-tag{ display:inline-flex; align-items:center; gap:5px; background:var(--frost); color:var(--pine); font-size:10px; font-weight:700; padding:3px 8px; border-radius:999px; margin-left:6px; }
+
+  /* accept / reject */
+  .action-zone{ padding:12px 16px 18px; }
+  .accept-hint{ font-size:11px; color:var(--slate); text-align:center; margin-bottom:10px; }
+  .btn-row{ display:flex; gap:11px; }
+  .reject-btn{ flex:0 0 92px; height:54px; border:1.5px solid var(--mist); background:white; color:var(--slate); border-radius:14px; font-size:14px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; }
+  .reject-btn:active{ transform:scale(0.97); }
+  .accept-btn{ flex:1; height:54px; border:none; background:var(--forest); color:white; border-radius:14px; font-size:16px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; position:relative; overflow:hidden; }
+  .accept-btn:active{ transform:scale(0.98); }
+  .accept-fill{ position:absolute; inset:0; background:rgba(255,255,255,0.18); width:0%; }
+
+  /* result overlay (accepted / rejected / expired) */
+  .result{ position:absolute; inset:0; z-index:60; display:none; flex-direction:column; align-items:center; justify-content:center; padding:34px; text-align:center; }
+  .result.show{ display:flex; }
+  .result.accepted{ background:radial-gradient(circle at 50% 40%, #016b50, #013024); }
+  .result.rejected{ background:radial-gradient(circle at 50% 40%, #3a3f44, #1b1f23); }
+  .result.expired{ background:radial-gradient(circle at 50% 40%, #5a4a12, #2a2208); }
+  .res-ico{ width:88px; height:88px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin-bottom:20px; animation:pop 0.5s cubic-bezier(0.34,1.56,0.64,1) both; }
+  .result.accepted .res-ico{ background:var(--amber); color:var(--ink); }
+  .result.rejected .res-ico{ background:rgba(255,255,255,0.15); color:white; }
+  .result.expired .res-ico{ background:rgba(255,192,31,0.25); color:var(--amber); }
+  @keyframes pop{ from{transform:scale(0);} to{transform:scale(1);} }
+  .res-title{ font-family:'Fraunces',serif; font-size:25px; font-weight:500; color:white; margin-bottom:8px; }
+  .res-sub{ font-size:13.5px; color:rgba(255,255,255,0.8); line-height:1.5; max-width:280px; }
+  .res-btn{ height:50px; padding:0 28px; border:none; border-radius:14px; font-size:15px; font-weight:700; cursor:pointer; margin-top:24px; display:inline-flex; align-items:center; gap:8px; }
+  .result.accepted .res-btn{ background:var(--amber); color:var(--ink); }
+  .result.rejected .res-btn,.result.expired .res-btn{ background:white; color:var(--ink); }
+
+  .toast{ position:absolute; left:50%; bottom:30px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:white; padding:11px 18px; border-radius:12px; font-size:13px; font-weight:500; z-index:80; opacity:0; transition:all 0.3s; box-shadow:0 10px 30px rgba(0,0,0,0.3); white-space:nowrap; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.warn{ background:var(--gold); color:var(--ink); }
+  .toast.success{ background:var(--forest); }
+  .toast.danger{ background:var(--danger); }
+
+  .prd-card{ max-width:1100px; margin:26px auto 0; background:#1d2024; border:1px solid rgba(255,255,255,0.08); border-left:3px solid var(--amber); border-radius:10px; padding:16px 20px; font-size:12.5px; line-height:1.7; color:rgba(255,255,255,0.7); }
+  .prd-card strong{ color:var(--amber); font-weight:600; }
+</style>
+</head>
+<body>
+
+<!-- DEV TOOLBAR -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Rider · Incoming Job Ping</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint R2 · Screen 9 of 19 · Duty &amp; Job Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>Flow R2 · Reqs 1,3,4</span> · 7 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="food">🍔 Food job</button>
+    <button class="scenario-btn" data-scenario="grocery">🛒 Grocery job</button>
+    <button class="scenario-btn" data-scenario="parcel">📦 Parcel job</button>
+    <button class="scenario-btn warn" data-scenario="surge">⚡ Surge job</button>
+    <button class="scenario-btn" data-scenario="multi">🏬 Multi-pickup</button>
+    <button class="scenario-btn" data-scenario="accept">✅ Accepted</button>
+    <button class="scenario-btn danger" data-scenario="expired">⏰ Expired</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<div class="phone-wrap">
+  <div class="phone">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="status-bar-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="white"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="4" width="3" height="8" rx="1"/><rect x="9" y="2" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="white"><path d="M8 2.5c2.1 0 4 .8 5.4 2.1l1.3-1.3C13 1.4 10.6.5 8 .5S3 1.4 1.3 3.3l1.3 1.3C4 3.3 5.9 2.5 8 2.5z" opacity="0.9"/><path d="M8 6c1.1 0 2.1.4 2.8 1.2l1.3-1.3C11 4.7 9.6 4 8 4s-3 .7-4.1 1.9l1.3 1.3C5.9 6.4 6.9 6 8 6z"/><circle cx="8" cy="10" r="1.6"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="1" y="1" width="21" height="10" rx="2.5" stroke="white" stroke-opacity="0.5"/><rect x="2.5" y="2.5" width="16" height="7" rx="1.5" fill="white"/><rect x="23" y="4" width="1.5" height="4" rx="0.75" fill="white" fill-opacity="0.6"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+      <div class="ping-head">
+        <div class="ping-kicker"><span class="pulse"></span> New job · <span id="vlabel">Food</span></div>
+        <div class="ping-title" id="pingTitle">New delivery for you</div>
+        <div class="ring-wrap">
+          <svg class="ring" viewBox="0 0 64 64">
+            <circle class="ring-track" cx="32" cy="32" r="28"/>
+            <circle class="ring-prog" id="ringProg" cx="32" cy="32" r="28" stroke-dasharray="175.9" stroke-dashoffset="0"/>
+          </svg>
+          <div class="ring-num" id="ringNum">15</div>
+        </div>
+      </div>
+
+      <div class="card-scroll">
+        <div class="job-card">
+          <div class="vbar food" id="vbar">
+            <div class="vbar-ico" id="vbarIco">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 3v8a3 3 0 0 0 6 0V3M8 3v18M16 3c-1.5 0-2 2-2 5s.5 4 2 4 2-1 2-4-.5-5-2-5zM16 16v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <span class="vbar-name" id="vbarName">Food delivery</span>
+            <span class="vbar-tag" id="vbarTag">#LB28A4F71</span>
+          </div>
+
+          <!-- EARNINGS before accept -->
+          <div class="earn-block">
+            <div class="earn-label">You'll earn</div>
+            <div class="earn-amt"><span class="cur">₹</span><span id="earnAmt">68</span></div>
+            <div class="earn-break" id="earnBreak">
+              <span class="eb">Base <strong>₹48</strong></span>
+              <span class="eb">Distance <strong>₹20</strong></span>
+            </div>
+            <div id="surgeRow"></div>
+          </div>
+
+          <!-- DISTANCE both legs -->
+          <div class="route-block">
+            <div class="route-summary">
+              <div class="rs-item"><div class="rs-num" id="rsTotal">4.2 km</div><div class="rs-lbl">Total trip</div></div>
+              <div class="rs-div"></div>
+              <div class="rs-item"><div class="rs-num" id="rsTime">22 min</div><div class="rs-lbl">Est. time</div></div>
+              <div class="rs-div"></div>
+              <div class="rs-item"><div class="rs-num" id="rsItems">3</div><div class="rs-lbl" id="rsItemsLbl">Items</div></div>
+            </div>
+
+            <div id="legs"></div>
+          </div>
+
+          <!-- ACTIONS -->
+          <div class="action-zone">
+            <div class="accept-hint" id="acceptHint">Swipe-fast riders earn more — accept to start</div>
+            <div class="btn-row">
+              <button class="reject-btn" id="rejectBtn">Reject</button>
+              <button class="accept-btn" id="acceptBtn"><span class="accept-fill" id="acceptFill"></span><span style="position:relative;z-index:2;">Accept · <span id="acceptAmt">₹68</span></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- result overlay -->
+      <div class="result" id="result">
+        <div class="res-ico" id="resIco"></div>
+        <div class="res-title" id="resTitle"></div>
+        <div class="res-sub" id="resSub"></div>
+        <button class="res-btn" id="resBtn"></button>
+      </div>
+
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<div class="prd-card">
+  <strong>Rider Incoming Job Ping — alignment:</strong>
+  The core accept/reject moment. <strong>Earnings shown BEFORE accept</strong> (Req 4) with base + distance breakdown and surge transparency. <strong>Distance both ways</strong> — you→pickup and pickup→drop, plus total trip (Req 3). <strong>Accept / Reject</strong> with a <strong>15s countdown ring that auto-rejects</strong> on timeout (Req 1). Vertical variants (Food / Grocery / Parcel), surge job, and <strong>multi-pickup</strong> (3-stop) per the shared spine. PRD Flow R2.
+</div>
+
+<script>
+  const el=id=>document.getElementById(id);
+  const RING_CIRC=175.9;
+  const ringProg=el('ringProg'), ringNum=el('ringNum');
+  const vbar=el('vbar'), vbarIco=el('vbarIco'), vbarName=el('vbarName'), vbarTag=el('vbarTag'), vlabel=el('vlabel'), pingTitle=el('pingTitle');
+  const earnAmt=el('earnAmt'), earnBreak=el('earnBreak'), surgeRow=el('surgeRow');
+  const rsTotal=el('rsTotal'), rsTime=el('rsTime'), rsItems=el('rsItems'), rsItemsLbl=el('rsItemsLbl'), legs=el('legs');
+  const acceptHint=el('acceptHint'), acceptBtn=el('acceptBtn'), acceptAmt=el('acceptAmt'), acceptFill=el('acceptFill'), rejectBtn=el('rejectBtn');
+  const result=el('result'), resIco=el('resIco'), resTitle=el('resTitle'), resSub=el('resSub'), resBtn=el('resBtn');
+  const toast=el('toast');
+  const scenarioBtns=document.querySelectorAll('.scenario-btn'); const replayBtn=el('replayBtn');
+  let seq=[], toastTimer=null, countInt=null, secs=15, currentJob='food';
+
+  function showToast(msg,type='default'){ toast.textContent=msg; toast.className='toast '+(type==='default'?'':type); void toast.offsetWidth; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2400); }
+  function clearAll(){ seq.forEach(t=>{clearTimeout(t);clearInterval(t);}); seq=[]; clearInterval(countInt); }
+
+  const ICONS={
+    food:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 3v8a3 3 0 0 0 6 0V3M8 3v18M16 3c-1.5 0-2 2-2 5s.5 4 2 4 2-1 2-4-.5-5-2-5zM16 16v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    grocery:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 7h14l-1.2 9a2 2 0 0 1-2 1.7H8.2a2 2 0 0 1-2-1.7L5 7zM9 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    parcel:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3l8 4v10l-8 4-8-4V7l8-4zM4 7l8 4 8-4M12 11v10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+
+  function legHTML(items){
+    // items: [{cls, role, dist, name, addr, extra}]
+    return items.map((it,i)=>`
+      <div class="leg">
+        <div class="leg-rail">
+          <div class="leg-dot ${it.cls}"></div>
+          ${i<items.length-1?'<div class="leg-line"></div>':''}
+        </div>
+        <div class="leg-body">
+          <div class="leg-top"><span class="leg-role">${it.role}${it.extra||''}</span><span class="leg-dist">${it.dist}</span></div>
+          <div class="leg-name">${it.name}</div>
+          <div class="leg-addr">${it.addr}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  function setSurge(on){
+    if(on){ surgeRow.innerHTML='<div class="surge-pill"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg> Surge · +₹25 high demand</div>'; }
+    else { surgeRow.innerHTML=''; }
+  }
+
+  function loadJob(type){
+    currentJob=type;
+    vbar.className='vbar '+(type==='multi'?'grocery':type);
+    const map={ food:'Food', grocery:'Grocery', parcel:'Parcel', surge:'Food', multi:'Multi-store' };
+    const icoKey = type==='parcel'?'parcel':(type==='grocery'||type==='multi')?'grocery':'food';
+    vbarIco.innerHTML=ICONS[icoKey];
+    vlabel.textContent=map[type];
+    setSurge(false);
+    rsItemsLbl.textContent='Items';
+
+    if(type==='food'){
+      vbarName.textContent='Food delivery'; vbarTag.textContent='#LB28A4F71'; pingTitle.textContent='New food delivery';
+      earnAmt.textContent='68'; earnBreak.innerHTML='<span class="eb">Base <strong>₹48</strong></span><span class="eb">Distance <strong>₹20</strong></span>';
+      rsTotal.textContent='4.2 km'; rsTime.textContent='22 min'; rsItems.textContent='3';
+      legs.innerHTML=legHTML([
+        {cls:'you', role:'You → Pickup', dist:'1.4 km', name:'Meghana Foods', addr:'Koramangala 5th Block · 4 min away'},
+        {cls:'drop', role:'Pickup → Drop', dist:'2.8 km', name:'Arjun Sharma', addr:'Koramangala 1st Block, 5th Cross'}
+      ]);
+      acceptAmt.textContent='₹68';
+    }
+    else if(type==='grocery'){
+      vbarName.textContent='Grocery delivery'; vbarTag.textContent='#LB89C3F4A'; pingTitle.textContent='New grocery delivery';
+      earnAmt.textContent='82'; earnBreak.innerHTML='<span class="eb">Base <strong>₹55</strong></span><span class="eb">Distance <strong>₹27</strong></span>';
+      rsTotal.textContent='5.1 km'; rsTime.textContent='28 min'; rsItems.textContent='14'; rsItemsLbl.textContent='Items';
+      legs.innerHTML=legHTML([
+        {cls:'you', role:'You → Pickup', dist:'1.9 km', name:'Turtu Mart · Dark Store', addr:'HSR Layout Sector 2 · 6 min away'},
+        {cls:'drop', role:'Pickup → Drop', dist:'3.2 km', name:'Arjun Sharma', addr:'Koramangala 1st Block · cold-chain'}
+      ]);
+      acceptAmt.textContent='₹82';
+    }
+    else if(type==='parcel'){
+      vbarName.textContent='Parcel delivery'; vbarTag.textContent='#LBP47K2N9'; pingTitle.textContent='New parcel pickup';
+      earnAmt.textContent='54'; earnBreak.innerHTML='<span class="eb">Base <strong>₹40</strong></span><span class="eb">Distance <strong>₹14</strong></span>';
+      rsTotal.textContent='3.6 km'; rsTime.textContent='18 min'; rsItems.textContent='1'; rsItemsLbl.textContent='Parcel';
+      legs.innerHTML=legHTML([
+        {cls:'you', role:'You → Pickup', dist:'0.8 km', name:'Sender · Priya M.', addr:'Koramangala 6th Block · 3 min away'},
+        {cls:'drop', role:'Pickup → Drop', dist:'2.8 km', name:'Receiver · Rohan K.', addr:'Indiranagar 100ft Road · OTP 4827'}
+      ]);
+      acceptAmt.textContent='₹54';
+    }
+    else if(type==='surge'){
+      vbarName.textContent='Food delivery'; vbarTag.textContent='#LB28A4F71'; pingTitle.textContent='High-demand job';
+      earnAmt.textContent='93'; earnBreak.innerHTML='<span class="eb">Base <strong>₹48</strong></span><span class="eb">Distance <strong>₹20</strong></span>'; setSurge(true);
+      rsTotal.textContent='4.2 km'; rsTime.textContent='24 min'; rsItems.textContent='3';
+      legs.innerHTML=legHTML([
+        {cls:'you', role:'You → Pickup', dist:'1.4 km', name:'Empire Restaurant', addr:'Koramangala 80ft Road · 5 min away'},
+        {cls:'drop', role:'Pickup → Drop', dist:'2.8 km', name:'Arjun Sharma', addr:'Koramangala 1st Block, 5th Cross'}
+      ]);
+      acceptAmt.textContent='₹93';
+    }
+    else if(type==='multi'){
+      vbarName.textContent='Multi-store · 3 pickups'; vbarTag.textContent='#LBM4XK29P'; pingTitle.textContent='Multi-store job';
+      earnAmt.textContent='145'; earnBreak.innerHTML='<span class="eb">Base <strong>₹95</strong></span><span class="eb">Distance <strong>₹50</strong></span>';
+      rsTotal.textContent='7.4 km'; rsTime.textContent='42 min'; rsItems.textContent='3'; rsItemsLbl.textContent='Stores';
+      legs.innerHTML=legHTML([
+        {cls:'you', role:'You → Pickup 1', dist:'2.1 km', name:'Magnolia Bakery', addr:'Indiranagar · 7 min away', extra:'<span class="multi-tag">1 of 3</span>'},
+        {cls:'pickup', role:'Pickup 2', dist:'1.8 km', name:'Glen\u2019s Bakehouse', addr:'Koramangala · 25 min', extra:'<span class="multi-tag">2 of 3</span>'},
+        {cls:'pickup', role:'Pickup 3', dist:'1.4 km', name:'Sapna Book House', addr:'Koramangala 5th Block', extra:'<span class="multi-tag">3 of 3</span>'},
+        {cls:'drop', role:'All → Drop', dist:'2.1 km', name:'Arjun Sharma', addr:'Koramangala 1st Block, 5th Cross'}
+      ]);
+      acceptAmt.textContent='₹145';
+    }
+  }
+
+  function startCountdown(){
+    clearInterval(countInt); secs=15;
+    ringProg.style.strokeDashoffset='0'; ringProg.style.stroke='var(--amber)'; ringNum.textContent=secs;
+    countInt=setInterval(()=>{
+      secs--; ringNum.textContent=secs;
+      ringProg.style.strokeDashoffset = (RING_CIRC*(15-secs)/15).toFixed(1);
+      if(secs<=5){ ringProg.style.stroke='var(--danger)'; ringNum.style.color='#FCA5A5'; }
+      if(secs<=0){ clearInterval(countInt); showResult('expired'); }
+    },1000);
+  }
+
+  function showResult(kind){
+    clearInterval(countInt);
+    result.className='result show '+kind;
+    if(kind==='accepted'){
+      resIco.innerHTML='<svg width="42" height="42" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      resTitle.textContent='Job accepted!'; resSub.innerHTML='Head to the pickup. We\u2019ve started navigation and added this to your floating job bar.';
+      resBtn.innerHTML='Navigate to pickup <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    } else if(kind==='rejected'){
+      resIco.innerHTML='<svg width="40" height="40" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+      resTitle.textContent='Job rejected'; resSub.textContent='No problem — we\u2019ll offer this to another rider. Back to looking for jobs near you.';
+      resBtn.textContent='Back to Duty Home';
+    } else if(kind==='expired'){
+      resIco.innerHTML='<svg width="40" height="40" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      resTitle.textContent='Job expired'; resSub.textContent='You didn\u2019t respond in time, so this job was passed to another rider. Stay sharp for the next ping!';
+      resBtn.textContent='Back to Duty Home';
+    }
+  }
+
+  function reset(){
+    clearAll();
+    result.className='result';
+    ringNum.style.color='white';
+    acceptFill.style.transition='none'; acceptFill.style.width='0%';
+  }
+
+  function runScenario(s){
+    reset();
+    if(s==='accept'){
+      loadJob('food'); startCountdown();
+      seq.push(setTimeout(()=>{ acceptFill.style.transition='width 0.5s ease'; acceptFill.style.width='100%'; showToast('Accepting…','success'); },600));
+      seq.push(setTimeout(()=>showResult('accepted'),1300));
+    }
+    else if(s==='expired'){
+      loadJob('food');
+      // fast-forward countdown for demo
+      clearInterval(countInt); secs=4; ringNum.textContent=secs; ringProg.style.strokeDashoffset=(RING_CIRC*(15-secs)/15).toFixed(1); ringProg.style.stroke='var(--danger)'; ringNum.style.color='#FCA5A5';
+      countInt=setInterval(()=>{ secs--; ringNum.textContent=secs; ringProg.style.strokeDashoffset=(RING_CIRC*(15-secs)/15).toFixed(1); if(secs<=0){ clearInterval(countInt); showResult('expired'); showToast('Job expired','danger'); } },700);
+    }
+    else { loadJob(s); startCountdown(); }
+  }
+
+  // interactions
+  acceptBtn.addEventListener('click',()=>{ acceptFill.style.transition='width 0.4s ease'; acceptFill.style.width='100%'; setTimeout(()=>showResult('accepted'),420); });
+  rejectBtn.addEventListener('click',()=>showResult('rejected'));
+  resBtn.addEventListener('click',()=>{
+    const active=document.querySelector('.scenario-btn.active').dataset.scenario;
+    if(result.classList.contains('accepted')) showToast('Opening navigation… (Screen 10)','success');
+    else { showToast('Back to Duty Home (Screen 8)'); }
+  });
+
+  scenarioBtns.forEach(btn=>btn.addEventListener('click',()=>{ scenarioBtns.forEach(b=>b.classList.remove('active')); btn.classList.add('active'); runScenario(btn.dataset.scenario); }));
+  replayBtn.addEventListener('click',()=>{ const a=document.querySelector('.scenario-btn.active'); runScenario(a.dataset.scenario); });
+
+  runScenario('food');
+</script>
+</body>
+</html>

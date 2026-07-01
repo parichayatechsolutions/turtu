@@ -1,0 +1,2563 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LocalBites — S04 — Parcel Booking Confirmed</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+              steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+              gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+              mist: '#E1E4EC', paper: '#F5F5F5'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --ink: #001D2F;
+      --forest: #008D67;
+      --pine: #306B30;
+      --steel: #33617E;
+      --slate: #5C8198;
+      --amber: #FFC01F;
+      --gold: #DE980D;
+      --sage: #92CAAF;
+      --frost: #DEF3DF;
+      --mist: #E1E4EC;
+      --paper: #F5F5F5;
+      --danger: #DC2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #15181B;
+      min-height: 100vh;
+      padding: 32px 16px 80px;
+      color: white;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      max-width: 1100px;
+      margin: 0 auto 28px;
+      background: #25282B;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 18px 22px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-title {
+      font-family: 'Fraunces', serif;
+      font-size: 19px;
+      font-weight: 500;
+      color: white;
+    }
+
+    .toolbar-meta {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.45);
+      margin-left: auto;
+    }
+
+    .toolbar-meta span {
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .toolbar-section {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .toolbar-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.4);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-right: 6px;
+    }
+
+    .scenario-btn {
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 11.5px;
+      font-weight: 500;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .scenario-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: white;
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .scenario-btn.active {
+      background: var(--forest);
+      color: white;
+      border-color: var(--forest);
+      box-shadow: 0 2px 12px rgba(0, 141, 103, 0.35);
+    }
+
+    .scenario-btn.warn.active {
+      background: var(--gold);
+      color: var(--ink);
+      border-color: var(--gold);
+    }
+
+    .scenario-btn.danger.active {
+      background: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .replay-btn {
+      background: rgba(255, 192, 31, 0.12);
+      color: var(--amber);
+      border: 1px solid rgba(255, 192, 31, 0.3);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      margin-left: auto;
+    }
+
+    /* Phone */
+    .phone-wrap {
+      display: flex;
+      justify-content: center;
+      perspective: 1200px;
+    }
+
+    .phone {
+      width: 390px;
+      height: 844px;
+      background: var(--paper);
+      border-radius: 50px;
+      border: 11px solid #0a0c0e;
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.04),
+        0 30px 80px rgba(0, 0, 0, 0.6),
+        0 60px 120px rgba(0, 0, 0, 0.4);
+    }
+
+    .phone::before {
+      content: '';
+      position: absolute;
+      top: 11px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 122px;
+      height: 32px;
+      background: #0a0c0e;
+      border-radius: 0 0 18px 18px;
+      z-index: 100;
+    }
+
+    .status-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 47px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      z-index: 50;
+      font-size: 14px;
+      font-weight: 600;
+      color: white;
+    }
+
+    .status-bar-icons {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      background: var(--paper);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── HERO (Peak-End moment) ── */
+    .hero {
+      background: linear-gradient(170deg, var(--forest) 0%, var(--pine) 65%, var(--ink) 100%);
+      padding: 70px 24px 38px;
+      text-align: center;
+      color: white;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -60px;
+      right: -40px;
+      width: 200px;
+      height: 200px;
+      background: rgba(146, 202, 175, 0.4);
+      border-radius: 50%;
+      filter: blur(50px);
+    }
+
+    .hero::after {
+      content: '';
+      position: absolute;
+      bottom: -50px;
+      left: -40px;
+      width: 180px;
+      height: 180px;
+      background: rgba(255, 192, 31, 0.3);
+      border-radius: 50%;
+      filter: blur(50px);
+    }
+
+    /* Confetti */
+    .confetti {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      opacity: 0;
+    }
+
+    .confetti.active .confetti-piece {
+      animation: confettiFall 1.8s ease-out forwards;
+    }
+
+    @keyframes confettiFall {
+      0% {
+        opacity: 0;
+        transform: translateY(-20px) rotate(0deg) scale(0);
+      }
+
+      20% {
+        opacity: 1;
+        transform: translateY(40px) rotate(120deg) scale(1);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translateY(400px) rotate(720deg) scale(0.8);
+      }
+    }
+
+    /* Animated checkmark */
+    .check-wrap {
+      position: relative;
+      display: inline-block;
+      margin-bottom: 16px;
+      z-index: 5;
+    }
+
+    .check-circle {
+      width: 88px;
+      height: 88px;
+      background: var(--amber);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      transform: scale(0);
+      animation: checkScale 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s forwards;
+      box-shadow: 0 16px 32px rgba(0, 29, 47, 0.30);
+      position: relative;
+      z-index: 2;
+    }
+
+    @keyframes checkScale {
+      to {
+        transform: scale(1);
+      }
+    }
+
+    .check-svg {
+      width: 46px;
+      height: 46px;
+      stroke: var(--ink);
+      stroke-width: 4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      stroke-dasharray: 50;
+      stroke-dashoffset: 50;
+      animation: checkDraw 0.5s cubic-bezier(0.65, 0, 0.45, 1) 0.6s forwards;
+    }
+
+    @keyframes checkDraw {
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .check-ring {
+      position: absolute;
+      inset: -4px;
+      border: 3px solid rgba(255, 192, 31, 0.5);
+      border-radius: 50%;
+      transform: scale(0);
+      opacity: 0;
+      animation: ringExpand 1.4s ease-out 0.7s infinite;
+    }
+
+    .check-ring.delay {
+      animation-delay: 1.4s;
+    }
+
+    @keyframes ringExpand {
+      0% {
+        transform: scale(1);
+        opacity: 0.7;
+      }
+
+      100% {
+        transform: scale(1.5);
+        opacity: 0;
+      }
+    }
+
+    .hero-title {
+      font-family: 'Fraunces', serif;
+      font-size: 30px;
+      font-weight: 500;
+      line-height: 1.1;
+      margin-bottom: 6px;
+      position: relative;
+      z-index: 5;
+      letter-spacing: -0.02em;
+      opacity: 0;
+      animation: fadeUp 0.5s ease-out 0.5s forwards;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero-sub {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.85);
+      line-height: 1.5;
+      position: relative;
+      z-index: 5;
+      opacity: 0;
+      animation: fadeUp 0.5s ease-out 0.7s forwards;
+    }
+
+    .hero-sub strong {
+      color: white;
+      font-weight: 600;
+    }
+
+    /* Hunting partner state */
+    .hero-hunting {
+      background: linear-gradient(170deg, var(--steel) 0%, var(--ink) 100%);
+    }
+
+    /* ── Body ── */
+    .body-scroll {
+      flex: 1;
+      overflow-y: auto;
+      background: var(--paper);
+      padding: 14px 16px 110px;
+    }
+
+    .body-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Cancel free window banner */
+    .cancel-free-banner {
+      background: linear-gradient(90deg, var(--amber), var(--gold));
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      box-shadow: 0 4px 12px rgba(255, 192, 31, 0.25);
+    }
+
+    .cancel-free-banner.visible {
+      display: flex;
+    }
+
+    .cancel-free-icon {
+      width: 30px;
+      height: 30px;
+      background: rgba(0, 29, 47, 0.15);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .cancel-free-text {
+      flex: 1;
+    }
+
+    .cancel-free-title {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .cancel-free-sub {
+      font-size: 11px;
+      opacity: 0.82;
+      margin-top: 1px;
+    }
+
+    .cancel-free-btn {
+      background: var(--ink);
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      flex-shrink: 0;
+    }
+
+    .cancel-free-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Receiver pays banner */
+    .receiver-pays-banner {
+      background: white;
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(255, 192, 31, 0.15);
+    }
+
+    .receiver-pays-banner.visible {
+      display: flex;
+    }
+
+    .receiver-pays-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--gold);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .receiver-pays-text {
+      flex: 1;
+    }
+
+    .receiver-pays-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .receiver-pays-sub {
+      font-size: 11px;
+      color: var(--slate);
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
+    .receiver-pays-sub strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .receiver-pays-timer {
+      background: var(--paper);
+      color: var(--ink);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: 0.04em;
+    }
+
+    /* ETA card */
+    .eta-card {
+      background: white;
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 16px rgba(0, 29, 47, 0.08);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .eta-card::before {
+      content: '';
+      position: absolute;
+      top: -20px;
+      right: -20px;
+      width: 90px;
+      height: 90px;
+      background: var(--frost);
+      border-radius: 50%;
+      opacity: 0.5;
+    }
+
+    .eta-icon-wrap {
+      width: 56px;
+      height: 56px;
+      background: var(--ink);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--amber);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 2;
+      box-shadow: 0 4px 12px rgba(0, 29, 47, 0.20);
+    }
+
+    .eta-icon-wrap.scheduled {
+      background: linear-gradient(135deg, var(--steel), var(--ink));
+      color: white;
+    }
+
+    .eta-icon-wrap.hunting {
+      background: var(--gold);
+      color: var(--ink);
+    }
+
+    .eta-icon-wrap::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border: 2px solid rgba(255, 192, 31, 0.25);
+      border-radius: 18px;
+      animation: ringExpand2 2s ease-out infinite;
+    }
+
+    @keyframes ringExpand2 {
+      0% {
+        transform: scale(1);
+        opacity: 0.7;
+      }
+
+      100% {
+        transform: scale(1.4);
+        opacity: 0;
+      }
+    }
+
+    .eta-text {
+      flex: 1;
+      min-width: 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    .eta-label {
+      font-size: 11px;
+      color: var(--slate);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .eta-value {
+      font-family: 'Fraunces', serif;
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+    }
+
+    .eta-value strong {
+      color: var(--forest);
+      font-weight: 600;
+    }
+
+    .eta-sub {
+      font-size: 11px;
+      color: var(--slate);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .eta-sub strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Hunting spinner */
+    .hunting-spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--mist);
+      border-top-color: var(--ink);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ── OTP card (the centerpiece) ── */
+    .otp-card {
+      background: linear-gradient(135deg, var(--ink), #0a3349);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 12px;
+      color: white;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 29, 47, 0.30);
+    }
+
+    .otp-card::before {
+      content: '';
+      position: absolute;
+      top: -50px;
+      right: -50px;
+      width: 180px;
+      height: 180px;
+      background: rgba(255, 192, 31, 0.18);
+      border-radius: 50%;
+      filter: blur(40px);
+    }
+
+    .otp-card::after {
+      content: '';
+      position: absolute;
+      bottom: -30px;
+      left: -30px;
+      width: 100px;
+      height: 100px;
+      background: rgba(0, 141, 103, 0.25);
+      border-radius: 50%;
+      filter: blur(30px);
+    }
+
+    .otp-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .otp-card-label-wrap {
+      flex: 1;
+    }
+
+    .otp-card-label {
+      font-size: 10px;
+      color: var(--amber);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .otp-card-title {
+      font-family: 'Fraunces', serif;
+      font-size: 16px;
+      font-weight: 500;
+      color: white;
+      line-height: 1.2;
+    }
+
+    .otp-card-shield {
+      width: 32px;
+      height: 32px;
+      background: rgba(255, 192, 31, 0.18);
+      color: var(--amber);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .otp-digits {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .otp-digit {
+      width: 56px;
+      height: 64px;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 32px;
+      font-weight: 700;
+      color: white;
+      transition: all 0.18s;
+    }
+
+    .otp-digit.flash {
+      background: rgba(255, 192, 31, 0.25);
+      border-color: var(--amber);
+      transform: scale(1.05);
+    }
+
+    @media (max-width: 360px) {
+      .otp-digit {
+        width: 48px;
+        height: 56px;
+        font-size: 26px;
+      }
+    }
+
+    .otp-actions {
+      display: flex;
+      gap: 8px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .otp-btn {
+      flex: 1;
+      height: 40px;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1.5px solid rgba(255, 255, 255, 0.20);
+      color: white;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+
+    .otp-btn:active {
+      transform: scale(0.97);
+    }
+
+    .otp-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .otp-btn.primary {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: var(--ink);
+      box-shadow: 0 4px 12px rgba(255, 192, 31, 0.30);
+    }
+
+    .otp-btn.primary:hover {
+      background: var(--gold);
+      border-color: var(--gold);
+    }
+
+    .otp-sms-status {
+      margin-top: 12px;
+      font-size: 10.5px;
+      color: rgba(255, 255, 255, 0.7);
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.4;
+    }
+
+    .otp-sms-status svg {
+      color: var(--sage);
+      flex-shrink: 0;
+    }
+
+    .otp-sms-status strong {
+      color: white;
+      font-weight: 700;
+    }
+
+    /* Multi-stop OTP variant */
+    .otp-multi {
+      background: white;
+      color: var(--ink);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 6px rgba(0, 29, 47, 0.04);
+      display: none;
+    }
+
+    .otp-multi.visible {
+      display: block;
+    }
+
+    .otp-multi-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .otp-multi-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .otp-multi-title svg {
+      color: var(--ink);
+    }
+
+    .otp-multi-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .otp-multi-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      background: var(--paper);
+      border-radius: 10px;
+    }
+
+    .otp-multi-pin {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .otp-multi-pin.s1 {
+      background: var(--danger);
+    }
+
+    .otp-multi-pin.s2 {
+      background: var(--gold);
+    }
+
+    .otp-multi-pin.s3 {
+      background: var(--steel);
+    }
+
+    .otp-multi-name {
+      flex: 1;
+      min-width: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .otp-multi-name-sub {
+      font-size: 10px;
+      color: var(--slate);
+      font-weight: 500;
+      margin-top: 1px;
+    }
+
+    .otp-multi-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: 0.12em;
+      flex-shrink: 0;
+      background: white;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--mist);
+    }
+
+    /* Card */
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 6px rgba(0, 29, 47, 0.04);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .card-action {
+      background: transparent;
+      border: none;
+      color: var(--forest);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+
+    /* Booking ID row */
+    .booking-id-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px dashed var(--mist);
+    }
+
+    .booking-id-label {
+      font-size: 10px;
+      color: var(--slate);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .booking-id-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: 0.04em;
+    }
+
+    .copy-btn {
+      background: var(--paper);
+      border: 1px solid var(--mist);
+      color: var(--ink);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .copy-btn:hover {
+      background: var(--mist);
+    }
+
+    .copy-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Booking chips */
+    .booking-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .b-chip {
+      background: var(--paper);
+      border: 1px solid var(--mist);
+      border-radius: 100px;
+      padding: 4px 10px;
+      font-size: 11px;
+      color: var(--ink);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .b-chip.fragile {
+      background: #FFF8E1;
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .b-chip.cover {
+      background: var(--frost);
+      border-color: var(--sage);
+      color: var(--pine);
+    }
+
+    .b-chip svg {
+      width: 11px;
+      height: 11px;
+    }
+
+    .booking-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--paper);
+      border-radius: 10px;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+
+    .booking-meta-icon {
+      width: 28px;
+      height: 28px;
+      background: white;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--steel);
+      flex-shrink: 0;
+    }
+
+    .booking-meta-text {
+      flex: 1;
+      min-width: 0;
+      color: var(--ink);
+    }
+
+    .booking-meta-text strong {
+      font-weight: 700;
+    }
+
+    .booking-meta-sub {
+      font-size: 10px;
+      color: var(--slate);
+      font-weight: 500;
+      margin-top: 1px;
+    }
+
+    .booking-meta-amount {
+      font-family: 'Fraunces', serif;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* ── Share tracking link card ── */
+    .share-card {
+      background: white;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 6px rgba(0, 29, 47, 0.04);
+    }
+
+    .share-link-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--paper);
+      border: 1px solid var(--mist);
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+    }
+
+    .share-link-icon {
+      color: var(--steel);
+      flex-shrink: 0;
+    }
+
+    .share-link-url {
+      flex: 1;
+      font-family: 'DM Sans', monospace;
+      font-size: 11.5px;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .share-link-url-prefix {
+      color: var(--slate);
+    }
+
+    .share-link-copy-btn {
+      background: white;
+      border: 1px solid var(--mist);
+      color: var(--ink);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      flex-shrink: 0;
+    }
+
+    .share-link-copy-btn:active {
+      transform: scale(0.96);
+    }
+
+    .share-link-copy-btn:hover {
+      background: var(--paper);
+    }
+
+    .share-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .share-option {
+      background: var(--paper);
+      border: 1px solid var(--mist);
+      border-radius: 12px;
+      padding: 10px 6px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    .share-option:active {
+      transform: scale(0.97);
+    }
+
+    .share-option:hover {
+      border-color: var(--steel);
+      background: var(--mist);
+    }
+
+    .share-option-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      flex-shrink: 0;
+    }
+
+    .share-option.whatsapp .share-option-icon {
+      background: #25D366;
+    }
+
+    .share-option.sms .share-option-icon {
+      background: var(--steel);
+    }
+
+    .share-option.copy .share-option-icon {
+      background: var(--ink);
+      color: var(--amber);
+    }
+
+    .share-option-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .share-policy {
+      margin-top: 10px;
+      font-size: 10px;
+      color: var(--slate);
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    .share-policy strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    /* What happens next - vertical timeline */
+    .progress-card {
+      background: white;
+      border-radius: 16px;
+      padding: 16px 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 6px rgba(0, 29, 47, 0.04);
+    }
+
+    .progress-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+
+    .progress-steps {
+      display: flex;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .progress-line {
+      position: absolute;
+      top: 14px;
+      left: 12%;
+      right: 12%;
+      height: 2px;
+      background: var(--mist);
+      z-index: 0;
+    }
+
+    .progress-line-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      background: var(--forest);
+      width: 6%;
+    }
+
+    .progress-step {
+      flex: 1;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .progress-dot {
+      width: 28px;
+      height: 28px;
+      background: white;
+      border: 2px solid var(--mist);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 6px;
+      color: var(--slate);
+      position: relative;
+    }
+
+    .progress-step.complete .progress-dot,
+    .progress-step.active .progress-dot {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: white;
+    }
+
+    .progress-step.active .progress-dot::after {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      opacity: 0.3;
+      animation: ringExpand2 2s ease-out infinite;
+      z-index: -1;
+    }
+
+    .progress-label {
+      font-size: 10px;
+      color: var(--slate);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
+
+    .progress-step.complete .progress-label,
+    .progress-step.active .progress-label {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    /* Cancellation/payment-mode policy strip (always visible in booking details) */
+    .policy-strip {
+      background: var(--paper);
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-top: 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 10.5px;
+      color: var(--slate);
+      line-height: 1.5;
+    }
+
+    .policy-strip svg {
+      color: var(--steel);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .policy-strip strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .policy-strip a {
+      color: var(--steel);
+      text-decoration: underline;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    /* Help/cancel */
+    .help-card {
+      background: white;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: 0 1px 6px rgba(0, 29, 47, 0.04);
+      transition: all 0.15s;
+    }
+
+    .help-card:hover {
+      background: var(--paper);
+    }
+
+    .help-card:active {
+      transform: scale(0.99);
+    }
+
+    .help-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--paper);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--steel);
+      flex-shrink: 0;
+    }
+
+    .help-text {
+      flex: 1;
+    }
+
+    .help-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .help-sub {
+      font-size: 10px;
+      color: var(--slate);
+      margin-top: 1px;
+    }
+
+    .help-arrow {
+      color: var(--slate);
+    }
+
+    /* Sticky bottom action */
+    .action-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      padding: 12px 16px 24px;
+      border-top: 1px solid var(--mist);
+      box-shadow: 0 -8px 24px rgba(0, 29, 47, 0.06);
+      z-index: 10;
+      display: flex;
+      gap: 8px;
+    }
+
+    .secondary-btn {
+      flex: 1;
+      height: 50px;
+      background: white;
+      color: var(--ink);
+      border: 1.5px solid var(--mist);
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .secondary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .primary-btn {
+      flex: 1.4;
+      height: 50px;
+      background: var(--ink);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(0, 29, 47, 0.20);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Share sheet */
+    .share-sheet-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 29, 47, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: none;
+    }
+
+    .share-sheet-overlay.active {
+      display: block;
+      animation: scrimIn 250ms ease-out;
+    }
+
+    @keyframes scrimIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    .share-sheet {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      border-radius: 24px 24px 0 0;
+      z-index: 51;
+      transform: translateY(100%);
+      transition: transform 320ms cubic-bezier(0, 0, 0.2, 1);
+      padding: 16px 20px 28px;
+      box-shadow: 0 -8px 32px rgba(0, 29, 47, 0.15);
+    }
+
+    .share-sheet.active {
+      transform: translateY(0);
+    }
+
+    .share-sheet-handle {
+      width: 36px;
+      height: 4px;
+      background: var(--mist);
+      border-radius: 2px;
+      margin: 0 auto 14px;
+    }
+
+    .share-sheet-title {
+      font-family: 'Fraunces', serif;
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--ink);
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .share-sheet-options {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .share-sheet-option {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      text-align: center;
+      padding: 8px 4px;
+      border-radius: 12px;
+      transition: all 0.15s;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    .share-sheet-option:hover {
+      background: var(--paper);
+    }
+
+    .share-sheet-option:active {
+      transform: scale(0.95);
+    }
+
+    .share-sheet-option-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      margin: 0 auto 6px;
+      font-size: 22px;
+    }
+
+    .share-sheet-option-icon.wa {
+      background: #25D366;
+    }
+
+    .share-sheet-option-icon.tg {
+      background: #0088CC;
+    }
+
+    .share-sheet-option-icon.sms {
+      background: var(--steel);
+    }
+
+    .share-sheet-option-icon.email {
+      background: var(--gold);
+      color: var(--ink);
+    }
+
+    .share-sheet-option-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Toast */
+    .toast {
+      position: absolute;
+      bottom: 110px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: white;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0, 29, 47, 0.4);
+      z-index: 70;
+      display: none;
+      max-width: 320px;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toast.visible {
+      display: flex;
+      animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+
+    .toast.success {
+      background: var(--forest);
+    }
+
+    .toast.warn {
+      background: var(--gold);
+      color: var(--ink);
+    }
+
+    .toast.danger {
+      background: var(--danger);
+    }
+
+    .toast svg {
+      color: var(--amber);
+      flex-shrink: 0;
+    }
+
+    .toast.success svg {
+      color: white;
+    }
+
+    .toast.warn svg {
+      color: var(--ink);
+    }
+
+    .toast.danger svg {
+      color: white;
+    }
+
+    /* PRD card */
+    .prd-card {
+      max-width: 1100px;
+      margin: 24px auto 0;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-left: 3px solid var(--forest);
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.7);
+      line-height: 1.7;
+    }
+
+    .prd-card strong {
+      color: var(--amber);
+      font-weight: 600;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- DEV TOOLBAR                                                          -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <div class="toolbar">
+    <div class="toolbar-row">
+      <div>
+        <div class="toolbar-title">Parcel Booking Confirmed</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 4 · Screen 25 of 26 · Parcel
+          Flow · Peak-End Moment</div>
+      </div>
+      <div class="toolbar-meta">PRD ref: <span>9.5.2 · 9.5.3</span> · 8 scenarios</div>
+    </div>
+    <div class="toolbar-section">
+      <span class="toolbar-label">Scenario</span>
+      <button class="scenario-btn active" data-scenario="instant">⚡ Instant Confirmed</button>
+      <button class="scenario-btn" data-scenario="scheduled">📅 Scheduled</button>
+      <button class="scenario-btn" data-scenario="otp-focus">🔢 OTP Focus</button>
+      <button class="scenario-btn" data-scenario="share-sheet">🔗 Share Tracking</button>
+      <button class="scenario-btn warn" data-scenario="receiver-pays">💸 Receiver Pays</button>
+      <button class="scenario-btn warn" data-scenario="hunting">🚨 Finding Partner</button>
+      <button class="scenario-btn" data-scenario="multi-stop">🛒 Multi-Stop OTPs</button>
+      <button class="scenario-btn danger" data-scenario="cancel-window">❌ Cancel Window</button>
+      <button class="replay-btn" id="replayBtn">↻ Restart</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- PHONE                                                                -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <div class="phone-wrap">
+    <div class="phone">
+
+      <div class="status-bar">
+        <div>9:41</div>
+        <div class="status-bar-icons">
+          <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor">
+            <rect x="0" y="7" width="3" height="4" rx="0.5" />
+            <rect x="4" y="5" width="3" height="6" rx="0.5" />
+            <rect x="8" y="2" width="3" height="9" rx="0.5" />
+            <rect x="12" y="0" width="3" height="11" rx="0.5" />
+          </svg>
+          <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor">
+            <path
+              d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z" />
+          </svg>
+          <svg width="27" height="13" viewBox="0 0 27 13" fill="none">
+            <rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5" />
+            <rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor" />
+            <path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="screen">
+
+        <!-- ═══════════ HERO ═══════════ -->
+        <div class="hero" id="hero">
+          <div class="confetti active" id="confetti"></div>
+          <div class="check-wrap">
+            <div class="check-ring"></div>
+            <div class="check-ring delay"></div>
+            <div class="check-circle">
+              <svg class="check-svg" viewBox="0 0 50 50">
+                <polyline points="14,25 22,33 38,17" />
+              </svg>
+            </div>
+          </div>
+          <div class="hero-title" id="heroTitle">Booking confirmed!</div>
+          <div class="hero-sub" id="heroSub">Partner is being assigned · Booking <strong>#LBP47K2N9</strong></div>
+        </div>
+
+        <!-- Body -->
+        <div class="body-scroll" id="bodyScroll">
+
+          <!-- Cancel free window -->
+          <div class="cancel-free-banner" id="cancelFreeBanner">
+            <div class="cancel-free-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+            </div>
+            <div class="cancel-free-text">
+              <div class="cancel-free-title">Free cancellation · Full refund</div>
+              <div class="cancel-free-sub">Until partner is assigned · ~<strong id="cancelTimer">4:30</strong> typical
+                window</div>
+            </div>
+            <button class="cancel-free-btn" id="cancelBookingBtn">Cancel</button>
+          </div>
+
+          <!-- Receiver pays banner -->
+          <div class="receiver-pays-banner" id="receiverPaysBanner">
+            <div class="receiver-pays-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            </div>
+            <div class="receiver-pays-text">
+              <div class="receiver-pays-title">Payment link sent to Priya</div>
+              <div class="receiver-pays-sub"><strong>+91 9876543220</strong> · 10 min to pay · Web UPI / Card only</div>
+            </div>
+            <div class="receiver-pays-timer" id="receiverPaysTimer">9:42</div>
+          </div>
+
+          <!-- ETA card -->
+          <div class="eta-card">
+            <div class="eta-icon-wrap" id="etaIconWrap">
+              <svg id="etaIcon" width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+            </div>
+            <div class="eta-text">
+              <div class="eta-label" id="etaLabel">PARTNER ETA</div>
+              <div class="eta-value" id="etaValue"><strong>30–45 min</strong></div>
+              <div class="eta-sub" id="etaSub">Picking up from <strong>Koramangala 1st Block</strong></div>
+            </div>
+          </div>
+
+          <!-- ═════ OTP CARD (Headline element for parcel) ═════ -->
+          <div class="otp-card" id="otpCard">
+            <div class="otp-card-header">
+              <div class="otp-card-label-wrap">
+                <div class="otp-card-label">DELIVERY OTP</div>
+                <div class="otp-card-title" id="otpCardTitle">Share with <strong style="font-weight:600;">Priya</strong>
+                  for handover</div>
+              </div>
+              <div class="otp-card-shield">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2L4 6v6c0 5 3.5 9 8 10 4.5-1 8-5 8-10V6l-8-4z" />
+                  <path d="M9 12l2 2 4-4" />
+                </svg>
+              </div>
+            </div>
+            <div class="otp-digits" id="otpDigits">
+              <div class="otp-digit">4</div>
+              <div class="otp-digit">8</div>
+              <div class="otp-digit">2</div>
+              <div class="otp-digit">7</div>
+            </div>
+            <div class="otp-actions">
+              <button class="otp-btn" id="copyOtpBtn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" />
+                  <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                </svg>
+                Copy OTP
+              </button>
+              <button class="otp-btn primary" id="shareOtpBtn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="18" cy="5" r="3" />
+                  <circle cx="6" cy="12" r="3" />
+                  <circle cx="18" cy="19" r="3" />
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                </svg>
+                Share OTP
+              </button>
+            </div>
+            <div class="otp-sms-status">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              <span><strong>OTP also sent to Priya via SMS</strong> · Receiver enters this for delivery</span>
+            </div>
+          </div>
+
+          <!-- Multi-stop OTPs (alternate display) -->
+          <div class="otp-multi" id="otpMulti">
+            <div class="otp-multi-header">
+              <div class="otp-multi-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2L4 6v6c0 5 3.5 9 8 10 4.5-1 8-5 8-10V6l-8-4z" />
+                  <path d="M9 12l2 2 4-4" />
+                </svg>
+                OTP per stop
+              </div>
+              <span style="font-size: 10px; color: var(--slate); font-weight: 600;">Sent via SMS</span>
+            </div>
+            <div class="otp-multi-list">
+              <div class="otp-multi-row">
+                <div class="otp-multi-pin s1">1</div>
+                <div style="flex:1;">
+                  <div class="otp-multi-name">Priya Sharma</div>
+                  <div class="otp-multi-name-sub">+91 9876543220 · Manyata Tech Park</div>
+                </div>
+                <div class="otp-multi-code">4827</div>
+              </div>
+              <div class="otp-multi-row">
+                <div class="otp-multi-pin s2">2</div>
+                <div style="flex:1;">
+                  <div class="otp-multi-name">Sunita Sharma</div>
+                  <div class="otp-multi-name-sub">+91 9876543230 · Indiranagar</div>
+                </div>
+                <div class="otp-multi-code">7301</div>
+              </div>
+              <div class="otp-multi-row">
+                <div class="otp-multi-pin s3">3</div>
+                <div style="flex:1;">
+                  <div class="otp-multi-name">Rohan Mehta</div>
+                  <div class="otp-multi-name-sub">+91 9876543240 · JP Nagar</div>
+                </div>
+                <div class="otp-multi-code">9658</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Booking details -->
+          <div class="card">
+            <div class="booking-id-row">
+              <div>
+                <div class="booking-id-label">BOOKING ID</div>
+                <div class="booking-id-value">#LBP47K2N9</div>
+              </div>
+              <button class="copy-btn" id="copyIdBtn">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" />
+                  <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                </svg>
+                Copy
+              </button>
+            </div>
+
+            <div class="booking-chips">
+              <div class="b-chip">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <path
+                    d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+                </svg>
+                Medium · 10 kg
+              </div>
+              <div class="b-chip fragile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                  <line x1="12" y1="9" x2="12" y2="13" />
+                </svg>
+                Fragile
+              </div>
+              <div class="b-chip cover">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <path d="M9 12l2 2 4-4" />
+                  <path d="M21 12c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
+                </svg>
+                ₹500–2K cover
+              </div>
+            </div>
+
+            <div class="booking-meta-row">
+              <div class="booking-meta-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+              </div>
+              <div class="booking-meta-text">
+                <strong>Koramangala</strong> → <strong id="dropMetaText">Manyata Tech Park</strong>
+                <div class="booking-meta-sub" id="distanceMetaSub">8.5 km · ~25 min route</div>
+              </div>
+            </div>
+
+            <div class="booking-meta-row">
+              <div class="booking-meta-icon"
+                style="background: linear-gradient(135deg, #C2B5F4, #6E5BC5); color: white;">UPI</div>
+              <div class="booking-meta-text">
+                <strong id="payerMeta">Sender paid via UPI</strong>
+                <div class="booking-meta-sub" id="payerMetaSub">9876543210@paytm · Payment received</div>
+              </div>
+              <div class="booking-meta-amount" id="totalAmount">₹148</div>
+            </div>
+
+            <!-- Payment locked + cancellation policy strip -->
+            <div class="policy-strip">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0110 0v4" />
+              </svg>
+              <div>
+                <strong>Payment mode locked</strong> after booking confirmation. To change, cancel and rebook.
+              </div>
+            </div>
+            <div class="policy-strip" style="margin-top: 6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+              </svg>
+              <div>
+                <strong>Cancellation:</strong> Free before partner assigned · ₹20 fee after partner assigned but before
+                pickup · Not allowed after pickup. <a id="cancelPolicyLink">Full terms</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Share tracking -->
+          <div class="share-card">
+            <div class="card-header">
+              <div class="card-title">Share tracking with receiver</div>
+            </div>
+
+            <div class="share-link-wrap">
+              <svg class="share-link-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" />
+              </svg>
+              <span class="share-link-url">
+                <span class="share-link-url-prefix">localbites.app/track/</span>p47k2n9
+              </span>
+              <button class="share-link-copy-btn" id="copyLinkBtn">Copy</button>
+            </div>
+
+            <div class="share-options">
+              <button class="share-option whatsapp" data-share="whatsapp">
+                <div class="share-option-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <path
+                      d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.71.306 1.263.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+                  </svg>
+                </div>
+                <div class="share-option-label">WhatsApp</div>
+              </button>
+              <button class="share-option sms" data-share="sms">
+                <div class="share-option-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+                  </svg>
+                </div>
+                <div class="share-option-label">SMS</div>
+              </button>
+              <button class="share-option copy" data-share="copy">
+                <div class="share-option-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="18" cy="5" r="3" />
+                    <circle cx="6" cy="12" r="3" />
+                    <circle cx="18" cy="19" r="3" />
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                  </svg>
+                </div>
+                <div class="share-option-label">More</div>
+              </button>
+            </div>
+
+            <div class="share-policy">
+              🔗 Tracking link is <strong>active until 2 hours after delivery</strong> is marked complete
+            </div>
+          </div>
+
+          <!-- What happens next -->
+          <div class="progress-card">
+            <div class="progress-title">What happens next</div>
+            <div class="progress-steps">
+              <div class="progress-line">
+                <div class="progress-line-fill"></div>
+              </div>
+              <div class="progress-step active">
+                <div class="progress-dot">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </div>
+                <div class="progress-label">Confirmed</div>
+              </div>
+              <div class="progress-step">
+                <div class="progress-dot">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path
+                      d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+                  </svg>
+                </div>
+                <div class="progress-label">Picked up</div>
+              </div>
+              <div class="progress-step">
+                <div class="progress-dot">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="1" y="3" width="15" height="13" rx="2" />
+                    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                    <circle cx="5.5" cy="18.5" r="2.5" />
+                    <circle cx="18.5" cy="18.5" r="2.5" />
+                  </svg>
+                </div>
+                <div class="progress-label">In transit</div>
+              </div>
+              <div class="progress-step">
+                <div class="progress-dot">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 12l2 2 4-4" />
+                    <path d="M21 12c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <div class="progress-label">Delivered (OTP)</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Help -->
+          <div class="help-card" id="helpCard">
+            <div class="help-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+            </div>
+            <div class="help-text">
+              <div class="help-title">Need help with this booking?</div>
+              <div class="help-sub">Edit address · Get support · 24/7 chat available</div>
+            </div>
+            <svg class="help-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </div>
+
+        </div>
+
+        <!-- Sticky bottom -->
+        <div class="action-bar">
+          <button class="secondary-btn" id="doneBtn">Done</button>
+          <button class="primary-btn" id="trackBtn">
+            Track Parcel
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Share sheet -->
+        <div class="share-sheet-overlay" id="shareSheetOverlay"></div>
+        <div class="share-sheet" id="shareSheet">
+          <div class="share-sheet-handle"></div>
+          <div class="share-sheet-title">Share tracking link</div>
+          <div class="share-sheet-options">
+            <button class="share-sheet-option" data-channel="whatsapp">
+              <div class="share-sheet-option-icon wa">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                  <path
+                    d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.71.306 1.263.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+                </svg>
+              </div>
+              <div class="share-sheet-option-label">WhatsApp</div>
+            </button>
+            <button class="share-sheet-option" data-channel="telegram">
+              <div class="share-sheet-option-icon tg">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                  <path
+                    d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z" />
+                </svg>
+              </div>
+              <div class="share-sheet-option-label">Telegram</div>
+            </button>
+            <button class="share-sheet-option" data-channel="sms">
+              <div class="share-sheet-option-icon sms">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+                </svg>
+              </div>
+              <div class="share-sheet-option-label">SMS</div>
+            </button>
+            <button class="share-sheet-option" data-channel="email">
+              <div class="share-sheet-option-icon email">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                  <polyline points="22,6 12,13 2,6" />
+                </svg>
+              </div>
+              <div class="share-sheet-option-label">Email</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Toast -->
+        <div class="toast" id="toast"></div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- PRD card -->
+  <div class="prd-card">
+    <strong>PRD 9.5.2 + 9.5.3 + Peak-End Rule alignment:</strong>
+    <strong>Animated checkmark</strong> + confetti hero · Booking ID prominent · <strong>Partner ETA 30-45 min</strong>
+    for instant or scheduled slot · <strong>4-digit OTP card</strong> (centerpiece per PRD: "OTP-based delivery
+    confirmation, 4 digit OTP to receiver via SMS") · <strong>Share tracking link</strong> (per PRD: "active until 2
+    hours after delivery") via WhatsApp/SMS/Copy · <strong>Multi-stop OTP per stop</strong> · <strong>Receiver pays ·
+      Web UPI/Card only · 10 min · 1 retry</strong> · <strong>Payment mode locked after confirmation</strong> ·
+    <strong>Cancellation ladder disclosed</strong> (Free / ₹20 fee / Not allowed) · 10-min "no partner found" fallback ·
+    <strong>Free cancel</strong> until partner assigned · 4-state grocery progress preview
+  </div>
+
+  <script>
+    // ── State ──
+    let activeScenario = 'instant';
+    let cancelTimerSec = 270;  // 4:30 typical free-cancel window
+    let receiverTimerSec = 582; // 9:42 mm:ss
+    let cancelInterval = null;
+    let receiverInterval = null;
+
+    // ── Refs ──
+    const hero = document.getElementById('hero');
+    const heroTitle = document.getElementById('heroTitle');
+    const heroSub = document.getElementById('heroSub');
+    const confetti = document.getElementById('confetti');
+    const cancelFreeBanner = document.getElementById('cancelFreeBanner');
+    const cancelTimer = document.getElementById('cancelTimer');
+    const receiverPaysBanner = document.getElementById('receiverPaysBanner');
+    const receiverPaysTimer = document.getElementById('receiverPaysTimer');
+    const etaIconWrap = document.getElementById('etaIconWrap');
+    const etaLabel = document.getElementById('etaLabel');
+    const etaValue = document.getElementById('etaValue');
+    const etaSub = document.getElementById('etaSub');
+    const otpCard = document.getElementById('otpCard');
+    const otpCardTitle = document.getElementById('otpCardTitle');
+    const otpDigits = document.getElementById('otpDigits');
+    const otpMulti = document.getElementById('otpMulti');
+    const dropMetaText = document.getElementById('dropMetaText');
+    const distanceMetaSub = document.getElementById('distanceMetaSub');
+    const payerMeta = document.getElementById('payerMeta');
+    const payerMetaSub = document.getElementById('payerMetaSub');
+    const totalAmount = document.getElementById('totalAmount');
+    const shareSheetOverlay = document.getElementById('shareSheetOverlay');
+    const shareSheet = document.getElementById('shareSheet');
+    const replayBtn = document.getElementById('replayBtn');
+    const scenarioBtns = document.querySelectorAll('.scenario-btn');
+    const toast = document.getElementById('toast');
+    const bodyScroll = document.getElementById('bodyScroll');
+
+    function showToast(msg, type = 'default') {
+      let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+      if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+      if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+      if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+      toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+      toast.innerHTML = icon + ' <span>' + msg + '</span>';
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+    }
+
+    // ── Confetti ──
+    function generateConfetti() {
+      const colors = ['#FFC01F', '#DE980D', '#FFFFFF', '#92CAAF', '#DEF3DF'];
+      confetti.innerHTML = '';
+      for (let i = 0; i < 28; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + '%';
+        piece.style.top = Math.random() * 30 + '%';
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDelay = (Math.random() * 0.6) + 's';
+        piece.style.width = (4 + Math.random() * 8) + 'px';
+        piece.style.height = piece.style.width;
+        if (Math.random() > 0.5) piece.style.borderRadius = '50%';
+        confetti.appendChild(piece);
+      }
+    }
+
+    function replayHeroAnimation() {
+      confetti.classList.remove('active');
+      void confetti.offsetWidth;
+      confetti.classList.add('active');
+      generateConfetti();
+
+      const checkCircle = hero.querySelector('.check-circle');
+      const checkSvg = hero.querySelector('.check-svg');
+      if (checkCircle && checkSvg) {
+        checkCircle.style.animation = 'none';
+        checkSvg.style.animation = 'none';
+        void checkCircle.offsetWidth;
+        checkCircle.style.animation = 'checkScale 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s forwards';
+        checkSvg.style.animation = 'checkDraw 0.5s cubic-bezier(0.65, 0, 0.45, 1) 0.6s forwards';
+      }
+      heroTitle.style.animation = 'none';
+      heroSub.style.animation = 'none';
+      void heroTitle.offsetWidth;
+      heroTitle.style.animation = 'fadeUp 0.5s ease-out 0.5s forwards';
+      heroSub.style.animation = 'fadeUp 0.5s ease-out 0.7s forwards';
+    }
+
+    // ── Cancel timer ──
+    function startCancelTimer() {
+      cancelTimerSec = 270;
+      updateCancelTimerDisplay();
+      if (cancelInterval) clearInterval(cancelInterval);
+      cancelInterval = setInterval(() => {
+        cancelTimerSec--;
+        if (cancelTimerSec <= 0) {
+          clearInterval(cancelInterval);
+          cancelFreeBanner.classList.remove('visible');
+          showToast('Free cancel window expired · Partner being assigned');
+          return;
+        }
+        updateCancelTimerDisplay();
+      }, 1000);
+    }
+    function updateCancelTimerDisplay() {
+      const m = Math.floor(cancelTimerSec / 60);
+      const s = cancelTimerSec % 60;
+      cancelTimer.textContent = `${m}:${s.toString().padStart(2, '0')}`;
+    }
+
+    // ── Receiver-pays timer ──
+    function startReceiverTimer() {
+      receiverTimerSec = 582; // 9:42
+      updateReceiverTimerDisplay();
+      if (receiverInterval) clearInterval(receiverInterval);
+      receiverInterval = setInterval(() => {
+        receiverTimerSec--;
+        if (receiverTimerSec <= 0) {
+          clearInterval(receiverInterval);
+          showToast('Payment window expired · 1 retry remaining', 'warn');
+          return;
+        }
+        updateReceiverTimerDisplay();
+      }, 1000);
+    }
+    function updateReceiverTimerDisplay() {
+      const m = Math.floor(receiverTimerSec / 60);
+      const s = receiverTimerSec % 60;
+      receiverPaysTimer.textContent = `${m}:${s.toString().padStart(2, '0')}`;
+    }
+
+    // ── OTP digit flash ──
+    function flashOtpDigits() {
+      const digits = otpDigits.querySelectorAll('.otp-digit');
+      digits.forEach((d, i) => {
+        setTimeout(() => {
+          d.classList.add('flash');
+          setTimeout(() => d.classList.remove('flash'), 400);
+        }, i * 120);
+      });
+    }
+
+    // ── Actions ──
+    document.getElementById('copyOtpBtn').addEventListener('click', () => {
+      flashOtpDigits();
+      showToast('OTP 4827 copied', 'success');
+    });
+    document.getElementById('shareOtpBtn').addEventListener('click', () => {
+      showToast('→ Share OTP via WhatsApp / SMS', 'success');
+    });
+    document.getElementById('copyIdBtn').addEventListener('click', () => {
+      showToast('Booking ID #LBP47K2N9 copied', 'success');
+    });
+    document.getElementById('copyLinkBtn').addEventListener('click', () => {
+      showToast('Tracking link copied', 'success');
+    });
+
+    // Share options
+    document.querySelectorAll('.share-option').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ch = btn.getAttribute('data-share');
+        if (ch === 'copy') {
+          openShareSheet();
+          return;
+        }
+        const labels = { whatsapp: 'WhatsApp', sms: 'SMS' };
+        showToast(`Sharing via ${labels[ch]}...`, 'success');
+      });
+    });
+
+    // Share sheet
+    function openShareSheet() {
+      shareSheetOverlay.classList.add('active');
+      shareSheet.classList.add('active');
+    }
+    function closeShareSheet() {
+      shareSheetOverlay.classList.remove('active');
+      shareSheet.classList.remove('active');
+    }
+    shareSheetOverlay.addEventListener('click', closeShareSheet);
+    document.querySelectorAll('.share-sheet-option').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ch = btn.getAttribute('data-channel');
+        const labels = { whatsapp: 'WhatsApp', telegram: 'Telegram', sms: 'SMS', email: 'Email' };
+        closeShareSheet();
+        showToast(`Sharing via ${labels[ch]}...`, 'success');
+      });
+    });
+
+    // Cancel button
+    document.getElementById('cancelBookingBtn').addEventListener('click', () => {
+      showToast('Booking cancelled · ₹148 refund initiated', 'warn');
+      if (cancelInterval) clearInterval(cancelInterval);
+      cancelFreeBanner.classList.remove('visible');
+    });
+
+    // Help and bottom
+    document.getElementById('cancelPolicyLink').addEventListener('click', () => showToast('→ Full cancellation & refund terms'));
+    document.getElementById('helpCard').addEventListener('click', () => showToast('→ Edit booking or contact support'));
+    document.getElementById('doneBtn').addEventListener('click', () => showToast('← Back to Home'));
+    document.getElementById('trackBtn').addEventListener('click', () => showToast('→ Live parcel tracking (Screen 26)', 'success'));
+
+    // ── Reset for scenarios ──
+    function reset() {
+      if (cancelInterval) { clearInterval(cancelInterval); cancelInterval = null; }
+      if (receiverInterval) { clearInterval(receiverInterval); receiverInterval = null; }
+
+      // Reset hero
+      hero.classList.remove('hero-hunting');
+      heroTitle.textContent = 'Booking confirmed!';
+      heroSub.innerHTML = 'Partner is being assigned · Booking <strong>#LBP47K2N9</strong>';
+
+      // Reset eta — rebuild the icon's INNER content, keep wrapper stable so refs stay valid
+      etaIconWrap.className = 'eta-icon-wrap';
+      etaIconWrap.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
+      etaLabel.textContent = 'PARTNER ETA';
+      etaValue.innerHTML = '<strong>30–45 min</strong>';
+      etaSub.innerHTML = 'Picking up from <strong>Koramangala 1st Block</strong>';
+
+      // Reset banners and cards
+      cancelFreeBanner.classList.remove('visible');
+      receiverPaysBanner.classList.remove('visible');
+      otpCard.style.display = '';
+      otpMulti.classList.remove('visible');
+      closeShareSheet();
+
+      // Reset booking meta
+      dropMetaText.textContent = 'Manyata Tech Park';
+      distanceMetaSub.textContent = '8.5 km · ~25 min route';
+      payerMeta.textContent = 'Sender paid via UPI';
+      payerMetaSub.textContent = '9876543210@paytm · Payment received';
+      totalAmount.textContent = '₹148';
+      otpCardTitle.innerHTML = 'Share with <strong style="font-weight:600;">Priya</strong> for handover';
+
+      bodyScroll.scrollTop = 0;
+      replayHeroAnimation();
+    }
+
+    function runScenario(scenario) {
+      activeScenario = scenario;
+      reset();
+
+      if (scenario === 'instant') {
+        // Default
+      }
+      else if (scenario === 'scheduled') {
+        // Calendar icon — replace icon content inside stable wrapper
+        etaIconWrap.classList.add('scheduled');
+        etaIconWrap.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+        etaLabel.textContent = 'SCHEDULED PICKUP';
+        etaValue.innerHTML = '<strong>Tomorrow · 9:00–9:30 AM</strong>';
+        etaSub.innerHTML = 'Partner will arrive in your <strong>30-min slot</strong>';
+        heroSub.innerHTML = 'Slot booked · Booking <strong>#LBP47K2N9</strong>';
+      }
+      else if (scenario === 'otp-focus') {
+        setTimeout(() => {
+          otpCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 400);
+        setTimeout(() => flashOtpDigits(), 1100);
+        setTimeout(() => showToast('OTP 4827 — share with Priya for handover', 'success'), 1500);
+      }
+      else if (scenario === 'share-sheet') {
+        setTimeout(() => openShareSheet(), 600);
+      }
+      else if (scenario === 'receiver-pays') {
+        receiverPaysBanner.classList.add('visible');
+        payerMeta.textContent = 'Receiver pays — link sent';
+        payerMetaSub.textContent = 'Priya · 10 min · Web UPI / Card · 1 retry';
+        totalAmount.textContent = 'Pending';
+        startReceiverTimer();
+        setTimeout(() => showToast('Payment link sent to Priya · 10 min to pay', 'warn'), 400);
+      }
+      else if (scenario === 'hunting') {
+        hero.classList.add('hero-hunting');
+        heroTitle.innerHTML = 'Looking for a partner...';
+        heroSub.innerHTML = 'High demand in your area · Booking <strong>#LBP47K2N9</strong>';
+        etaIconWrap.classList.add('hunting');
+        etaLabel.textContent = 'STATUS';
+        etaValue.innerHTML = '<span class="hunting-spinner"></span><strong>Searching nearby...</strong>';
+        etaSub.innerHTML = "If no partner accepts in 10 min, you can <strong>schedule</strong> or <strong>cancel free</strong>";
+        setTimeout(() => showToast('Searching for partners · Free cancel anytime', 'warn'), 400);
+      }
+      else if (scenario === 'multi-stop') {
+        otpCard.style.display = 'none';
+        otpMulti.classList.add('visible');
+        dropMetaText.textContent = '3 drops';
+        distanceMetaSub.textContent = '12.4 km route · Hebbal → Indiranagar → JP Nagar';
+        totalAmount.textContent = '₹248';
+        heroSub.innerHTML = 'Multi-stop booking · Booking <strong>#LBP47K2N9</strong>';
+        setTimeout(() => {
+          otpMulti.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 500);
+        setTimeout(() => showToast('Each drop has a unique OTP for handover', 'success'), 1100);
+      }
+      else if (scenario === 'cancel-window') {
+        cancelFreeBanner.classList.add('visible');
+        startCancelTimer();
+        setTimeout(() => {
+          cancelFreeBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 400);
+        setTimeout(() => showToast('Free cancel until partner assigned · No fee', 'warn'), 800);
+      }
+    }
+
+    scenarioBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        scenarioBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        runScenario(btn.dataset.scenario);
+      });
+    });
+
+    replayBtn.addEventListener('click', () => {
+      const activeBtn = document.querySelector('.scenario-btn.active');
+      runScenario(activeBtn.dataset.scenario);
+    });
+
+    // ── Init ──
+    runScenario('instant');
+  </script>
+
+</body>
+
+</html>

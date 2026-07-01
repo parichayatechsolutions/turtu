@@ -1,0 +1,2259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S01 — Home Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          brand: {
+            midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+            steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+            gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+            mist: '#E1E4EC', paper: '#F5F5F5'
+          }
+        }
+      }
+    }
+  }
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* ── Dev Toolbar ── */
+  .toolbar {
+    max-width: 1100px;
+    margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px; font-weight: 500; color: white;
+  }
+  .toolbar-meta {
+    font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto;
+  }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase;
+    margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05);
+    color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09);
+    color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest);
+    color: white;
+    border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active {
+    background: var(--gold); color: var(--ink); border-color: var(--gold);
+  }
+  .scenario-btn.danger.active {
+    background: var(--danger); border-color: var(--danger);
+  }
+  .replay-btn {
+    background: rgba(255,192,31,0.12);
+    color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    margin-left: auto;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: all 0.15s;
+  }
+
+  /* ── Phone Frame ── */
+  .phone-wrap {
+    display: flex; justify-content: center; perspective: 1200px;
+  }
+  .phone {
+    width: 390px;
+    height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden;
+    position: relative;
+    box-shadow:
+      inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: '';
+    position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e;
+    border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px;
+    z-index: 50;
+    font-size: 14px; font-weight: 600;
+    color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+  .status-bar.dark { color: white; }
+
+  /* ── Screen container ── */
+  .screen {
+    position: absolute;
+    inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Top header (location + search) ── */
+  .top-header {
+    background: linear-gradient(180deg, #001D2F 0%, #00385A 100%);
+    padding: 47px 0 16px;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .top-header::after {
+    content: '';
+    position: absolute;
+    bottom: -16px; left: 0; right: 0;
+    height: 16px;
+    background: var(--paper);
+    border-radius: 16px 16px 0 0;
+  }
+
+  /* Location bar */
+  .location-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 20px 4px;
+    cursor: pointer;
+  }
+  .location-info { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; }
+  .location-pin {
+    width: 32px; height: 32px;
+    background: rgba(255,192,31,0.15);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    color: var(--amber);
+    margin-top: 2px;
+  }
+  .location-text { flex: 1; min-width: 0; }
+  .location-label {
+    font-size: 10px;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .location-area {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: white;
+    display: flex; align-items: center; gap: 4px;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .location-area svg { flex-shrink: 0; }
+  .location-sub {
+    font-size: 11px;
+    color: rgba(255,255,255,0.5);
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .header-actions { display: flex; gap: 8px; }
+  .header-icon-btn {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: white;
+    position: relative;
+    transition: all 0.15s;
+  }
+  .header-icon-btn:active { transform: scale(0.94); }
+  .header-icon-btn:hover { background: rgba(255,255,255,0.12); }
+  .header-icon-btn .badge {
+    position: absolute; top: -3px; right: -3px;
+    background: var(--amber);
+    color: var(--ink);
+    font-size: 9px;
+    font-weight: 700;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid var(--ink);
+  }
+
+  /* Search bar */
+  .search-bar {
+    margin: 12px 20px 0;
+    background: white;
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+    transition: all 0.15s;
+  }
+  .search-bar:active { transform: scale(0.98); }
+  .search-bar svg { color: var(--slate); flex-shrink: 0; }
+  .search-bar-text {
+    flex: 1;
+    color: var(--slate);
+    font-size: 14px;
+  }
+  .search-bar-text .typing {
+    display: inline-block;
+    border-right: 2px solid var(--forest);
+    padding-right: 2px;
+    animation: blink 1s infinite;
+  }
+  @keyframes blink { 0%,100% { border-color: transparent; } 50% { border-color: var(--forest); } }
+  .search-bar .mic {
+    color: var(--forest);
+    cursor: pointer;
+    padding: 4px;
+  }
+
+  /* GPS denied banner */
+  .gps-banner {
+    margin: 10px 20px 0;
+    background: #fff8e1;
+    border: 1px solid #ffe082;
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px;
+    color: #92400e;
+  }
+  .gps-banner svg { flex-shrink: 0; color: var(--gold); }
+  .gps-banner-text { flex: 1; line-height: 1.4; }
+  .gps-banner-text strong { font-weight: 700; }
+  .gps-banner-action {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .gps-banner-action:hover { background: rgba(222,152,13,0.1); }
+
+  /* ── Body scroll area ── */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 0 100px;
+    background: var(--paper);
+    position: relative;
+    z-index: 2;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── No coverage state ── */
+  .no-coverage {
+    display: flex; flex-direction: column;
+    align-items: center; text-align: center;
+    padding: 60px 32px 0;
+  }
+  .no-coverage-icon {
+    width: 96px; height: 96px;
+    background: white;
+    border: 1px solid var(--mist);
+    border-radius: 26px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 20px;
+    color: var(--slate);
+  }
+  .no-coverage-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 10px;
+    line-height: 1.3;
+  }
+  .no-coverage-desc {
+    font-size: 14px;
+    color: var(--slate);
+    line-height: 1.6;
+    max-width: 280px;
+    margin-bottom: 28px;
+  }
+  .no-coverage-card {
+    background: white;
+    border: 1px solid var(--mist);
+    border-radius: 16px;
+    padding: 18px;
+    width: 100%;
+    box-shadow: 0 4px 16px rgba(0,29,47,0.06);
+  }
+  .no-coverage-card-label {
+    font-size: 11px;
+    color: var(--slate);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 6px;
+    text-align: left;
+  }
+  .no-coverage-card-text {
+    font-size: 14px;
+    color: var(--ink);
+    text-align: left;
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+  .no-coverage-card-text strong { font-weight: 600; }
+  .notify-btn {
+    width: 100%; height: 44px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+  }
+  .notify-btn:active { transform: scale(0.98); }
+
+  /* ── Service tiles ── */
+  .service-grid {
+    padding: 16px 16px 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .service-tile {
+    background: white;
+    border-radius: 18px;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    box-shadow: 0 2px 12px rgba(0,29,47,0.06);
+    position: relative;
+    overflow: hidden;
+    height: 110px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .service-tile:active { transform: scale(0.97); }
+  .service-tile:hover { box-shadow: 0 8px 20px rgba(0,29,47,0.10); }
+  .service-tile-icon-wrap {
+    width: 52px; height: 52px;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    position: relative;
+    z-index: 2;
+  }
+  .service-tile-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 1px;
+  }
+  .service-tile-sub {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.3;
+  }
+  .service-tile-bg {
+    position: absolute;
+    top: -20px; right: -20px;
+    width: 90px; height: 90px;
+    border-radius: 50%;
+    opacity: 0.12;
+  }
+  .tile-food .service-tile-icon-wrap { background: linear-gradient(135deg, #FFE9A8, #FFC01F); }
+  .tile-food .service-tile-bg { background: var(--amber); }
+  .tile-grocery .service-tile-icon-wrap { background: linear-gradient(135deg, #DEF3DF, #92CAAF); }
+  .tile-grocery .service-tile-bg { background: var(--forest); }
+  .tile-parcel .service-tile-icon-wrap { background: linear-gradient(135deg, #FCE7E7, #FBA5A5); }
+  .tile-parcel .service-tile-bg { background: #DC2626; }
+  .tile-stores .service-tile-icon-wrap { background: linear-gradient(135deg, #E0F1FA, #B0CFE0); }
+  .tile-stores .service-tile-bg { background: var(--steel); }
+
+  /* ── Section header ── */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 20px 12px;
+  }
+  .section-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .section-action {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--forest);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 6px 8px;
+    border-radius: 6px;
+  }
+  .section-action:hover { background: rgba(0,141,103,0.08); }
+
+  /* ── Active orders banner ── */
+  .active-orders {
+    padding: 12px 0 0 20px;
+    overflow-x: auto;
+    display: flex;
+    gap: 10px;
+    scroll-behavior: smooth;
+  }
+  .active-orders::-webkit-scrollbar { display: none; }
+  .active-order-card {
+    flex-shrink: 0;
+    width: 280px;
+    background: var(--ink);
+    color: white;
+    border-radius: 16px;
+    padding: 14px 16px;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.20);
+    transition: all 0.18s;
+    position: relative;
+    overflow: hidden;
+  }
+  .active-order-card:active { transform: scale(0.98); }
+  .active-order-card.green {
+    background: linear-gradient(135deg, var(--forest), var(--pine));
+  }
+  .active-order-card.amber {
+    background: linear-gradient(135deg, var(--gold), #B57500);
+  }
+  .active-order-card::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 100px; height: 100px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 50%;
+  }
+  .ao-icon {
+    width: 44px; height: 44px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+    z-index: 2;
+  }
+  .ao-content { flex: 1; min-width: 0; z-index: 2; }
+  .ao-status {
+    font-size: 10px;
+    color: rgba(255,255,255,0.65);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 3px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .ao-pulse {
+    width: 6px; height: 6px;
+    background: var(--amber);
+    border-radius: 50%;
+    animation: pulseDot 1.4s ease-in-out infinite;
+  }
+  @keyframes pulseDot {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.7); }
+  }
+  .ao-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ao-eta {
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+  }
+  .ao-eta strong { color: white; font-weight: 600; }
+  .ao-arrow {
+    color: rgba(255,255,255,0.6);
+    flex-shrink: 0;
+    z-index: 2;
+  }
+
+  /* ── Offers section ── */
+  .offers-scroll {
+    padding: 12px 0 0 20px;
+    overflow-x: auto;
+    display: flex;
+    gap: 10px;
+  }
+  .offers-scroll::-webkit-scrollbar { display: none; }
+  .offer-card {
+    flex-shrink: 0;
+    width: 240px;
+    height: 120px;
+    border-radius: 16px;
+    padding: 14px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    transition: transform 0.15s;
+  }
+  .offer-card:active { transform: scale(0.97); }
+  .offer-card.amber {
+    background: linear-gradient(135deg, #FFC01F, #DE980D);
+    color: var(--ink);
+  }
+  .offer-card.forest {
+    background: linear-gradient(135deg, #008D67, #306B30);
+    color: white;
+  }
+  .offer-card.steel {
+    background: linear-gradient(135deg, #33617E, #001D2F);
+    color: white;
+  }
+  .offer-card::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 110px; height: 110px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 50%;
+  }
+  .offer-card::after {
+    content: '';
+    position: absolute;
+    bottom: -20px; left: -20px;
+    width: 80px; height: 80px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 50%;
+  }
+  .offer-emoji {
+    font-size: 24px;
+    z-index: 2;
+  }
+  .offer-content { z-index: 2; }
+  .offer-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+  .offer-code {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  .offer-code code {
+    background: rgba(0,0,0,0.15);
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 4px;
+    font-family: 'DM Sans', monospace;
+  }
+  .offer-card.amber .offer-code code { background: rgba(0,29,47,0.15); }
+
+  /* ── Recently Ordered ── */
+  .recently-scroll {
+    padding: 12px 0 0 20px;
+    overflow-x: auto;
+    display: flex;
+    gap: 12px;
+  }
+  .recently-scroll::-webkit-scrollbar { display: none; }
+  .recently-card {
+    flex-shrink: 0;
+    width: 140px;
+    background: white;
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0,29,47,0.05);
+    transition: transform 0.15s;
+  }
+  .recently-card:active { transform: scale(0.97); }
+  .recently-img {
+    width: 100%;
+    height: 90px;
+    background: linear-gradient(135deg, #FFE9A8, #FFC01F);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+    position: relative;
+  }
+  .recently-img.veg { background: linear-gradient(135deg, #DEF3DF, #92CAAF); }
+  .recently-img.bakery { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+  .recently-img.cafe { background: linear-gradient(135deg, #E0D5C5, #8B6F47); }
+  .recently-reorder {
+    position: absolute;
+    top: 6px; right: 6px;
+    background: rgba(255,255,255,0.95);
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--forest);
+    letter-spacing: 0.04em;
+  }
+  .recently-body {
+    padding: 8px 10px 10px;
+  }
+  .recently-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .recently-meta {
+    font-size: 10px;
+    color: var(--slate);
+  }
+
+  /* ── Filter chips ── */
+  .filter-row {
+    padding: 10px 0 0 20px;
+    overflow-x: auto;
+    display: flex;
+    gap: 8px;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .filter-chip {
+    flex-shrink: 0;
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 100px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--slate);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 5px;
+    white-space: nowrap;
+  }
+  .filter-chip:active { transform: scale(0.96); }
+  .filter-chip.active {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+  .filter-chip svg { width: 12px; height: 12px; }
+
+  /* ── Nearby Stores ── */
+  .nearby-scroll {
+    padding: 12px 0 0 20px;
+    overflow-x: auto;
+    display: flex;
+    gap: 12px;
+  }
+  .nearby-scroll::-webkit-scrollbar { display: none; }
+  .store-card {
+    flex-shrink: 0;
+    width: 160px;
+    background: white;
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0,29,47,0.05);
+    transition: transform 0.15s;
+  }
+  .store-card:active { transform: scale(0.97); }
+  .store-img {
+    width: 100%;
+    height: 96px;
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 38px;
+  }
+  .store-img.s1 { background: linear-gradient(135deg, #FCE7E7, #FBA5A5); }
+  .store-img.s2 { background: linear-gradient(135deg, #E0F1FA, #B0CFE0); }
+  .store-img.s3 { background: linear-gradient(135deg, #FFE9A8, #FFC01F); }
+  .store-img.s4 { background: linear-gradient(135deg, #F3E8FF, #C4B5FD); }
+  .store-tag {
+    position: absolute;
+    top: 6px; left: 6px;
+    background: rgba(255,255,255,0.95);
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .store-tag.live { background: var(--forest); color: white; }
+  .store-tag.live::before {
+    content: ''; display: inline-block;
+    width: 5px; height: 5px;
+    background: var(--amber);
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+    transform: translateY(-1px);
+  }
+  .store-body { padding: 10px 12px 12px; }
+  .store-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .store-meta {
+    font-size: 11px;
+    color: var(--slate);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .store-meta .dot {
+    width: 3px; height: 3px;
+    background: var(--mist);
+    border-radius: 50%;
+  }
+
+  /* ── Popular Restaurants ── */
+  .restaurants-list { padding: 0 20px; }
+  .restaurant-card {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    cursor: pointer;
+    box-shadow: 0 2px 12px rgba(0,29,47,0.05);
+    transition: transform 0.15s;
+  }
+  .restaurant-card:active { transform: scale(0.99); }
+  .restaurant-card:hover { box-shadow: 0 8px 20px rgba(0,29,47,0.10); }
+  .rest-img {
+    height: 140px;
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 56px;
+  }
+  .rest-img.r1 { background: linear-gradient(135deg, #FFE9A8 0%, #DE980D 100%); }
+  .rest-img.r2 { background: linear-gradient(135deg, #F3D4B5 0%, #B85450 100%); }
+  .rest-img.r3 { background: linear-gradient(135deg, #DEF3DF 0%, #008D67 100%); }
+  .rest-offer {
+    position: absolute;
+    bottom: 8px; left: 8px;
+    background: var(--ink);
+    color: white;
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .rest-offer svg { color: var(--amber); }
+  .rest-fav {
+    position: absolute;
+    top: 8px; right: 8px;
+    width: 32px; height: 32px;
+    background: rgba(255,255,255,0.9);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--slate);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .rest-fav:hover { color: var(--danger); background: white; }
+  .rest-body { padding: 14px; }
+  .rest-row1 {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .rest-name {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .rest-rating {
+    background: var(--forest);
+    color: white;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex; align-items: center; gap: 3px;
+  }
+  .rest-cuisine {
+    font-size: 13px;
+    color: var(--slate);
+    margin-bottom: 8px;
+  }
+  .rest-meta {
+    display: flex; align-items: center; gap: 12px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--mist);
+    font-size: 12px;
+    color: var(--slate);
+  }
+  .rest-meta-item {
+    display: flex; align-items: center; gap: 4px;
+  }
+  .rest-meta-item svg { color: var(--slate); }
+  .rest-meta-item strong { color: var(--ink); font-weight: 600; }
+
+  /* Sort + filter bar */
+  .sort-filter-row {
+    padding: 0 20px 12px;
+    display: flex; gap: 8px;
+    overflow-x: auto;
+  }
+  .sort-filter-row::-webkit-scrollbar { display: none; }
+
+  .city-banner {
+    margin: 16px 20px 0;
+    background: white;
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px;
+    color: var(--slate);
+  }
+  .city-banner svg { color: var(--steel); flex-shrink: 0; }
+  .city-banner strong { color: var(--ink); font-weight: 600; }
+
+  /* ── Skeleton loaders ── */
+  .skeleton {
+    background: linear-gradient(90deg, #e8eaed 25%, #f5f5f5 50%, #e8eaed 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 8px;
+  }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  .sk-tile {
+    height: 110px; border-radius: 18px;
+  }
+  .sk-card-rest {
+    height: 220px; border-radius: 16px; margin-bottom: 12px;
+  }
+  .sk-banner {
+    width: 280px; height: 76px;
+    flex-shrink: 0;
+    border-radius: 16px;
+  }
+  .sk-store {
+    width: 160px; height: 160px;
+    flex-shrink: 0;
+    border-radius: 14px;
+  }
+  .sk-line {
+    height: 14px;
+    margin-bottom: 8px;
+  }
+
+  /* ── Bottom tab bar ── */
+  .tab-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 80px;
+    background: white;
+    border-top: 1px solid var(--mist);
+    display: flex; align-items: center;
+    padding: 8px 8px 18px;
+    z-index: 10;
+  }
+  .tab-item {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 4px;
+    cursor: pointer;
+    color: var(--slate);
+    transition: color 0.15s;
+  }
+  .tab-item.active { color: var(--forest); }
+  .tab-item:active { transform: scale(0.94); }
+  .tab-icon {
+    width: 26px; height: 26px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tab-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .tab-item.active .tab-label { font-weight: 700; }
+
+  /* ── Search overlay ── */
+  .search-overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--paper);
+    display: none;
+    flex-direction: column;
+    z-index: 20;
+    animation: searchIn 280ms cubic-bezier(0,0,0.2,1) both;
+  }
+  .search-overlay.active { display: flex; }
+  @keyframes searchIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .search-overlay-top {
+    background: white;
+    padding: 47px 16px 12px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid var(--mist);
+  }
+  .search-cancel {
+    background: transparent;
+    border: none;
+    color: var(--slate);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 6px 8px;
+    flex-shrink: 0;
+  }
+  .search-cancel:hover { color: var(--ink); }
+  .search-overlay-input {
+    flex: 1;
+    background: var(--paper);
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .search-overlay-input:focus-within {
+    border-color: var(--forest);
+    background: white;
+  }
+  .search-overlay-input input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 14px;
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+  }
+  .search-clear {
+    color: var(--slate);
+    cursor: pointer;
+    padding: 2px;
+    display: none;
+  }
+  .search-clear.visible { display: block; }
+  .search-overlay-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px;
+  }
+  .search-overlay-body::-webkit-scrollbar { display: none; }
+
+  .search-section-title {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--slate);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin: 16px 0 12px;
+  }
+  .search-section-title:first-child { margin-top: 4px; }
+  .search-section-title button {
+    background: transparent; border: none;
+    color: var(--forest);
+    font-size: 11px; font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 4px;
+  }
+
+  .recent-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0;
+    cursor: pointer;
+    border-bottom: 1px solid var(--mist);
+  }
+  .recent-item:last-child { border-bottom: none; }
+  .recent-icon {
+    width: 36px; height: 36px;
+    background: white;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--slate);
+    flex-shrink: 0;
+  }
+  .recent-text {
+    flex: 1;
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .recent-remove {
+    background: transparent;
+    border: none;
+    color: var(--slate);
+    cursor: pointer;
+    padding: 6px;
+    flex-shrink: 0;
+  }
+  .recent-remove:hover { color: var(--danger); }
+
+  .trending-chips {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .trending-chip {
+    background: white;
+    border: 1px solid var(--mist);
+    border-radius: 100px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .trending-chip:hover { background: var(--frost); border-color: var(--sage); }
+  .trending-chip .fire { color: #DC2626; }
+
+  /* Search results grouped */
+  .search-result-group { margin-bottom: 20px; }
+  .search-result-card {
+    background: white;
+    border-radius: 12px;
+    padding: 12px;
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .search-result-card:active { transform: scale(0.98); }
+  .search-result-img {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .search-result-img.food { background: linear-gradient(135deg, #FFE9A8, #FFC01F); }
+  .search-result-img.grocery { background: linear-gradient(135deg, #DEF3DF, #92CAAF); }
+  .search-result-img.store { background: linear-gradient(135deg, #E0F1FA, #B0CFE0); }
+  .search-result-text { flex: 1; min-width: 0; }
+  .search-result-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .search-result-meta {
+    font-size: 11px;
+    color: var(--slate);
+  }
+
+  .no-results {
+    padding: 60px 20px;
+    text-align: center;
+    display: flex; flex-direction: column;
+    align-items: center;
+  }
+  .no-results-icon {
+    width: 80px; height: 80px;
+    background: white;
+    border: 1px solid var(--mist);
+    border-radius: 22px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 16px;
+    color: var(--slate);
+  }
+  .no-results-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .no-results-desc {
+    font-size: 13px;
+    color: var(--slate);
+    max-width: 240px;
+    line-height: 1.5;
+    margin-bottom: 20px;
+  }
+  .no-results-btn {
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    height: 44px;
+    padding: 0 22px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 100px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.3);
+    z-index: 50;
+    display: none;
+    animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-width: 320px;
+  }
+  .toast.visible { display: block; }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 20px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Home Dashboard</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 1 · Screen 4 of 5 · Home Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.2.1 · 9.2.2</span> · 8 scenarios</div>
+  </div>
+
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">🏠 Default (Loaded)</button>
+    <button class="scenario-btn" data-scenario="loading">⏳ Loading State</button>
+    <button class="scenario-btn warn" data-scenario="gps-denied">📍 GPS Denied</button>
+    <button class="scenario-btn danger" data-scenario="no-coverage">🚫 No Coverage</button>
+    <button class="scenario-btn" data-scenario="city-level">🌍 Location Off</button>
+    <button class="scenario-btn" data-scenario="first-time">🆕 First-time User</button>
+    <button class="scenario-btn" data-scenario="search-empty">🔍 Search Empty</button>
+    <button class="scenario-btn" data-scenario="search-no-results">❓ Search No Results</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <!-- Status Bar (over header) -->
+    <div class="status-bar dark">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <!-- HOME SCREEN -->
+    <div class="screen" id="homeScreen">
+
+      <!-- ── Top header (location + search) ── -->
+      <div class="top-header">
+        <div class="location-bar" id="locationBar">
+          <div class="location-info">
+            <div class="location-pin">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+            </div>
+            <div class="location-text">
+              <div class="location-label" id="locLabel">Delivering to</div>
+              <div class="location-area" id="locArea">
+                Koramangala 1st Block
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </div>
+              <div class="location-sub" id="locSub">5th Cross · Bengaluru, 560034</div>
+            </div>
+          </div>
+          <div class="header-actions">
+            <button class="header-icon-btn" title="Offers">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/>
+                <line x1="7" y1="7" x2="7.01" y2="7"/>
+              </svg>
+              <span class="badge">3</span>
+            </button>
+            <button class="header-icon-btn" title="Notifications">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 01-3.46 0"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Search bar -->
+        <div class="search-bar" id="searchBar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <div class="search-bar-text" id="searchBarText">Search for "biryani"<span class="typing"></span></div>
+          <button class="mic">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
+              <path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- GPS denied banner (hidden by default) -->
+        <div class="gps-banner" id="gpsBanner" style="display:none;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <div class="gps-banner-text">
+            <strong>Location is off.</strong> Showing area-based results — set your address for the best experience.
+          </div>
+          <button class="gps-banner-action">Enter</button>
+        </div>
+      </div>
+
+      <!-- ── Body ── -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Service tile grid -->
+        <div class="service-grid" id="serviceGrid">
+          <div class="service-tile tile-food">
+            <div class="service-tile-bg"></div>
+            <div class="service-tile-icon-wrap">🍛</div>
+            <div>
+              <div class="service-tile-name">Food</div>
+              <div class="service-tile-sub">300+ restaurants</div>
+            </div>
+          </div>
+          <div class="service-tile tile-grocery">
+            <div class="service-tile-bg"></div>
+            <div class="service-tile-icon-wrap">🛒</div>
+            <div>
+              <div class="service-tile-name">Grocery</div>
+              <div class="service-tile-sub">25 min delivery</div>
+            </div>
+          </div>
+          <div class="service-tile tile-parcel">
+            <div class="service-tile-bg"></div>
+            <div class="service-tile-icon-wrap">📦</div>
+            <div>
+              <div class="service-tile-name">Parcel</div>
+              <div class="service-tile-sub">Send anywhere</div>
+            </div>
+          </div>
+          <div class="service-tile tile-stores">
+            <div class="service-tile-bg"></div>
+            <div class="service-tile-icon-wrap">🏪</div>
+            <div>
+              <div class="service-tile-name">Local Stores</div>
+              <div class="service-tile-sub">Apparel · Books · more</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active orders -->
+        <div id="activeOrdersSection">
+          <div class="section-header">
+            <div class="section-title">Active orders</div>
+            <button class="section-action">View all</button>
+          </div>
+          <div class="active-orders">
+            <div class="active-order-card amber">
+              <div class="ao-icon">🍛</div>
+              <div class="ao-content">
+                <div class="ao-status"><span class="ao-pulse"></span>On the way</div>
+                <div class="ao-title">Meghana Foods · 2 items</div>
+                <div class="ao-eta">Arriving in <strong>12 min</strong></div>
+              </div>
+              <div class="ao-arrow">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </div>
+            </div>
+            <div class="active-order-card green">
+              <div class="ao-icon">🛒</div>
+              <div class="ao-content">
+                <div class="ao-status"><span class="ao-pulse"></span>Preparing</div>
+                <div class="ao-title">Grocery · 12 items</div>
+                <div class="ao-eta">Delivery by <strong>10:30 AM</strong></div>
+              </div>
+              <div class="ao-arrow">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- City-level banner (hidden by default, shown when location off) -->
+        <div class="city-banner" id="cityBanner" style="display:none;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="2" y1="12" x2="22" y2="12"/>
+            <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>
+          </svg>
+          <div>Showing <strong>popular in Bengaluru</strong> — set your area to see what's near you</div>
+        </div>
+
+        <!-- Offers -->
+        <div id="offersSection">
+          <div class="section-header">
+            <div class="section-title">Offers for you</div>
+            <button class="section-action">View all</button>
+          </div>
+          <div class="offers-scroll">
+            <div class="offer-card amber">
+              <div class="offer-emoji">🎁</div>
+              <div class="offer-content">
+                <div class="offer-title">50% off your<br>first order</div>
+                <div class="offer-code">Use <code>NEW50</code></div>
+              </div>
+            </div>
+            <div class="offer-card forest">
+              <div class="offer-emoji">🚚</div>
+              <div class="offer-content">
+                <div class="offer-title">Free delivery<br>over ₹299</div>
+                <div class="offer-code">Auto applied</div>
+              </div>
+            </div>
+            <div class="offer-card steel">
+              <div class="offer-emoji">🛒</div>
+              <div class="offer-content">
+                <div class="offer-title">₹100 off<br>on groceries</div>
+                <div class="offer-code">Use <code>FRESH100</code></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recently Ordered -->
+        <div id="recentlySection">
+          <div class="section-header">
+            <div class="section-title">Recently ordered</div>
+            <button class="section-action">View all</button>
+          </div>
+          <div class="recently-scroll">
+            <div class="recently-card">
+              <div class="recently-img">
+                🍛
+                <div class="recently-reorder">↻ Reorder</div>
+              </div>
+              <div class="recently-body">
+                <div class="recently-name">Meghana Foods</div>
+                <div class="recently-meta">2 days ago · ₹486</div>
+              </div>
+            </div>
+            <div class="recently-card">
+              <div class="recently-img veg">
+                🥗
+                <div class="recently-reorder">↻ Reorder</div>
+              </div>
+              <div class="recently-body">
+                <div class="recently-name">Grocery basket</div>
+                <div class="recently-meta">5 days ago · ₹1,240</div>
+              </div>
+            </div>
+            <div class="recently-card">
+              <div class="recently-img bakery">
+                🥐
+                <div class="recently-reorder">↻ Reorder</div>
+              </div>
+              <div class="recently-body">
+                <div class="recently-name">Glen's Bakehouse</div>
+                <div class="recently-meta">1 week ago · ₹320</div>
+              </div>
+            </div>
+            <div class="recently-card">
+              <div class="recently-img cafe">
+                ☕
+                <div class="recently-reorder">↻ Reorder</div>
+              </div>
+              <div class="recently-body">
+                <div class="recently-name">Truffles</div>
+                <div class="recently-meta">2 weeks ago · ₹680</div>
+              </div>
+            </div>
+            <div class="recently-card">
+              <div class="recently-img">
+                🍕
+                <div class="recently-reorder">↻ Reorder</div>
+              </div>
+              <div class="recently-body">
+                <div class="recently-name">Empire Restaurant</div>
+                <div class="recently-meta">3 weeks ago · ₹540</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nearby Stores -->
+        <div id="nearbySection">
+          <div class="section-header">
+            <div class="section-title">Nearby stores</div>
+            <button class="section-action">See more</button>
+          </div>
+          <div class="filter-row" id="nearbyFilters">
+            <div class="filter-chip active">All</div>
+            <div class="filter-chip">👗 Apparel</div>
+            <div class="filter-chip">📚 Books</div>
+            <div class="filter-chip">💍 Jewellery</div>
+            <div class="filter-chip">🎨 Arts</div>
+            <div class="filter-chip">🌿 Florist</div>
+          </div>
+          <div class="nearby-scroll">
+            <div class="store-card">
+              <div class="store-img s1">
+                👗
+                <div class="store-tag live">Open</div>
+              </div>
+              <div class="store-body">
+                <div class="store-name">Trends Apparel</div>
+                <div class="store-meta">★ 4.5 <span class="dot"></span> 0.8 km</div>
+              </div>
+            </div>
+            <div class="store-card">
+              <div class="store-img s2">
+                📚
+                <div class="store-tag live">Open</div>
+              </div>
+              <div class="store-body">
+                <div class="store-name">Sapna Book House</div>
+                <div class="store-meta">★ 4.7 <span class="dot"></span> 1.2 km</div>
+              </div>
+            </div>
+            <div class="store-card">
+              <div class="store-img s3">
+                🥖
+                <div class="store-tag live">Open</div>
+              </div>
+              <div class="store-body">
+                <div class="store-name">Magnolia Bakery</div>
+                <div class="store-meta">★ 4.6 <span class="dot"></span> 1.5 km</div>
+              </div>
+            </div>
+            <div class="store-card">
+              <div class="store-img s4">
+                💍
+                <div class="store-tag">Closes 8 PM</div>
+              </div>
+              <div class="store-body">
+                <div class="store-name">Tanishq Jewels</div>
+                <div class="store-meta">★ 4.8 <span class="dot"></span> 2.1 km</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Popular Restaurants -->
+        <div id="popularSection">
+          <div class="section-header">
+            <div class="section-title" id="popularTitle">Popular near you</div>
+          </div>
+          <div class="sort-filter-row">
+            <div class="filter-chip active">⚡ Sort</div>
+            <div class="filter-chip">⭐ Rating 4.0+</div>
+            <div class="filter-chip">🚚 Fast Delivery</div>
+            <div class="filter-chip">🌱 Pure Veg</div>
+            <div class="filter-chip">🏷 Offers</div>
+            <div class="filter-chip">💰 Cost</div>
+          </div>
+          <div class="restaurants-list">
+            <div class="restaurant-card">
+              <div class="rest-img r1">
+                🍛
+                <div class="rest-offer">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                  50% OFF UP TO ₹150
+                </div>
+                <div class="rest-fav">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+                </div>
+              </div>
+              <div class="rest-body">
+                <div class="rest-row1">
+                  <div class="rest-name">Meghana Foods</div>
+                  <div class="rest-rating">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.4
+                  </div>
+                </div>
+                <div class="rest-cuisine">Biryani · Andhra · South Indian</div>
+                <div class="rest-meta">
+                  <div class="rest-meta-item">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <strong>28 min</strong>
+                  </div>
+                  <div class="rest-meta-item">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    1.2 km
+                  </div>
+                  <div class="rest-meta-item">₹350 for two</div>
+                </div>
+              </div>
+            </div>
+            <div class="restaurant-card">
+              <div class="rest-img r2">
+                🍕
+                <div class="rest-offer">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                  20% OFF
+                </div>
+                <div class="rest-fav">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+                </div>
+              </div>
+              <div class="rest-body">
+                <div class="rest-row1">
+                  <div class="rest-name">Empire Restaurant</div>
+                  <div class="rest-rating">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.3
+                  </div>
+                </div>
+                <div class="rest-cuisine">North Indian · Mughlai · Kebabs</div>
+                <div class="rest-meta">
+                  <div class="rest-meta-item">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <strong>32 min</strong>
+                  </div>
+                  <div class="rest-meta-item">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    1.8 km
+                  </div>
+                  <div class="rest-meta-item">₹400 for two</div>
+                </div>
+              </div>
+            </div>
+            <div class="restaurant-card">
+              <div class="rest-img r3">
+                🥗
+                <div class="rest-fav">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+                </div>
+              </div>
+              <div class="rest-body">
+                <div class="rest-row1">
+                  <div class="rest-name">Truffles</div>
+                  <div class="rest-rating">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.5
+                  </div>
+                </div>
+                <div class="rest-cuisine">Burgers · Continental · Pasta</div>
+                <div class="rest-meta">
+                  <div class="rest-meta-item">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <strong>35 min</strong>
+                  </div>
+                  <div class="rest-meta-item">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    2.4 km
+                  </div>
+                  <div class="rest-meta-item">₹600 for two</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bottom tab bar -->
+      <div class="tab-bar">
+        <div class="tab-item active">
+          <div class="tab-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2h-4a1 1 0 01-1-1v-7H11v7a1 1 0 01-1 1H6a2 2 0 01-2-2z"/></svg>
+          </div>
+          <div class="tab-label">Home</div>
+        </div>
+        <div class="tab-item">
+          <div class="tab-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+          </div>
+          <div class="tab-label">Orders</div>
+        </div>
+        <div class="tab-item">
+          <div class="tab-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div class="tab-label">Profile</div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast">Toast message</div>
+    </div>
+
+    <!-- ═══════════ SEARCH OVERLAY ═══════════ -->
+    <div class="search-overlay" id="searchOverlay">
+      <div class="search-overlay-top">
+        <button class="search-cancel" id="searchCancel">Cancel</button>
+        <div class="search-overlay-input">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" id="searchInput" placeholder="Search restaurants, items, stores..." autocomplete="off" />
+          <button class="search-clear" id="searchClear">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="search-overlay-body" id="searchBody">
+        <!-- Empty state (recent + trending) -->
+        <div id="searchEmptyState">
+          <div class="search-section-title">
+            <span>Recent searches</span>
+            <button id="clearAllRecent">Clear all</button>
+          </div>
+          <div id="recentList">
+            <div class="recent-item" data-search="Meghana Foods">
+              <div class="recent-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div class="recent-text">Meghana Foods</div>
+              <button class="recent-remove">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div class="recent-item" data-search="biryani">
+              <div class="recent-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div class="recent-text">biryani</div>
+              <button class="recent-remove">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div class="recent-item" data-search="amul butter">
+              <div class="recent-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div class="recent-text">amul butter</div>
+              <button class="recent-remove">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div class="recent-item" data-search="Sapna Book House">
+              <div class="recent-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div class="recent-text">Sapna Book House</div>
+              <button class="recent-remove">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div class="recent-item" data-search="dosa">
+              <div class="recent-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div class="recent-text">dosa</div>
+              <button class="recent-remove">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="search-section-title" style="margin-top:24px;">
+            <span>Trending in Bengaluru</span>
+          </div>
+          <div class="trending-chips">
+            <div class="trending-chip" data-search="biryani"><span class="fire">🔥</span> biryani</div>
+            <div class="trending-chip" data-search="pizza"><span class="fire">🔥</span> pizza</div>
+            <div class="trending-chip" data-search="masala dosa">masala dosa</div>
+            <div class="trending-chip" data-search="filter coffee">filter coffee</div>
+            <div class="trending-chip" data-search="ice cream">ice cream</div>
+            <div class="trending-chip" data-search="momos">momos</div>
+            <div class="trending-chip" data-search="paneer">paneer</div>
+            <div class="trending-chip" data-search="cake">cake</div>
+          </div>
+        </div>
+
+        <!-- Search results state -->
+        <div id="searchResultsState" style="display:none;">
+          <div class="search-result-group">
+            <div class="search-section-title"><span>🍛 Restaurants · 3</span></div>
+            <div class="search-result-card">
+              <div class="search-result-img food">🍛</div>
+              <div class="search-result-text">
+                <div class="search-result-name">Meghana Foods</div>
+                <div class="search-result-meta">★ 4.4 · Biryani · 28 min · 1.2 km</div>
+              </div>
+            </div>
+            <div class="search-result-card">
+              <div class="search-result-img food">🍕</div>
+              <div class="search-result-text">
+                <div class="search-result-name">Empire Restaurant</div>
+                <div class="search-result-meta">★ 4.3 · North Indian · 32 min · 1.8 km</div>
+              </div>
+            </div>
+            <div class="search-result-card">
+              <div class="search-result-img food">🍔</div>
+              <div class="search-result-text">
+                <div class="search-result-name">Truffles</div>
+                <div class="search-result-meta">★ 4.5 · Burgers · 35 min · 2.4 km</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="search-result-group">
+            <div class="search-section-title"><span>🛒 Grocery items · 2</span></div>
+            <div class="search-result-card">
+              <div class="search-result-img grocery">🥛</div>
+              <div class="search-result-text">
+                <div class="search-result-name">Amul Butter 500g</div>
+                <div class="search-result-meta">₹245 · In stock · 25 min</div>
+              </div>
+            </div>
+            <div class="search-result-card">
+              <div class="search-result-img grocery">🥖</div>
+              <div class="search-result-text">
+                <div class="search-result-name">Britannia Brown Bread</div>
+                <div class="search-result-meta">₹52 · In stock · 25 min</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="search-result-group">
+            <div class="search-section-title"><span>🏪 Local stores · 1</span></div>
+            <div class="search-result-card">
+              <div class="search-result-img store">📚</div>
+              <div class="search-result-text">
+                <div class="search-result-name">Sapna Book House</div>
+                <div class="search-result-meta">★ 4.7 · 1.2 km · Open</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- No results -->
+        <div id="searchNoResults" style="display:none;">
+          <div class="no-results">
+            <div class="no-results-icon">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                <line x1="8" y1="11" x2="14" y2="11"/>
+              </svg>
+            </div>
+            <div class="no-results-title">No results for <em id="noResultsQuery">"abcdef"</em></div>
+            <div class="no-results-desc">Try a different search or browse all our services.</div>
+            <button class="no-results-btn" id="browseAllBtn">Browse All Services</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PRD CARD                                                             -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="prd-card">
+  <strong>PRD 9.2.1 + 9.2.2 alignment:</strong>
+  Location bar tappable · GPS denied → manual fallback · Search submits on enter (not live) · Results grouped by service · Recent searches with clock + remove + Clear All · Trending chips · 2×2 service grid · Active orders horizontal scroll · Offers admin-managed (hidden if none) · Recently Ordered horizontal scroll · Nearby Stores with filter chips · Popular Restaurants with sort/filter · No coverage → notify option · Location off → city-level fallback
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'default';
+
+  // ── Element refs ──
+  const homeScreen = document.getElementById('homeScreen');
+  const bodyScroll = document.getElementById('bodyScroll');
+  const gpsBanner = document.getElementById('gpsBanner');
+  const cityBanner = document.getElementById('cityBanner');
+  const activeOrdersSection = document.getElementById('activeOrdersSection');
+  const offersSection = document.getElementById('offersSection');
+  const recentlySection = document.getElementById('recentlySection');
+  const nearbySection = document.getElementById('nearbySection');
+  const popularSection = document.getElementById('popularSection');
+  const popularTitle = document.getElementById('popularTitle');
+  const serviceGrid = document.getElementById('serviceGrid');
+  const locArea = document.getElementById('locArea');
+  const locSub = document.getElementById('locSub');
+  const locLabel = document.getElementById('locLabel');
+  const searchBar = document.getElementById('searchBar');
+  const searchOverlay = document.getElementById('searchOverlay');
+  const searchInput = document.getElementById('searchInput');
+  const searchCancel = document.getElementById('searchCancel');
+  const searchClear = document.getElementById('searchClear');
+  const searchEmptyState = document.getElementById('searchEmptyState');
+  const searchResultsState = document.getElementById('searchResultsState');
+  const searchNoResults = document.getElementById('searchNoResults');
+  const noResultsQuery = document.getElementById('noResultsQuery');
+  const browseAllBtn = document.getElementById('browseAllBtn');
+  const clearAllRecent = document.getElementById('clearAllRecent');
+  const recentList = document.getElementById('recentList');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const filterChips = document.querySelectorAll('.filter-chip');
+  const toast = document.getElementById('toast');
+
+  // ── Helpers ──
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('visible');
+    setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  function setLocation(area, sub, label = 'Delivering to') {
+    locLabel.textContent = label;
+    locArea.innerHTML = area + ' <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+    locSub.textContent = sub;
+  }
+
+  function showSection(el, show) {
+    el.style.display = show ? '' : 'none';
+  }
+
+  // Make a section into skeleton mode
+  function makeSkeleton() {
+    bodyScroll.innerHTML = `
+      <div style="padding: 16px 16px 0; display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div class="skeleton sk-tile"></div>
+        <div class="skeleton sk-tile"></div>
+        <div class="skeleton sk-tile"></div>
+        <div class="skeleton sk-tile"></div>
+      </div>
+
+      <div style="padding: 24px 20px 12px;">
+        <div class="skeleton sk-line" style="width: 140px;"></div>
+      </div>
+      <div style="padding: 0 0 0 20px; display: flex; gap: 10px;">
+        <div class="skeleton sk-banner"></div>
+        <div class="skeleton sk-banner"></div>
+      </div>
+
+      <div style="padding: 24px 20px 12px;">
+        <div class="skeleton sk-line" style="width: 120px;"></div>
+      </div>
+      <div style="padding: 0 0 0 20px; display: flex; gap: 12px;">
+        <div class="skeleton sk-store"></div>
+        <div class="skeleton sk-store"></div>
+        <div class="skeleton sk-store"></div>
+      </div>
+
+      <div style="padding: 24px 20px 12px;">
+        <div class="skeleton sk-line" style="width: 160px;"></div>
+      </div>
+      <div style="padding: 0 20px;">
+        <div class="skeleton sk-card-rest"></div>
+        <div class="skeleton sk-card-rest"></div>
+      </div>
+    `;
+  }
+
+  // Save the original HTML so we can restore it
+  const originalBodyHtml = bodyScroll.innerHTML;
+  function restoreBody() {
+    if (bodyScroll.innerHTML !== originalBodyHtml) {
+      bodyScroll.innerHTML = originalBodyHtml;
+      // Re-attach filter chip listeners after restore
+      attachFilterChipListeners();
+    }
+  }
+
+  function attachFilterChipListeners() {
+    document.querySelectorAll('.filter-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const parent = chip.closest('.filter-row, .sort-filter-row');
+        if (parent) {
+          parent.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+          chip.classList.add('active');
+        }
+      });
+    });
+  }
+  attachFilterChipListeners();
+
+  // ── Service tile listeners ──
+  document.querySelectorAll('.service-tile').forEach(tile => {
+    tile.addEventListener('click', () => {
+      const name = tile.querySelector('.service-tile-name').textContent;
+      showToast(`${name} flow opens here in Sprint 2+`);
+    });
+  });
+
+  // ── Active order listeners ──
+  document.addEventListener('click', (e) => {
+    const aoCard = e.target.closest('.active-order-card');
+    if (aoCard) showToast('→ Live tracking screen (Sprint 2)');
+
+    const recCard = e.target.closest('.recently-card');
+    if (recCard) showToast('Reorder added to cart (Sprint 2)');
+
+    const restCard = e.target.closest('.restaurant-card');
+    if (restCard) showToast('→ Restaurant detail (Sprint 2)');
+
+    const storeCard = e.target.closest('.store-card');
+    if (storeCard) showToast('→ Store detail (Sprint 5)');
+
+    if (e.target.closest('.rest-fav')) {
+      e.stopPropagation();
+      showToast('Added to favourites');
+    }
+  });
+
+  // ── Tab bar ──
+  document.querySelectorAll('.tab-item').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const label = tab.querySelector('.tab-label').textContent;
+      if (label !== 'Home') showToast(`${label} tab — coming in Sprint 6`);
+    });
+  });
+
+  // ── Location bar ──
+  document.getElementById('locationBar').addEventListener('click', () => {
+    showToast('Address picker opens here');
+  });
+
+  // ── Header icon buttons ──
+  document.querySelectorAll('.header-icon-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const title = btn.getAttribute('title');
+      showToast(`${title} screen opens here`);
+    });
+  });
+
+  // ── Search overlay ──
+  function openSearch(autoFill = '') {
+    searchOverlay.classList.add('active');
+    setTimeout(() => searchInput.focus(), 200);
+    if (autoFill) {
+      searchInput.value = autoFill;
+      searchClear.classList.add('visible');
+    }
+  }
+  function closeSearch() {
+    searchOverlay.classList.remove('active');
+    searchInput.value = '';
+    searchClear.classList.remove('visible');
+    showSearchState('empty');
+  }
+  function showSearchState(state) {
+    searchEmptyState.style.display = state === 'empty' ? '' : 'none';
+    searchResultsState.style.display = state === 'results' ? '' : 'none';
+    searchNoResults.style.display = state === 'no-results' ? '' : 'none';
+  }
+
+  searchBar.addEventListener('click', () => openSearch());
+  searchCancel.addEventListener('click', closeSearch);
+
+  searchInput.addEventListener('input', (e) => {
+    const v = e.target.value.trim();
+    searchClear.classList.toggle('visible', v.length > 0);
+    if (v.length === 0) showSearchState('empty');
+  });
+
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) return;
+      // Real queries that match data
+      const matches = ['biryani', 'meghana', 'pizza', 'butter', 'amul', 'bread', 'sapna', 'book', 'truffles', 'empire', 'dosa', 'paneer'];
+      const found = matches.some(m => q.includes(m));
+      if (found) {
+        showSearchState('results');
+      } else {
+        noResultsQuery.innerHTML = `"${searchInput.value.trim()}"`;
+        showSearchState('no-results');
+      }
+    }
+  });
+
+  searchClear.addEventListener('click', () => {
+    searchInput.value = '';
+    searchClear.classList.remove('visible');
+    showSearchState('empty');
+    searchInput.focus();
+  });
+
+  // Recent items + trending click
+  document.addEventListener('click', (e) => {
+    const recItem = e.target.closest('.recent-item');
+    if (recItem && !e.target.closest('.recent-remove')) {
+      const q = recItem.dataset.search;
+      searchInput.value = q;
+      searchClear.classList.add('visible');
+      // Trigger Enter behavior
+      const evt = new KeyboardEvent('keydown', { key: 'Enter' });
+      searchInput.dispatchEvent(evt);
+    }
+    const trendChip = e.target.closest('.trending-chip');
+    if (trendChip) {
+      const q = trendChip.dataset.search;
+      searchInput.value = q;
+      searchClear.classList.add('visible');
+      const evt = new KeyboardEvent('keydown', { key: 'Enter' });
+      searchInput.dispatchEvent(evt);
+    }
+    const remBtn = e.target.closest('.recent-remove');
+    if (remBtn) {
+      e.stopPropagation();
+      const item = remBtn.closest('.recent-item');
+      item.style.transition = 'all 0.25s';
+      item.style.opacity = '0';
+      item.style.transform = 'translateX(20px)';
+      setTimeout(() => item.remove(), 250);
+    }
+  });
+
+  clearAllRecent.addEventListener('click', () => {
+    const items = recentList.querySelectorAll('.recent-item');
+    items.forEach((item, i) => {
+      setTimeout(() => {
+        item.style.transition = 'all 0.2s';
+        item.style.opacity = '0';
+        item.style.transform = 'translateX(20px)';
+        setTimeout(() => item.remove(), 200);
+      }, i * 40);
+    });
+  });
+
+  browseAllBtn.addEventListener('click', () => {
+    closeSearch();
+    showToast('Showing all services');
+  });
+
+  // ── Scenarios ──
+  function reset() {
+    closeSearch();
+    restoreBody();
+    showSection(gpsBanner, false);
+    showSection(cityBanner, false);
+    showSection(activeOrdersSection, true);
+    showSection(offersSection, true);
+    showSection(recentlySection, true);
+    showSection(nearbySection, true);
+    showSection(popularSection, true);
+    showSection(serviceGrid, true);
+    setLocation('Koramangala 1st Block', '5th Cross · Bengaluru, 560034');
+    document.getElementById('popularTitle').textContent = 'Popular near you';
+    bodyScroll.scrollTop = 0;
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    // Re-cache refs that may have been recreated
+    const _gpsBanner = document.getElementById('gpsBanner');
+    const _cityBanner = document.getElementById('cityBanner');
+    const _activeOrders = document.getElementById('activeOrdersSection');
+    const _offers = document.getElementById('offersSection');
+    const _recently = document.getElementById('recentlySection');
+    const _nearby = document.getElementById('nearbySection');
+    const _popular = document.getElementById('popularSection');
+    const _serviceGrid = document.getElementById('serviceGrid');
+    const _popularTitle = document.getElementById('popularTitle');
+
+    if (scenario === 'default') {
+      // All sections shown — default already
+    }
+    else if (scenario === 'loading') {
+      makeSkeleton();
+    }
+    else if (scenario === 'gps-denied') {
+      _gpsBanner.style.display = '';
+      setLocation('Set your location', 'Tap to enter your area or pincode', 'Delivering to');
+    }
+    else if (scenario === 'no-coverage') {
+      // Hide everything except hero
+      _serviceGrid.style.display = 'none';
+      _activeOrders.style.display = 'none';
+      _offers.style.display = 'none';
+      _recently.style.display = 'none';
+      _nearby.style.display = 'none';
+      _popular.style.display = 'none';
+      setLocation('Whitefield Phase 3', 'Bengaluru, 560066');
+
+      const noCov = document.createElement('div');
+      noCov.className = 'no-coverage';
+      noCov.innerHTML = `
+        <div class="no-coverage-icon">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+            <line x1="3" y1="3" x2="21" y2="21"/>
+          </svg>
+        </div>
+        <div class="no-coverage-title">We're not in your area yet</div>
+        <div class="no-coverage-desc">LocalBites doesn't deliver to <strong>Whitefield Phase 3</strong> right now. We're growing fast — let us know you're waiting.</div>
+        <div class="no-coverage-card">
+          <div class="no-coverage-card-label">Notify Me</div>
+          <div class="no-coverage-card-text">We'll text you the moment we launch in your area.</div>
+          <button class="notify-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+            Notify me when you launch
+          </button>
+        </div>
+      `;
+      bodyScroll.appendChild(noCov);
+    }
+    else if (scenario === 'city-level') {
+      // Location off — show city-level results
+      setLocation('Set your area', 'Or use your current location', 'Delivering to');
+      _cityBanner.style.display = '';
+      _activeOrders.style.display = 'none'; // No active orders without location-aware identity
+      _recently.style.display = 'none';
+      _nearby.style.display = 'none';
+      _popularTitle.textContent = 'Popular in Bengaluru';
+    }
+    else if (scenario === 'first-time') {
+      // No active orders, no recently ordered, no offers
+      _activeOrders.style.display = 'none';
+      _offers.style.display = 'none';  // PRD: hide entirely if no active offers
+      _recently.style.display = 'none';
+      // Optional: change popular section to remind first-time
+      showToast('First-time user view — no order history yet');
+    }
+    else if (scenario === 'search-empty') {
+      openSearch();
+    }
+    else if (scenario === 'search-no-results') {
+      openSearch('xyzz123');
+      setTimeout(() => {
+        const evt = new KeyboardEvent('keydown', { key: 'Enter' });
+        document.getElementById('searchInput').dispatchEvent(evt);
+      }, 400);
+    }
+  }
+
+  // Scenario buttons
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('default');
+</script>
+
+</body>
+</html>

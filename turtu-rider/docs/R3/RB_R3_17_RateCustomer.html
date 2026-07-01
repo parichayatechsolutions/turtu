@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turtu Rider — R3 — Rate Customer</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight:'#001D2F', forest:'#008D67', pine:'#306B30', steel:'#33617E',
+    slate:'#5C8198', amber:'#FFC01F', gold:'#DE980D', sage:'#92CAAF',
+    frost:'#DEF3DF', mist:'#E1E4EC', paper:'#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E; --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF; --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ font-family:'DM Sans',sans-serif; background:#15181B; min-height:100vh; padding:32px 16px 80px; color:white; }
+  .toolbar{ max-width:1100px; margin:0 auto 28px; background:#25282B; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px 22px; }
+  .toolbar-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .toolbar-title{ font-family:'Fraunces',serif; font-size:19px; font-weight:500; color:white; }
+  .toolbar-meta{ font-size:11px; color:rgba(255,255,255,0.45); margin-left:auto; }
+  .toolbar-meta span{ color:var(--amber); font-weight:600; }
+  .toolbar-section{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.06); }
+  .toolbar-label{ font-size:10px; font-weight:700; color:rgba(255,255,255,0.4); letter-spacing:0.1em; text-transform:uppercase; margin-right:6px; }
+  .scenario-btn{ background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:500; font-family:'DM Sans',sans-serif; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .scenario-btn:hover{ background:rgba(255,255,255,0.09); color:white; border-color:rgba(255,255,255,0.18); }
+  .scenario-btn.active{ background:var(--forest); color:white; border-color:var(--forest); box-shadow:0 2px 12px rgba(0,141,103,0.35); }
+  .scenario-btn.warn.active{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+  .scenario-btn.danger.active{ background:var(--danger); border-color:var(--danger); }
+  .replay-btn{ background:rgba(255,192,31,0.12); color:var(--amber); border:1px solid rgba(255,192,31,0.3); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:600; font-family:'DM Sans',sans-serif; cursor:pointer; margin-left:auto; }
+  .phone-wrap{ display:flex; justify-content:center; perspective:1200px; }
+  .phone{ width:390px; height:844px; background:var(--paper); border-radius:50px; border:11px solid #0a0c0e; overflow:hidden; position:relative; box-shadow:inset 0 0 0 2px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.6), 0 60px 120px rgba(0,0,0,0.4); }
+  .phone::before{ content:''; position:absolute; top:11px; left:50%; transform:translateX(-50%); width:122px; height:32px; background:#0a0c0e; border-radius:0 0 18px 18px; z-index:100; }
+  .status-bar{ position:absolute; top:0; left:0; right:0; height:47px; display:flex; align-items:center; justify-content:space-between; padding:0 32px; z-index:50; font-size:14px; font-weight:600; color:var(--ink); }
+  .status-bar-icons{ display:flex; align-items:center; gap:5px; }
+  .screen{ position:absolute; inset:0; background:var(--paper); overflow:hidden; display:flex; flex-direction:column; }
+
+  .top-nav{ background:white; padding:55px 16px 14px; border-bottom:1px solid var(--mist); flex-shrink:0; z-index:6; }
+  .top-nav-row{ display:flex; align-items:center; gap:12px; }
+  .icon-btn{ width:38px; height:38px; background:var(--paper); border:1px solid var(--mist); border-radius:12px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--ink); flex-shrink:0; }
+  .icon-btn:active{ transform:scale(0.94); }
+  .nav-title{ font-size:16px; font-weight:700; color:var(--ink); }
+  .nav-sub{ font-size:11.5px; color:var(--slate); margin-top:1px; }
+  .nav-skip{ margin-left:auto; font-size:13px; font-weight:600; color:var(--slate); background:none; border:none; cursor:pointer; }
+
+  .body-scroll{ flex:1; overflow-y:auto; padding:24px 20px 130px; }
+  .body-scroll::-webkit-scrollbar{ display:none; }
+
+  /* customer header */
+  .cust-head{ text-align:center; }
+  .cust-av{ width:78px; height:78px; border-radius:24px; background:var(--ink); color:var(--amber); display:inline-flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-size:32px; font-weight:600; }
+  .cust-name{ font-family:'Fraunces',serif; font-size:23px; font-weight:500; color:var(--ink); margin-top:14px; }
+  .cust-order{ font-size:12px; color:var(--slate); margin-top:3px; font-family:'JetBrains Mono',monospace; }
+
+  .rate-q{ text-align:center; font-size:15px; font-weight:700; color:var(--ink); margin-top:26px; }
+
+  /* stars */
+  .stars{ display:flex; gap:12px; justify-content:center; margin-top:16px; }
+  .star{ cursor:pointer; color:var(--mist); transition:transform 0.12s, color 0.15s; }
+  .star:active{ transform:scale(0.9); }
+  .star.on{ color:var(--amber); animation:starPop 0.3s ease; }
+  @keyframes starPop{ 0%{transform:scale(0.7);} 60%{transform:scale(1.2);} 100%{transform:scale(1);} }
+  .rate-word{ text-align:center; font-size:14px; font-weight:700; margin-top:14px; min-height:20px; transition:color 0.2s; }
+
+  /* tags */
+  .tags-label{ font-size:12px; font-weight:700; color:var(--ink); margin:24px 0 11px; }
+  .tags{ display:flex; flex-wrap:wrap; gap:9px; }
+  .tag{ padding:9px 15px; border:1.5px solid var(--mist); background:white; border-radius:999px; font-size:13px; font-weight:600; color:var(--ink); cursor:pointer; transition:all 0.15s; display:inline-flex; align-items:center; gap:6px; }
+  .tag:active{ transform:scale(0.96); }
+  .tag.sel{ border-color:var(--forest); background:var(--frost); color:var(--forest); }
+  .tag.neg.sel{ border-color:var(--danger); background:#FEF2F2; color:var(--danger); }
+
+  /* note */
+  .note-label{ font-size:12px; font-weight:700; color:var(--ink); margin:22px 0 9px; }
+  .note-box{ width:100%; min-height:80px; background:white; border:1.5px solid var(--mist); border-radius:14px; padding:13px 14px; font-size:14px; font-family:'DM Sans',sans-serif; color:var(--ink); outline:none; resize:none; line-height:1.5; }
+  .note-box:focus{ border-color:var(--forest); }
+  .note-box::placeholder{ color:var(--slate); }
+  .note-count{ font-size:11px; color:var(--slate); text-align:right; margin-top:5px; font-family:'JetBrains Mono',monospace; }
+
+  .bottom-cta{ position:absolute; left:0; right:0; bottom:0; padding:14px 20px 24px; background:linear-gradient(to top, var(--paper) 72%, transparent); }
+  .cta{ width:100%; height:54px; border:none; border-radius:14px; background:var(--mist); color:var(--slate); font-family:'DM Sans',sans-serif; font-size:15.5px; font-weight:700; cursor:not-allowed; transition:all 0.15s; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .cta.active{ background:var(--forest); color:white; cursor:pointer; }
+  .cta.active:active{ transform:scale(0.98); }
+
+  /* submitted overlay */
+  .done-ov{ position:absolute; inset:0; z-index:60; background:radial-gradient(circle at 50% 40%, #016b50, #013024); display:none; flex-direction:column; align-items:center; justify-content:center; padding:34px; text-align:center; }
+  .done-ov.show{ display:flex; }
+  .done-stars{ display:flex; gap:6px; margin-bottom:18px; }
+  .done-stars svg{ color:var(--amber); animation:starPop 0.4s ease both; }
+  .done-title{ font-family:'Fraunces',serif; font-size:25px; font-weight:500; color:white; margin-bottom:8px; }
+  .done-sub{ font-size:13.5px; color:rgba(255,255,255,0.82); line-height:1.5; max-width:280px; }
+  .done-btn{ height:50px; padding:0 26px; border:none; border-radius:14px; background:var(--amber); color:var(--ink); font-size:15px; font-weight:700; cursor:pointer; margin-top:24px; display:inline-flex; align-items:center; gap:8px; }
+
+  /* already-rated state */
+  .already{ text-align:center; padding:40px 24px; }
+  .already-ico{ width:84px; height:84px; border-radius:50%; background:var(--frost); color:var(--forest); display:inline-flex; align-items:center; justify-content:center; margin-bottom:16px; }
+  .already-title{ font-family:'Fraunces',serif; font-size:21px; font-weight:500; color:var(--ink); margin-bottom:6px; }
+  .already-stars{ display:flex; gap:5px; justify-content:center; margin:10px 0; }
+  .already-stars svg{ color:var(--amber); }
+  .already-sub{ font-size:13px; color:var(--slate); line-height:1.5; max-width:260px; margin:0 auto; }
+
+  .toast{ position:absolute; left:50%; bottom:130px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:white; padding:11px 18px; border-radius:12px; font-size:13px; font-weight:500; z-index:80; opacity:0; transition:all 0.3s; box-shadow:0 10px 30px rgba(0,0,0,0.3); white-space:nowrap; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.warn{ background:var(--gold); color:var(--ink); }
+  .toast.success{ background:var(--forest); }
+
+  .prd-card{ max-width:1100px; margin:26px auto 0; background:#1d2024; border:1px solid rgba(255,255,255,0.08); border-left:3px solid var(--amber); border-radius:10px; padding:16px 20px; font-size:12.5px; line-height:1.7; color:rgba(255,255,255,0.7); }
+  .prd-card strong{ color:var(--amber); font-weight:600; }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+
+<!-- DEV TOOLBAR -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Rider · Rate Customer</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint R3 · Screen 17 of 19 · Earnings, Analytics &amp; Withdrawal · Sprint R3 Complete!</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>Flow R3 · Req 5</span> · 6 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="prompt">⭐ Rate prompt</button>
+    <button class="scenario-btn" data-scenario="positive">😊 5★ + tags</button>
+    <button class="scenario-btn warn" data-scenario="negative">😕 Low rating + issues</button>
+    <button class="scenario-btn" data-scenario="submit">🚀 Submitted</button>
+    <button class="scenario-btn" data-scenario="skip">⏭️ Skipped</button>
+    <button class="scenario-btn" data-scenario="already">✅ Already rated</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<div class="phone-wrap">
+  <div class="phone">
+    <div class="status-bar">
+      <span>10:01</span>
+      <div class="status-bar-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="#001D2F"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="4" width="3" height="8" rx="1"/><rect x="9" y="2" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="#001D2F"><path d="M8 2.5c2.1 0 4 .8 5.4 2.1l1.3-1.3C13 1.4 10.6.5 8 .5S3 1.4 1.3 3.3l1.3 1.3C4 3.3 5.9 2.5 8 2.5z" opacity="0.9"/><path d="M8 6c1.1 0 2.1.4 2.8 1.2l1.3-1.3C11 4.7 9.6 4 8 4s-3 .7-4.1 1.9l1.3 1.3C5.9 6.4 6.9 6 8 6z"/><circle cx="8" cy="10" r="1.6"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="1" y="1" width="21" height="10" rx="2.5" stroke="#001D2F" stroke-opacity="0.5"/><rect x="2.5" y="2.5" width="16" height="7" rx="1.5" fill="#001D2F"/><rect x="23" y="4" width="1.5" height="4" rx="0.75" fill="#001D2F" fill-opacity="0.6"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="icon-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div>
+            <div class="nav-title">Rate your customer</div>
+            <div class="nav-sub">Helps us keep deliveries smooth for everyone</div>
+          </div>
+          <button class="nav-skip" id="navSkip">Skip</button>
+        </div>
+      </div>
+
+      <div class="body-scroll" id="bodyScroll">
+        <div class="cust-head">
+          <div class="cust-av">A</div>
+          <div class="cust-name">Arjun Sharma</div>
+          <div class="cust-order">#LB28A4F71 · Meghana Foods · just now</div>
+        </div>
+
+        <div class="rate-q">How was your experience?</div>
+        <div class="stars" id="stars">
+          <span class="star" data-s="1"><svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7L12 2z"/></svg></span>
+          <span class="star" data-s="2"><svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7L12 2z"/></svg></span>
+          <span class="star" data-s="3"><svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7L12 2z"/></svg></span>
+          <span class="star" data-s="4"><svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7L12 2z"/></svg></span>
+          <span class="star" data-s="5"><svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7L12 2z"/></svg></span>
+        </div>
+        <div class="rate-word" id="rateWord"></div>
+
+        <div id="tagsZone" class="hidden">
+          <div class="tags-label" id="tagsLabel">What went well?</div>
+          <div class="tags" id="tags"></div>
+        </div>
+
+        <div id="noteZone" class="hidden">
+          <div class="note-label">Add a note (optional)</div>
+          <textarea class="note-box" id="noteBox" maxlength="200" placeholder="Anything else you'd like the Turtu team to know?"></textarea>
+          <div class="note-count" id="noteCount">0 / 200</div>
+        </div>
+      </div>
+
+      <div class="bottom-cta" id="bottomCta">
+        <button class="cta" id="submitBtn">Tap a star to rate</button>
+      </div>
+
+      <!-- submitted overlay -->
+      <div class="done-ov" id="doneOv">
+        <div class="done-stars" id="doneStars"></div>
+        <div class="done-title">Thanks for the feedback!</div>
+        <div class="done-sub" id="doneSub">Your rating helps us match riders and customers for smoother deliveries.</div>
+        <button class="done-btn" id="doneBtn">Back to Duty Home <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<div class="prd-card">
+  <strong>Rider Rate Customer — alignment:</strong>
+  The rider rates the customer after delivery — the "rating <strong>given to</strong> customers" half of Req 5. <strong>5-star</strong> selector with word feedback · context-aware <strong>quick tags</strong> (positive: Polite, Easy to find, Prompt / negative on 1–2★: Wrong address, Rude, Made me wait) · optional <strong>note</strong> (200 chars) · submit, <strong>skip</strong>, and <strong>already-rated</strong> states. Optional &amp; skippable. PRD Flow R3. Closes Sprint R3.
+</div>
+
+<script>
+  const el=id=>document.getElementById(id);
+  const stars=[...document.querySelectorAll('.star')];
+  const rateWord=el('rateWord'), tagsZone=el('tagsZone'), tagsLabel=el('tagsLabel'), tagsBox=el('tags');
+  const noteZone=el('noteZone'), noteBox=el('noteBox'), noteCount=el('noteCount');
+  const submitBtn=el('submitBtn'), doneOv=el('doneOv'), doneStars=el('doneStars'), doneSub=el('doneSub');
+  const bodyScroll=el('bodyScroll'), toast=el('toast');
+  const scenarioBtns=document.querySelectorAll('.scenario-btn'); const replayBtn=el('replayBtn');
+  let seq=[], toastTimer=null, rating=0, selTags=new Set();
+
+  const WORDS={1:['Poor','var(--danger)'],2:['Not great','var(--gold)'],3:['Okay','var(--gold)'],4:['Good','var(--forest)'],5:['Excellent','var(--forest)']};
+  const POS_TAGS=['Polite','Easy to find','Prompt at door','Clear instructions','Friendly'];
+  const NEG_TAGS=['Hard to find','Wrong address','Made me wait','Rude','No response'];
+
+  function showToast(msg,type='default'){ toast.textContent=msg; toast.className='toast '+(type==='default'?'':type); void toast.offsetWidth; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2400); }
+  function clearSeq(){ seq.forEach(t=>{clearTimeout(t);clearInterval(t);}); seq=[]; }
+
+  function renderTags(){
+    const neg = rating>0 && rating<=2;
+    tagsLabel.textContent = neg ? 'What went wrong?' : 'What went well?';
+    const list = neg ? NEG_TAGS : POS_TAGS;
+    tagsBox.innerHTML = list.map(t=>`<span class="tag ${neg?'neg':''}" data-tag="${t}">${t}</span>`).join('');
+    tagsBox.querySelectorAll('.tag').forEach(tg=>tg.addEventListener('click',()=>{
+      tg.classList.toggle('sel');
+      if(selTags.has(tg.dataset.tag)) selTags.delete(tg.dataset.tag); else selTags.add(tg.dataset.tag);
+    }));
+    selTags.clear();
+  }
+
+  function setRating(n){
+    rating=n;
+    stars.forEach((s,i)=>s.classList.toggle('on', i<n));
+    const [word,color]=WORDS[n]||['',''];
+    rateWord.textContent=word; rateWord.style.color=color;
+    if(n>0){
+      tagsZone.classList.remove('hidden'); noteZone.classList.remove('hidden');
+      renderTags();
+      submitBtn.className='cta active';
+      submitBtn.textContent = n<=2 ? 'Submit feedback' : 'Submit rating';
+    } else {
+      tagsZone.classList.add('hidden'); noteZone.classList.add('hidden');
+      submitBtn.className='cta'; submitBtn.textContent='Tap a star to rate';
+    }
+  }
+
+  function submitted(){
+    doneStars.innerHTML = Array(rating).fill(0).map((_,i)=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" style="animation-delay:${i*0.08}s"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7L12 2z"/></svg>`).join('');
+    doneSub.textContent = rating<=2 ? 'Thanks for flagging this — we\u2019ll use it to improve future deliveries.' : 'Your rating helps us match riders and customers for smoother deliveries.';
+    doneOv.classList.add('show');
+  }
+
+  function showAlready(){
+    bodyScroll.innerHTML=`
+      <div class="already">
+        <div class="already-ico"><svg width="36" height="36" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="already-title">You already rated Arjun</div>
+        <div class="already-stars">${Array(5).fill(0).map(()=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7L12 2z"/></svg>').join('')}</div>
+        <div class="already-sub">You gave this delivery 5 stars. Thanks for keeping Turtu deliveries running smoothly!</div>
+      </div>`;
+    el('bottomCta').innerHTML='<button class="cta active" id="backBtn">Back to Duty Home</button>';
+    el('backBtn').addEventListener('click',()=>showToast('Back to Duty Home (Screen 8)'));
+  }
+
+  function reset(){
+    clearSeq(); doneOv.classList.remove('show');
+    bodyScroll.scrollTop=0;
+    el('bottomCta').innerHTML='<button class="cta" id="submitBtn">Tap a star to rate</button>';
+    wireSubmit();
+    setRating(0); selTags.clear(); noteBox.value=''; noteCount.textContent='0 / 200';
+  }
+
+  function wireSubmit(){
+    const b=el('submitBtn');
+    b.addEventListener('click',()=>{ if(b.classList.contains('active')){ submitted(); showToast('Rating submitted','success'); } else showToast('Tap a star first','warn'); });
+  }
+
+  function runScenario(s){
+    reset();
+    if(s==='prompt'){ /* pristine */ }
+    else if(s==='positive'){
+      seq.push(setTimeout(()=>setRating(5),400));
+      seq.push(setTimeout(()=>{ ['Polite','Easy to find'].forEach(t=>{ const tg=tagsBox.querySelector('[data-tag="'+t+'"]'); if(tg){ tg.classList.add('sel'); selTags.add(t); } }); showToast('Glad it went well!','success'); },1000));
+    }
+    else if(s==='negative'){
+      seq.push(setTimeout(()=>setRating(2),400));
+      seq.push(setTimeout(()=>{ ['Hard to find','Made me wait'].forEach(t=>{ const tg=tagsBox.querySelector('[data-tag="'+t+'"]'); if(tg){ tg.classList.add('sel'); selTags.add(t); } }); tagsZone.scrollIntoView({behavior:'smooth',block:'center'}); showToast('Tell us what went wrong','warn'); },1000));
+    }
+    else if(s==='submit'){
+      seq.push(setTimeout(()=>setRating(5),400));
+      seq.push(setTimeout(()=>{ const tg=tagsBox.querySelector('[data-tag="Polite"]'); if(tg){ tg.classList.add('sel'); selTags.add('Polite'); } },900));
+      seq.push(setTimeout(()=>{ el('submitBtn').textContent='Submitting…'; },1400));
+      seq.push(setTimeout(()=>{ submitted(); showToast('Rating submitted','success'); },1900));
+    }
+    else if(s==='skip'){
+      seq.push(setTimeout(()=>{
+        bodyScroll.innerHTML='<div class="already"><div class="already-ico" style="background:var(--paper);color:var(--slate);"><svg width="36" height="36" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="already-title">Rating skipped</div><div class="already-sub">No problem — you can rate this customer later from your trip history within 7 days.</div></div>';
+        el('bottomCta').innerHTML='<button class="cta active" id="backBtn">Back to Duty Home</button>';
+        el('backBtn').addEventListener('click',()=>showToast('Back to Duty Home (Screen 8)'));
+        showToast('Skipped — rate later from history');
+      },400));
+    }
+    else if(s==='already'){ showAlready(); }
+  }
+
+  // star interactions
+  stars.forEach(st=>{
+    st.addEventListener('mouseenter',()=>{ const n=+st.dataset.s; stars.forEach((s,i)=>s.style.color=i<n?'var(--amber)':'var(--mist)'); });
+    st.addEventListener('mouseleave',()=>{ stars.forEach((s)=>s.style.color=''); });
+    st.addEventListener('click',()=>setRating(+st.dataset.s));
+  });
+  noteBox.addEventListener('input',()=>noteCount.textContent=noteBox.value.length+' / 200');
+  el('navSkip').addEventListener('click',()=>document.querySelector('.scenario-btn[data-scenario="skip"]').click());
+  el('doneBtn').addEventListener('click',()=>showToast('Back to Duty Home (Screen 8)'));
+  wireSubmit();
+
+  scenarioBtns.forEach(btn=>btn.addEventListener('click',()=>{ scenarioBtns.forEach(b=>b.classList.remove('active')); btn.classList.add('active'); runScenario(btn.dataset.scenario); }));
+  replayBtn.addEventListener('click',()=>{ const a=document.querySelector('.scenario-btn.active'); runScenario(a.dataset.scenario); });
+
+  runScenario('prompt');
+</script>
+</body>
+</html>

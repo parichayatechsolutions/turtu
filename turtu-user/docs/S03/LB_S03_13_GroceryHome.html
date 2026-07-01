@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S03 — Grocery Home</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: white;
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* ───────────────────────────────────────── */
+  /* TOP HEADER (forest gradient hero)         */
+  /* ───────────────────────────────────────── */
+  .top-header {
+    background: linear-gradient(180deg, var(--forest) 0%, var(--pine) 100%);
+    padding: 47px 0 0;
+    position: relative;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .top-header::after {
+    content: '';
+    position: absolute;
+    bottom: -16px; left: 0; right: 0;
+    height: 16px;
+    background: var(--paper);
+    border-radius: 16px 16px 0 0;
+    z-index: 5;
+  }
+  .header-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(40px);
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .blob-1 {
+    width: 200px; height: 200px;
+    background: rgba(146,202,175,0.6);
+    top: -60px; right: -40px;
+  }
+  .blob-2 {
+    width: 160px; height: 160px;
+    background: rgba(255,192,31,0.3);
+    bottom: -40px; left: -30px;
+  }
+
+  /* Top nav row */
+  .nav-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 16px 4px;
+    position: relative;
+    z-index: 2;
+  }
+  .nav-back {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: white;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .nav-back:active { transform: scale(0.94); }
+  .nav-title {
+    flex: 1;
+    color: white;
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1;
+  }
+  .nav-cart {
+    width: 38px; height: 38px;
+    background: var(--amber);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+    position: relative;
+    box-shadow: 0 4px 12px rgba(255,192,31,0.30);
+  }
+  .nav-cart:active { transform: scale(0.94); }
+  .cart-badge {
+    position: absolute;
+    top: -4px; right: -4px;
+    background: var(--ink);
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid white;
+    display: none;
+  }
+  .cart-badge.visible { display: flex; }
+
+  /* ETA hero card */
+  .eta-hero {
+    margin: 12px 16px 0;
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    position: relative;
+    z-index: 2;
+    color: white;
+  }
+  .eta-bolt {
+    width: 44px; height: 44px;
+    background: var(--amber);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink);
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(255,192,31,0.30);
+    position: relative;
+  }
+  .eta-bolt::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 2px solid rgba(255,192,31,0.3);
+    border-radius: 14px;
+    animation: boltPulse 2s ease-out infinite;
+  }
+  @keyframes boltPulse {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.3); opacity: 0; }
+  }
+  .eta-text { flex: 1; }
+  .eta-line1 {
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 2px;
+    letter-spacing: 0.06em;
+  }
+  .eta-line2 {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1.15;
+  }
+  .eta-line2 strong { color: var(--amber); font-weight: 600; }
+  .eta-line3 {
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+    margin-top: 2px;
+  }
+  .eta-line3 strong { color: white; font-weight: 600; }
+
+  .eta-hero.peak {
+    background: rgba(222,152,13,0.2);
+    border-color: rgba(255,192,31,0.4);
+  }
+  .eta-hero.peak .eta-bolt {
+    background: white;
+    color: var(--gold);
+  }
+
+  /* Search bar */
+  .search-wrap {
+    margin: 12px 16px 16px;
+    background: white;
+    border-radius: 14px;
+    padding: 13px 16px;
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0,29,47,0.12);
+    position: relative;
+    z-index: 2;
+    transition: all 0.15s;
+  }
+  .search-wrap:active { transform: scale(0.98); }
+  .search-wrap svg { color: var(--slate); flex-shrink: 0; }
+  .search-text {
+    flex: 1;
+    color: var(--slate);
+    font-size: 14px;
+  }
+  .search-text .typing {
+    display: inline-block;
+    border-right: 2px solid var(--forest);
+    padding-right: 2px;
+    animation: blink 1s infinite;
+  }
+  @keyframes blink { 0%,100% { border-color: transparent; } 50% { border-color: var(--forest); } }
+
+  /* ───────────────────────────────────────── */
+  /* BODY                                       */
+  /* ───────────────────────────────────────── */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 0 0 100px;
+    position: relative;
+    z-index: 2;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* Section header */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 16px 12px;
+  }
+  .section-header.no-pad-top { padding-top: 4px; }
+  .section-title {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .section-title em { color: var(--forest); font-style: italic; }
+  .section-action {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--forest);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    padding: 4px 6px;
+    border-radius: 6px;
+  }
+  .section-action:hover { background: rgba(0,141,103,0.08); }
+
+  /* ───────── Welcome promo (first-time user) ───────── */
+  .welcome-promo {
+    margin: 12px 16px 0;
+    background: linear-gradient(135deg, var(--amber), var(--gold));
+    border-radius: 16px;
+    padding: 16px;
+    color: var(--ink);
+    display: none;
+    align-items: center; gap: 14px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(255,192,31,0.25);
+  }
+  .welcome-promo.visible { display: flex; }
+  .welcome-promo::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 120px; height: 120px;
+    background: rgba(255,255,255,0.20);
+    border-radius: 50%;
+  }
+  .welcome-promo::after {
+    content: '';
+    position: absolute;
+    bottom: -20px; left: -20px;
+    width: 80px; height: 80px;
+    background: rgba(0,29,47,0.05);
+    border-radius: 50%;
+  }
+  .welcome-emoji {
+    width: 48px; height: 48px;
+    background: rgba(0,29,47,0.15);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    flex-shrink: 0;
+    position: relative; z-index: 2;
+  }
+  .welcome-text { flex: 1; position: relative; z-index: 2; }
+  .welcome-title {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    line-height: 1.2;
+  }
+  .welcome-sub {
+    font-size: 12px;
+    line-height: 1.4;
+    opacity: 0.85;
+  }
+  .welcome-sub strong { font-weight: 700; }
+
+  /* ───────── Deals/offers banner ───────── */
+  .deals-scroll {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 0 16px;
+  }
+  .deals-scroll::-webkit-scrollbar { display: none; }
+  .deal-card {
+    flex-shrink: 0;
+    width: 220px;
+    height: 100px;
+    border-radius: 14px;
+    padding: 12px 14px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    display: flex; align-items: center; gap: 12px;
+    transition: transform 0.15s;
+  }
+  .deal-card:active { transform: scale(0.97); }
+  .deal-card.green { background: linear-gradient(135deg, var(--forest), var(--pine)); color: white; }
+  .deal-card.amber { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .deal-card.steel { background: linear-gradient(135deg, var(--steel), var(--ink)); color: white; }
+  .deal-card::before {
+    content: '';
+    position: absolute;
+    top: -20px; right: -20px;
+    width: 80px; height: 80px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 50%;
+  }
+  .deal-emoji {
+    font-size: 32px;
+    z-index: 2;
+  }
+  .deal-content { z-index: 2; flex: 1; }
+  .deal-title {
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.2;
+    margin-bottom: 3px;
+  }
+  .deal-sub {
+    font-size: 11px;
+    opacity: 0.85;
+    line-height: 1.3;
+  }
+  .deal-sub code {
+    background: rgba(0,29,47,0.15);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-family: 'DM Sans', monospace;
+    font-weight: 700;
+    margin-left: 3px;
+  }
+  .deal-card.green .deal-sub code { background: rgba(255,255,255,0.18); }
+  .deal-card.steel .deal-sub code { background: rgba(255,255,255,0.18); }
+
+  /* ───────── Category Grid ───────── */
+  .cat-grid {
+    padding: 0 12px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .cat-tile {
+    background: white;
+    border-radius: 14px;
+    padding: 10px 6px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    position: relative;
+    min-height: 92px;
+    display: flex; flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .cat-tile:active { transform: scale(0.95); }
+  .cat-tile:hover { box-shadow: 0 4px 12px rgba(0,29,47,0.10); }
+  .cat-emoji {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+  .cat-tile-1 .cat-emoji { background: linear-gradient(135deg, #FCE4D6, #B85450); }
+  .cat-tile-2 .cat-emoji { background: linear-gradient(135deg, #DEF3DF, #008D67); }
+  .cat-tile-3 .cat-emoji { background: linear-gradient(135deg, #E0F1FA, #B0CFE0); }
+  .cat-tile-4 .cat-emoji { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+  .cat-tile-5 .cat-emoji { background: linear-gradient(135deg, #FFCCD5, #DC2626); }
+  .cat-tile-6 .cat-emoji { background: linear-gradient(135deg, #FFF8E1, #FFC01F); }
+  .cat-tile-7 .cat-emoji { background: linear-gradient(135deg, #FFE9A8, #DE980D); }
+  .cat-tile-8 .cat-emoji { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); }
+  .cat-tile-9 .cat-emoji { background: linear-gradient(135deg, #B0CFE0, #33617E); }
+  .cat-tile-10 .cat-emoji { background: linear-gradient(135deg, #FCE4F3, #DC2626); }
+  .cat-tile-11 .cat-emoji { background: linear-gradient(135deg, #DEF3DF, #92CAAF); }
+  .cat-tile-12 .cat-emoji { background: linear-gradient(135deg, #FCE4D6, #FFC01F); }
+  .cat-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.2;
+    text-align: center;
+  }
+  .cat-tile-new {
+    position: absolute;
+    top: 4px; right: 4px;
+    background: var(--danger);
+    color: white;
+    font-size: 8px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* ───────── Cold-chain banner ───────── */
+  .cold-chain {
+    margin: 16px 16px 0;
+    background: linear-gradient(135deg, #E0F1FA, #B0CFE0);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: none;
+    align-items: center; gap: 12px;
+  }
+  .cold-chain.visible { display: flex; }
+  .cold-chain-icon {
+    width: 36px; height: 36px;
+    background: var(--steel);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    flex-shrink: 0;
+  }
+  .cold-chain-text {
+    flex: 1;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+  .cold-chain-text strong { font-weight: 700; }
+
+  /* ───────── Previously bought / horizontal product scroll ───────── */
+  .product-scroll {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 0 16px;
+  }
+  .product-scroll::-webkit-scrollbar { display: none; }
+  .product-card {
+    flex-shrink: 0;
+    width: 130px;
+    background: white;
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    transition: transform 0.15s;
+    position: relative;
+  }
+  .product-card:active { transform: scale(0.97); }
+  .product-card:hover { box-shadow: 0 4px 12px rgba(0,29,47,0.08); }
+  .product-img {
+    width: 100%;
+    height: 100px;
+    background: var(--paper);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 42px;
+    position: relative;
+  }
+  .product-img.dairy { background: linear-gradient(135deg, #FFF8E1, #FFE082); }
+  .product-img.bakery { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+  .product-img.fruit { background: linear-gradient(135deg, #FFE9A8, #FFC01F); }
+  .product-img.veg { background: linear-gradient(135deg, #DEF3DF, #92CAAF); }
+  .product-img.snack { background: linear-gradient(135deg, #FCE4D6, #B85450); }
+  .product-img.beverage { background: linear-gradient(135deg, #E0F1FA, #B0CFE0); }
+  .product-img.pantry { background: linear-gradient(135deg, #F5F5F5, #E1E4EC); }
+  .product-add-overlay {
+    position: absolute;
+    bottom: 6px; right: 6px;
+    width: 28px; height: 28px;
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--forest);
+    cursor: pointer;
+    transition: all 0.15s;
+    box-shadow: 0 2px 6px rgba(0,29,47,0.10);
+  }
+  .product-add-overlay:hover { border-color: var(--forest); }
+  .product-add-overlay:active { transform: scale(0.9); }
+  .product-add-overlay svg { width: 16px; height: 16px; stroke-width: 3; }
+
+  .product-discount-tag {
+    position: absolute;
+    top: 6px; left: 6px;
+    background: var(--danger);
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+  }
+  .product-stock-tag {
+    position: absolute;
+    top: 6px; right: 6px;
+    background: var(--amber);
+    color: var(--ink);
+    font-size: 8px;
+    font-weight: 700;
+    padding: 2px 5px;
+    border-radius: 3px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .product-body {
+    padding: 8px 10px 10px;
+  }
+  .product-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 2px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    min-height: 32px;
+  }
+  .product-weight {
+    font-size: 10px;
+    color: var(--slate);
+    margin-bottom: 6px;
+  }
+  .product-price-row {
+    display: flex; align-items: center; gap: 4px;
+  }
+  .product-price {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .product-old-price {
+    font-size: 11px;
+    color: var(--slate);
+    text-decoration: line-through;
+  }
+  .veg-dot-inline {
+    width: 11px; height: 11px;
+    border-radius: 3px;
+    border: 1.2px solid var(--forest);
+    background: white;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-right: 3px;
+  }
+  .veg-dot-inline::after {
+    content: ''; width: 5px; height: 5px;
+    background: var(--forest);
+    border-radius: 50%;
+  }
+
+  /* Reorder card (different shape) */
+  .reorder-card {
+    flex-shrink: 0;
+    width: 200px;
+    background: white;
+    border-radius: 14px;
+    padding: 10px;
+    cursor: pointer;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    transition: transform 0.15s;
+  }
+  .reorder-card:active { transform: scale(0.98); }
+  .reorder-row {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 8px;
+  }
+  .reorder-icon {
+    width: 36px; height: 36px;
+    background: var(--frost);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--forest);
+    flex-shrink: 0;
+  }
+  .reorder-info { flex: 1; min-width: 0; }
+  .reorder-when {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 1px;
+  }
+  .reorder-items {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .reorder-bottom {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 8px;
+    border-top: 1px dashed var(--mist);
+  }
+  .reorder-total {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .reorder-cta {
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* ───────── No coverage state ───────── */
+  .no-coverage {
+    display: flex; flex-direction: column;
+    align-items: center; text-align: center;
+    padding: 40px 32px 0;
+  }
+  .no-coverage-icon {
+    width: 96px; height: 96px;
+    background: white;
+    border: 1px solid var(--mist);
+    border-radius: 26px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 20px;
+    color: var(--slate);
+  }
+  .no-coverage-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 10px;
+    line-height: 1.3;
+  }
+  .no-coverage-desc {
+    font-size: 14px;
+    color: var(--slate);
+    line-height: 1.6;
+    max-width: 300px;
+    margin-bottom: 24px;
+  }
+  .no-coverage-desc strong { color: var(--ink); font-weight: 600; }
+  .notify-btn {
+    height: 48px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 0 24px;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .notify-btn:active { transform: scale(0.98); }
+
+  /* ───────── Floating cart bar (when items in cart) ───────── */
+  .cart-bar {
+    position: absolute;
+    bottom: 84px; left: 8px; right: 8px;
+    background: var(--ink);
+    border-radius: 16px;
+    padding: 12px 16px;
+    display: none;
+    align-items: center; gap: 12px;
+    box-shadow: 0 12px 32px rgba(0,29,47,0.4);
+    z-index: 25;
+    cursor: pointer;
+    transition: all 0.18s;
+    animation: cartIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .cart-bar.visible { display: flex; }
+  @keyframes cartIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .cart-bar:active { transform: scale(0.98); }
+  .cart-bar-icon {
+    width: 36px; height: 36px;
+    background: var(--forest);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    flex-shrink: 0;
+  }
+  .cart-bar-info { flex: 1; color: white; }
+  .cart-bar-count {
+    font-size: 11px;
+    color: rgba(255,255,255,0.65);
+    margin-bottom: 1px;
+  }
+  .cart-bar-total {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .cart-bar-action {
+    color: var(--amber);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex; align-items: center; gap: 4px;
+    flex-shrink: 0;
+  }
+
+  /* ───────── Free delivery progress ───────── */
+  .free-del-strip {
+    margin: 16px 16px 0;
+    background: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .free-del-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 8px;
+  }
+  .free-del-icon {
+    width: 32px; height: 32px;
+    background: var(--frost);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--forest);
+    flex-shrink: 0;
+  }
+  .free-del-text {
+    flex: 1;
+    font-size: 12px;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  .free-del-text strong { color: var(--forest); font-weight: 700; }
+  .free-del-bar {
+    height: 6px;
+    background: var(--paper);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+  .free-del-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--forest), var(--pine));
+    border-radius: 100px;
+    width: 0;
+    transition: width 600ms ease;
+  }
+
+  /* ───────── Bottom tab bar ───────── */
+  .tab-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 80px;
+    background: white;
+    border-top: 1px solid var(--mist);
+    display: flex; align-items: center;
+    padding: 8px 8px 18px;
+    z-index: 10;
+  }
+  .tab-item {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 4px;
+    padding: 6px 4px;
+    cursor: pointer; color: var(--slate);
+  }
+  .tab-item.active { color: var(--forest); }
+  .tab-icon { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; }
+  .tab-label { font-size: 10px; font-weight: 600; }
+  .tab-item.active .tab-label { font-weight: 700; }
+
+  /* ───────── Skeleton loaders ───────── */
+  .skeleton {
+    background: linear-gradient(90deg, #e8eaed 25%, #f5f5f5 50%, #e8eaed 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 8px;
+  }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* ───────── Search overlay ───────── */
+  .search-overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--paper);
+    display: none;
+    flex-direction: column;
+    z-index: 60;
+    animation: searchIn 280ms cubic-bezier(0,0,0.2,1) both;
+  }
+  .search-overlay.active { display: flex; }
+  @keyframes searchIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .search-overlay-top {
+    background: white;
+    padding: 47px 16px 12px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid var(--mist);
+  }
+  .search-cancel {
+    background: transparent;
+    border: none;
+    color: var(--slate);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 6px 8px;
+    flex-shrink: 0;
+  }
+  .search-overlay-input {
+    flex: 1;
+    background: var(--paper);
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .search-overlay-input input {
+    flex: 1;
+    border: none; outline: none; background: transparent;
+    font-size: 14px;
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+  }
+  .search-overlay-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px;
+  }
+  .search-overlay-body::-webkit-scrollbar { display: none; }
+  .search-section-title {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--slate);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin: 16px 0 12px;
+  }
+  .search-section-title:first-child { margin-top: 4px; }
+  .recent-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0;
+    cursor: pointer;
+    border-bottom: 1px solid var(--mist);
+  }
+  .recent-item:last-child { border-bottom: none; }
+  .recent-icon {
+    width: 36px; height: 36px;
+    background: white;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--slate);
+    flex-shrink: 0;
+  }
+  .recent-text { flex: 1; font-size: 14px; color: var(--ink); }
+  .trending-chips {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .trending-chip {
+    background: white;
+    border: 1px solid var(--mist);
+    border-radius: 100px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .trending-chip:hover { background: var(--frost); border-color: var(--sage); }
+  .fire { color: #DC2626; }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 110px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Grocery Home</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 3 · Screen 13 of 20 · Grocery Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.4.1</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">🛒 Default (Loaded)</button>
+    <button class="scenario-btn" data-scenario="loading">⏳ Loading</button>
+    <button class="scenario-btn warn" data-scenario="peak">⚡ Peak Hour</button>
+    <button class="scenario-btn" data-scenario="first-time">🆕 First-time User</button>
+    <button class="scenario-btn" data-scenario="cold">❄️ Cold Storage</button>
+    <button class="scenario-btn" data-scenario="cart-active">🎯 Cart Active</button>
+    <button class="scenario-btn" data-scenario="search">🔍 Search Active</button>
+    <button class="scenario-btn danger" data-scenario="no-coverage">📦 No Coverage</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- ════════ TOP HEADER ════════ -->
+      <div class="top-header">
+        <div class="header-blob blob-1"></div>
+        <div class="header-blob blob-2"></div>
+
+        <div class="nav-row">
+          <div class="nav-back" id="backBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </div>
+          <div class="nav-title">Grocery</div>
+          <div class="nav-cart" id="cartBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="21" r="1"/>
+              <circle cx="20" cy="21" r="1"/>
+              <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
+            </svg>
+            <span class="cart-badge" id="cartBadge">5</span>
+          </div>
+        </div>
+
+        <!-- ETA Hero -->
+        <div class="eta-hero" id="etaHero">
+          <div class="eta-bolt">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+          </div>
+          <div class="eta-text">
+            <div class="eta-line1" id="etaLabel">DELIVERY IN</div>
+            <div class="eta-line2" id="etaValue"><strong>20–25 min</strong></div>
+            <div class="eta-line3" id="etaSub">to <strong>Koramangala 1st Block</strong></div>
+          </div>
+        </div>
+
+        <!-- Search bar -->
+        <div class="search-wrap" id="searchBar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <div class="search-text">Search "<span style="color:var(--ink);font-weight:600;" id="searchPlaceholder">amul butter</span>"<span class="typing"></span></div>
+        </div>
+      </div>
+
+      <!-- ════════ BODY ════════ -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Welcome promo (first-time only) -->
+        <div class="welcome-promo" id="welcomePromo">
+          <div class="welcome-emoji">🎁</div>
+          <div class="welcome-text">
+            <div class="welcome-title">New here? Get ₹100 off</div>
+            <div class="welcome-sub">on your <strong>first grocery order above ₹299</strong> · Use code <strong>FRESH100</strong></div>
+          </div>
+        </div>
+
+        <!-- Cold-chain banner (cold scenario only) -->
+        <div class="cold-chain" id="coldChain">
+          <div class="cold-chain-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="2" x2="12" y2="22"/>
+              <line x1="2" y1="12" x2="22" y2="12"/>
+              <line x1="5" y1="5" x2="19" y2="19"/>
+              <line x1="19" y1="5" x2="5" y2="19"/>
+            </svg>
+          </div>
+          <div class="cold-chain-text">
+            <strong>Cold-chain delivery active</strong> · All dairy, frozen and fresh items in temperature-controlled vans.
+          </div>
+        </div>
+
+        <!-- Deals section -->
+        <div class="section-header" id="dealsHeader">
+          <div class="section-title">Today's <em>deals</em></div>
+          <button class="section-action">View all</button>
+        </div>
+        <div class="deals-scroll" id="dealsScroll">
+          <div class="deal-card amber">
+            <div class="deal-emoji">🥛</div>
+            <div class="deal-content">
+              <div class="deal-title">Up to 30% off<br>Dairy & Eggs</div>
+              <div class="deal-sub">Auto applied at checkout</div>
+            </div>
+          </div>
+          <div class="deal-card green">
+            <div class="deal-emoji">🥬</div>
+            <div class="deal-content">
+              <div class="deal-title">Free delivery<br>over ₹499</div>
+              <div class="deal-sub">Save <code>₹25</code></div>
+            </div>
+          </div>
+          <div class="deal-card steel">
+            <div class="deal-emoji">🛒</div>
+            <div class="deal-content">
+              <div class="deal-title">₹100 off<br>orders ₹299+</div>
+              <div class="deal-sub">Code <code>FRESH100</code></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Categories -->
+        <div class="section-header">
+          <div class="section-title">Shop by category</div>
+        </div>
+        <div class="cat-grid" id="catGrid">
+          <div class="cat-tile cat-tile-1" data-cat="fruits">
+            <div class="cat-emoji">🍎</div>
+            <div class="cat-name">Fruits</div>
+          </div>
+          <div class="cat-tile cat-tile-2" data-cat="vegetables">
+            <div class="cat-emoji">🥬</div>
+            <div class="cat-name">Vegetables</div>
+          </div>
+          <div class="cat-tile cat-tile-3" data-cat="dairy">
+            <div class="cat-emoji">🥛</div>
+            <div class="cat-name">Dairy & Eggs</div>
+          </div>
+          <div class="cat-tile cat-tile-4" data-cat="bakery">
+            <div class="cat-emoji">🍞</div>
+            <div class="cat-name">Bakery</div>
+          </div>
+          <div class="cat-tile cat-tile-5" data-cat="meat">
+            <div class="cat-emoji">🥩</div>
+            <div class="cat-name">Meat & Fish</div>
+          </div>
+          <div class="cat-tile cat-tile-6" data-cat="pantry">
+            <div class="cat-emoji">🥫</div>
+            <div class="cat-name">Pantry</div>
+          </div>
+          <div class="cat-tile cat-tile-7" data-cat="snacks">
+            <div class="cat-emoji">🍪</div>
+            <div class="cat-name">Snacks</div>
+          </div>
+          <div class="cat-tile cat-tile-8" data-cat="beverages">
+            <div class="cat-emoji">🥤</div>
+            <div class="cat-name">Beverages</div>
+          </div>
+          <div class="cat-tile cat-tile-9" data-cat="frozen">
+            <div class="cat-emoji">❄️</div>
+            <div class="cat-name">Frozen</div>
+          </div>
+          <div class="cat-tile cat-tile-10" data-cat="personal">
+            <div class="cat-emoji">🧴</div>
+            <div class="cat-name">Personal</div>
+          </div>
+          <div class="cat-tile cat-tile-11" data-cat="household">
+            <div class="cat-emoji">🧹</div>
+            <div class="cat-name">Household</div>
+          </div>
+          <div class="cat-tile cat-tile-12" data-cat="baby">
+            <span class="cat-tile-new">NEW</span>
+            <div class="cat-emoji">👶</div>
+            <div class="cat-name">Baby Care</div>
+          </div>
+        </div>
+
+        <!-- Free delivery progress -->
+        <div class="free-del-strip" id="freeDelStrip">
+          <div class="free-del-row">
+            <div class="free-del-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="1" y="3" width="15" height="13" rx="2"/>
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+                <circle cx="5.5" cy="18.5" r="2.5"/>
+                <circle cx="18.5" cy="18.5" r="2.5"/>
+              </svg>
+            </div>
+            <div class="free-del-text" id="freeDelText">
+              Add <strong>₹479 more</strong> for FREE delivery
+            </div>
+          </div>
+          <div class="free-del-bar">
+            <div class="free-del-fill" id="freeDelFill" style="width: 4%;"></div>
+          </div>
+        </div>
+
+        <!-- Previously bought -->
+        <div id="previouslySection">
+          <div class="section-header">
+            <div class="section-title">Buy <em>again</em></div>
+            <button class="section-action">View all</button>
+          </div>
+          <div class="product-scroll">
+            <div class="reorder-card">
+              <div class="reorder-row">
+                <div class="reorder-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="1 4 1 10 7 10"/>
+                    <path d="M3.51 15a9 9 0 102.13-9.36L1 10"/>
+                  </svg>
+                </div>
+                <div class="reorder-info">
+                  <div class="reorder-when">2 DAYS AGO</div>
+                  <div class="reorder-items">5 items · Milk, Bread, Eggs +2</div>
+                </div>
+              </div>
+              <div class="reorder-bottom">
+                <div class="reorder-total">₹486</div>
+                <button class="reorder-cta">↻ Reorder</button>
+              </div>
+            </div>
+            <div class="reorder-card">
+              <div class="reorder-row">
+                <div class="reorder-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="1 4 1 10 7 10"/>
+                    <path d="M3.51 15a9 9 0 102.13-9.36L1 10"/>
+                  </svg>
+                </div>
+                <div class="reorder-info">
+                  <div class="reorder-when">1 WEEK AGO</div>
+                  <div class="reorder-items">12 items · Weekly groceries</div>
+                </div>
+              </div>
+              <div class="reorder-bottom">
+                <div class="reorder-total">₹1,240</div>
+                <button class="reorder-cta">↻ Reorder</button>
+              </div>
+            </div>
+            <div class="reorder-card">
+              <div class="reorder-row">
+                <div class="reorder-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="1 4 1 10 7 10"/>
+                    <path d="M3.51 15a9 9 0 102.13-9.36L1 10"/>
+                  </svg>
+                </div>
+                <div class="reorder-info">
+                  <div class="reorder-when">2 WEEKS AGO</div>
+                  <div class="reorder-items">8 items · Fresh fruits & veg</div>
+                </div>
+              </div>
+              <div class="reorder-bottom">
+                <div class="reorder-total">₹680</div>
+                <button class="reorder-cta">↻ Reorder</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Trending -->
+        <div class="section-header">
+          <div class="section-title">Trending <em>this week</em></div>
+        </div>
+        <div class="product-scroll">
+          <div class="product-card">
+            <div class="product-img dairy">
+              🧈
+              <div class="product-discount-tag">8% OFF</div>
+              <div class="product-add-overlay">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </div>
+            </div>
+            <div class="product-body">
+              <div class="product-name"><span class="veg-dot-inline"></span>Amul Butter Salted</div>
+              <div class="product-weight">500 g</div>
+              <div class="product-price-row">
+                <div class="product-price">₹245</div>
+                <div class="product-old-price">₹260</div>
+              </div>
+            </div>
+          </div>
+          <div class="product-card">
+            <div class="product-img dairy">
+              🥛
+              <div class="product-add-overlay">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </div>
+            </div>
+            <div class="product-body">
+              <div class="product-name"><span class="veg-dot-inline"></span>Mother Dairy Toned Milk</div>
+              <div class="product-weight">1 L pouch</div>
+              <div class="product-price-row">
+                <div class="product-price">₹68</div>
+              </div>
+            </div>
+          </div>
+          <div class="product-card">
+            <div class="product-img bakery">
+              🍞
+              <div class="product-stock-tag">Only 4 left</div>
+              <div class="product-add-overlay">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </div>
+            </div>
+            <div class="product-body">
+              <div class="product-name"><span class="veg-dot-inline"></span>Britannia Brown Bread</div>
+              <div class="product-weight">400 g</div>
+              <div class="product-price-row">
+                <div class="product-price">₹52</div>
+              </div>
+            </div>
+          </div>
+          <div class="product-card">
+            <div class="product-img fruit">
+              🍌
+              <div class="product-add-overlay">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </div>
+            </div>
+            <div class="product-body">
+              <div class="product-name"><span class="veg-dot-inline"></span>Banana (Robusta)</div>
+              <div class="product-weight">500 g</div>
+              <div class="product-price-row">
+                <div class="product-price">₹32</div>
+              </div>
+            </div>
+          </div>
+          <div class="product-card">
+            <div class="product-img veg">
+              🍅
+              <div class="product-add-overlay">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </div>
+            </div>
+            <div class="product-body">
+              <div class="product-name"><span class="veg-dot-inline"></span>Tomato</div>
+              <div class="product-weight">1 kg</div>
+              <div class="product-price-row">
+                <div class="product-price">₹40</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily essentials -->
+        <div class="section-header">
+          <div class="section-title">Daily <em>essentials</em></div>
+        </div>
+        <div class="product-scroll" style="padding-bottom: 16px;">
+          <div class="product-card">
+            <div class="product-img pantry">
+              🧂
+              <div class="product-add-overlay">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </div>
+            </div>
+            <div class="product-body">
+              <div class="product-name"><span class="veg-dot-inline"></span>Tata Salt</div>
+              <div class="product-weight">1 kg</div>
+              <div class="product-price-row">
+                <div class="product-price">₹28</div>
+              </div>
+            </div>
+          </div>
+          <div class="product-card">
+            <div class="product-img veg">
+              🧅
+              <div class="product-add-overlay">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </div>
+            </div>
+            <div class="product-body">
+              <div class="product-name"><span class="veg-dot-inline"></span>Onion</div>
+              <div class="product-weight">1 kg</div>
+              <div class="product-price-row">
+                <div class="product-price">₹35</div>
+              </div>
+            </div>
+          </div>
+          <div class="product-card">
+            <div class="product-img pantry">
+              🌾
+              <div class="product-discount-tag">12% OFF</div>
+              <div class="product-add-overlay">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </div>
+            </div>
+            <div class="product-body">
+              <div class="product-name"><span class="veg-dot-inline"></span>India Gate Basmati Rice</div>
+              <div class="product-weight">5 kg</div>
+              <div class="product-price-row">
+                <div class="product-price">₹620</div>
+                <div class="product-old-price">₹705</div>
+              </div>
+            </div>
+          </div>
+          <div class="product-card">
+            <div class="product-img beverage">
+              🍵
+              <div class="product-add-overlay">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </div>
+            </div>
+            <div class="product-body">
+              <div class="product-name"><span class="veg-dot-inline"></span>Tata Tea Premium</div>
+              <div class="product-weight">500 g</div>
+              <div class="product-price-row">
+                <div class="product-price">₹240</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Floating cart bar -->
+      <div class="cart-bar" id="cartBar">
+        <div class="cart-bar-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="21" r="1"/>
+            <circle cx="20" cy="21" r="1"/>
+            <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
+          </svg>
+        </div>
+        <div class="cart-bar-info">
+          <div class="cart-bar-count">5 items · 2.4 kg</div>
+          <div class="cart-bar-total">₹520</div>
+        </div>
+        <div class="cart-bar-action">
+          View Cart
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Bottom tab bar -->
+      <div class="tab-bar">
+        <div class="tab-item active">
+          <div class="tab-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2h-4a1 1 0 01-1-1v-7H11v7a1 1 0 01-1 1H6a2 2 0 01-2-2z"/></svg>
+          </div>
+          <div class="tab-label">Home</div>
+        </div>
+        <div class="tab-item">
+          <div class="tab-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+          </div>
+          <div class="tab-label">Orders</div>
+        </div>
+        <div class="tab-item">
+          <div class="tab-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div class="tab-label">Profile</div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+      <!-- ════════ SEARCH OVERLAY ════════ -->
+      <div class="search-overlay" id="searchOverlay">
+        <div class="search-overlay-top">
+          <button class="search-cancel" id="searchCancel">Cancel</button>
+          <div class="search-overlay-input">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" id="searchInput" placeholder="Search milk, bread, fruits..." autocomplete="off" />
+          </div>
+        </div>
+        <div class="search-overlay-body">
+          <div class="search-section-title"><span>Recent searches</span><button style="background:transparent;border:none;color:var(--forest);font-size:11px;font-weight:700;cursor:pointer;letter-spacing:0.1em;text-transform:uppercase;">Clear all</button></div>
+          <div class="recent-item">
+            <div class="recent-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div class="recent-text">amul butter</div>
+          </div>
+          <div class="recent-item">
+            <div class="recent-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div class="recent-text">mother dairy milk</div>
+          </div>
+          <div class="recent-item">
+            <div class="recent-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div class="recent-text">basmati rice 5kg</div>
+          </div>
+
+          <div class="search-section-title" style="margin-top: 24px;"><span>Trending in groceries</span></div>
+          <div class="trending-chips">
+            <div class="trending-chip"><span class="fire">🔥</span> milk</div>
+            <div class="trending-chip"><span class="fire">🔥</span> bread</div>
+            <div class="trending-chip">eggs</div>
+            <div class="trending-chip">tomato</div>
+            <div class="trending-chip">amul butter</div>
+            <div class="trending-chip">basmati rice</div>
+            <div class="trending-chip">curd</div>
+            <div class="trending-chip">paneer</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.4.1 alignment:</strong>
+  Dynamic admin-managed categories · Delivery time as <strong>estimated range</strong> updates by demand · Previously bought as reorder cards · Single inventory · <strong>Min order ₹99</strong> · Free delivery <strong>above ₹499</strong> · Reorder out-of-stock → toast with count · 2-col grid default + sort/filter on listing screen · Limited stock <strong>"Only X left"</strong> label · Quantity max 10 per item
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'default';
+
+  // ── Refs ──
+  const etaHero = document.getElementById('etaHero');
+  const etaLabel = document.getElementById('etaLabel');
+  const etaValue = document.getElementById('etaValue');
+  const etaSub = document.getElementById('etaSub');
+  const welcomePromo = document.getElementById('welcomePromo');
+  const coldChain = document.getElementById('coldChain');
+  const dealsScroll = document.getElementById('dealsScroll');
+  const dealsHeader = document.getElementById('dealsHeader');
+  const previouslySection = document.getElementById('previouslySection');
+  const cartBadge = document.getElementById('cartBadge');
+  const cartBar = document.getElementById('cartBar');
+  const freeDelStrip = document.getElementById('freeDelStrip');
+  const freeDelText = document.getElementById('freeDelText');
+  const freeDelFill = document.getElementById('freeDelFill');
+  const bodyScroll = document.getElementById('bodyScroll');
+  const searchBar = document.getElementById('searchBar');
+  const searchOverlay = document.getElementById('searchOverlay');
+  const searchCancel = document.getElementById('searchCancel');
+  const searchInput = document.getElementById('searchInput');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Search ──
+  function openSearch() {
+    searchOverlay.classList.add('active');
+    setTimeout(() => searchInput.focus(), 200);
+  }
+  function closeSearch() {
+    searchOverlay.classList.remove('active');
+    searchInput.value = '';
+  }
+  searchBar.addEventListener('click', openSearch);
+  searchCancel.addEventListener('click', closeSearch);
+
+  // Recent + trending
+  document.querySelectorAll('.recent-item, .trending-chip').forEach(item => {
+    item.addEventListener('click', () => {
+      const text = item.querySelector('.recent-text')?.textContent || item.textContent.trim().replace('🔥', '').trim();
+      showToast(`Searching for "${text}"`, 'success');
+      setTimeout(closeSearch, 600);
+    });
+  });
+
+  // ── Category tiles ──
+  document.querySelectorAll('.cat-tile').forEach(tile => {
+    tile.addEventListener('click', () => {
+      const cat = tile.querySelector('.cat-name').textContent;
+      showToast(`→ ${cat} listing (Screen 14)`);
+    });
+  });
+
+  // ── Product cards ──
+  document.querySelectorAll('.product-card').forEach(card => {
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('.product-add-overlay')) return;
+      showToast('→ Product detail (Screen 15)');
+    });
+  });
+
+  // ── Add buttons ──
+  document.querySelectorAll('.product-add-overlay').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const card = btn.closest('.product-card');
+      const name = card.querySelector('.product-name').textContent;
+      showToast(`${name.trim()} added to cart`, 'success');
+    });
+  });
+
+  // ── Reorder buttons ──
+  document.querySelectorAll('.reorder-cta').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showToast('5 items added · 2 items unavailable. Find similar in cart.', 'warn');
+    });
+  });
+
+  // ── Reorder cards ──
+  document.querySelectorAll('.reorder-card').forEach(card => {
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('.reorder-cta')) return;
+      showToast('→ Order detail (Screen 36, Sprint 6)');
+    });
+  });
+
+  // ── Deals ──
+  document.querySelectorAll('.deal-card').forEach(card => {
+    card.addEventListener('click', () => {
+      showToast('→ Offers list opens here');
+    });
+  });
+
+  // ── Cart ──
+  document.getElementById('cartBtn').addEventListener('click', () => {
+    showToast('→ Grocery cart (Screen 16)');
+  });
+  cartBar.addEventListener('click', () => {
+    showToast('→ Grocery cart (Screen 16)');
+  });
+
+  // ── Tabs ──
+  document.querySelectorAll('.tab-item').forEach((tab, i) => {
+    tab.addEventListener('click', () => {
+      const labels = ['Home', 'Orders', 'Profile'];
+      if (i !== 0) showToast(`${labels[i]} tab — Sprint 6`);
+    });
+  });
+
+  // ── Back ──
+  document.getElementById('backBtn').addEventListener('click', () => {
+    showToast('← Back to Home (Sprint 1)');
+  });
+
+  // ── Section actions ──
+  document.querySelectorAll('.section-action').forEach(btn => {
+    btn.addEventListener('click', () => showToast('→ View all'));
+  });
+
+  // ── Skeleton helper ──
+  function makeSkeleton() {
+    bodyScroll.innerHTML = `
+      <!-- skeleton categories -->
+      <div style="padding: 20px 16px 12px;">
+        <div class="skeleton" style="height: 18px; width: 130px;"></div>
+      </div>
+      <div style="padding: 0 12px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;">
+        ${[1,2,3,4,5,6,7,8].map(() => '<div class="skeleton" style="height: 92px; border-radius: 14px;"></div>').join('')}
+      </div>
+      <div style="padding: 24px 16px 12px;">
+        <div class="skeleton" style="height: 18px; width: 120px;"></div>
+      </div>
+      <div style="padding: 0 0 0 16px; display: flex; gap: 10px;">
+        ${[1,2,3].map(() => '<div class="skeleton" style="width: 200px; height: 90px; border-radius: 14px; flex-shrink: 0;"></div>').join('')}
+      </div>
+      <div style="padding: 24px 16px 12px;">
+        <div class="skeleton" style="height: 18px; width: 160px;"></div>
+      </div>
+      <div style="padding: 0 0 0 16px; display: flex; gap: 10px;">
+        ${[1,2,3,4].map(() => '<div class="skeleton" style="width: 130px; height: 180px; border-radius: 14px; flex-shrink: 0;"></div>').join('')}
+      </div>
+    `;
+  }
+
+  // Save original HTML to restore from skeleton
+  const originalBodyHtml = bodyScroll.innerHTML;
+  function restoreBody() {
+    if (bodyScroll.innerHTML !== originalBodyHtml) {
+      bodyScroll.innerHTML = originalBodyHtml;
+      attachAllListeners();
+    }
+  }
+
+  function attachAllListeners() {
+    // Re-attach because innerHTML was replaced
+    document.querySelectorAll('.cat-tile').forEach(tile => {
+      tile.addEventListener('click', () => {
+        const cat = tile.querySelector('.cat-name').textContent;
+        showToast(`→ ${cat} listing (Screen 14)`);
+      });
+    });
+    document.querySelectorAll('.product-card').forEach(card => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('.product-add-overlay')) return;
+        showToast('→ Product detail (Screen 15)');
+      });
+    });
+    document.querySelectorAll('.product-add-overlay').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const card = btn.closest('.product-card');
+        const name = card.querySelector('.product-name').textContent;
+        showToast(`${name.trim()} added to cart`, 'success');
+      });
+    });
+    document.querySelectorAll('.reorder-cta').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showToast('5 items added · 2 items unavailable. Find similar in cart.', 'warn');
+      });
+    });
+    document.querySelectorAll('.reorder-card').forEach(card => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('.reorder-cta')) return;
+        showToast('→ Order detail (Screen 36, Sprint 6)');
+      });
+    });
+    document.querySelectorAll('.deal-card').forEach(card => {
+      card.addEventListener('click', () => showToast('→ Offers list opens here'));
+    });
+  }
+
+  // ── No coverage ──
+  function showNoCoverage() {
+    bodyScroll.innerHTML = `
+      <div class="no-coverage">
+        <div class="no-coverage-icon">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+            <line x1="3" y1="3" x2="21" y2="21"/>
+          </svg>
+        </div>
+        <div class="no-coverage-title">Grocery isn't here yet</div>
+        <div class="no-coverage-desc">
+          We don't deliver groceries to <strong>Whitefield Phase 3</strong> right now. We're growing fast — let us know you're waiting.
+        </div>
+        <button class="notify-btn" id="notifyBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 01-3.46 0"/>
+          </svg>
+          Notify me when you launch
+        </button>
+      </div>
+    `;
+    document.getElementById('notifyBtn').addEventListener('click', () => {
+      showToast('We\'ll notify you when we launch in your area', 'success');
+    });
+  }
+
+  // ── Scenarios ──
+  function reset() {
+    closeSearch();
+    restoreBody();
+    welcomePromo.classList.remove('visible');
+    coldChain.classList.remove('visible');
+    cartBadge.classList.remove('visible');
+    cartBar.classList.remove('visible');
+    etaHero.classList.remove('peak');
+    etaLabel.textContent = 'DELIVERY IN';
+    etaValue.innerHTML = '<strong>20–25 min</strong>';
+    etaSub.innerHTML = 'to <strong>Koramangala 1st Block</strong>';
+    bodyScroll.scrollTop = 0;
+    freeDelText.innerHTML = 'Add <strong>₹479 more</strong> for FREE delivery';
+    freeDelFill.style.width = '4%';
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      // Default state — already set
+    }
+    else if (scenario === 'loading') {
+      makeSkeleton();
+    }
+    else if (scenario === 'peak') {
+      etaHero.classList.add('peak');
+      etaLabel.textContent = 'PEAK HOUR · DELAYED';
+      etaValue.innerHTML = '<strong>45–60 min</strong>';
+      etaSub.innerHTML = 'High demand right now · still delivering';
+      setTimeout(() => showToast('Peak hour — slightly longer delivery', 'warn'), 200);
+    }
+    else if (scenario === 'first-time') {
+      welcomePromo.classList.add('visible');
+      // Hide previously bought (no order history)
+      const prevSection = document.getElementById('previouslySection');
+      if (prevSection) prevSection.style.display = 'none';
+      setTimeout(() => showToast('Welcome to LocalBites Grocery!', 'success'), 200);
+    }
+    else if (scenario === 'cold') {
+      coldChain.classList.add('visible');
+      setTimeout(() => showToast('All temperature-sensitive items in cold-chain vans', 'success'), 200);
+    }
+    else if (scenario === 'cart-active') {
+      cartBadge.classList.add('visible');
+      cartBadge.textContent = '5';
+      cartBar.classList.add('visible');
+      // Update free delivery progress (₹520 / ₹499 = exceeds, so already free)
+      freeDelText.innerHTML = '🎉 You unlocked <strong>FREE delivery</strong>!';
+      freeDelFill.style.width = '100%';
+      setTimeout(() => showToast('5 items in cart · ₹520', 'success'), 200);
+    }
+    else if (scenario === 'search') {
+      openSearch();
+    }
+    else if (scenario === 'no-coverage') {
+      showNoCoverage();
+      etaLabel.textContent = 'NOT IN YOUR AREA';
+      etaValue.innerHTML = '<strong>Coming soon</strong>';
+      etaSub.innerHTML = 'to <strong>Whitefield Phase 3</strong>';
+      etaHero.classList.add('peak');
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('default');
+</script>
+
+</body>
+</html>

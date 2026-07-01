@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S06 — Payment Methods</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Top nav */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 12px;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 5;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .icon-btn.primary {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--amber);
+  }
+  .top-nav-title-wrap { flex: 1; }
+  .top-nav-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+  }
+  .top-nav-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .top-nav-sub strong { color: var(--ink); font-weight: 700; }
+
+  /* Body */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 12px 0 32px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* Section title */
+  .section-title {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin: 14px 16px 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .section-title:first-of-type { margin-top: 4px; }
+  .section-title-action {
+    background: transparent;
+    border: none;
+    color: var(--forest);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .section-title-action:hover { background: var(--frost); }
+
+  /* ── Wallet card (hero) ── */
+  .wallet-card {
+    margin: 0 16px 12px;
+    background: linear-gradient(135deg, var(--forest) 0%, var(--pine) 100%);
+    color: white;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 4px 14px rgba(0,141,103,0.25);
+    overflow: hidden;
+    position: relative;
+  }
+  .wallet-card::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 120px; height: 120px;
+    background: rgba(255,255,255,0.10);
+    border-radius: 50%;
+  }
+  .wallet-card::after {
+    content: '';
+    position: absolute;
+    bottom: -40px; left: -20px;
+    width: 100px; height: 100px;
+    background: rgba(255,192,31,0.20);
+    border-radius: 50%;
+    filter: blur(30px);
+  }
+  .wallet-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 12px;
+    position: relative; z-index: 2;
+  }
+  .wallet-icon {
+    width: 40px; height: 40px;
+    background: rgba(255,255,255,0.18);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .wallet-info { flex: 1; }
+  .wallet-label {
+    font-size: 10px;
+    color: rgba(255,255,255,0.85);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .wallet-name {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.1;
+    margin-top: 2px;
+    letter-spacing: -0.01em;
+  }
+  .wallet-balance-row {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,0.18);
+    position: relative; z-index: 2;
+  }
+  .wallet-bal {
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .wallet-bal-label {
+    font-size: 9px;
+    color: rgba(255,255,255,0.7);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .wallet-add-btn {
+    background: var(--amber);
+    color: var(--ink);
+    border: none;
+    border-radius: 100px;
+    padding: 8px 16px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(255,192,31,0.30);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .wallet-add-btn:active { transform: scale(0.95); }
+
+  /* ── UPI item ── */
+  .pay-item {
+    margin: 0 16px 8px;
+    background: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    cursor: pointer;
+    transition: all 0.18s;
+    position: relative;
+  }
+  .pay-item:active { transform: scale(0.99); }
+  .pay-item:hover { box-shadow: 0 4px 12px rgba(0,29,47,0.08); }
+  .pay-item.removing {
+    opacity: 0;
+    transform: scale(0.96);
+    margin-top: -100px;
+    margin-bottom: 0;
+    pointer-events: none;
+    max-height: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .pay-icon {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .pay-icon.gpay { background: linear-gradient(135deg, #4285F4, #34A853); }
+  .pay-icon.paytm { background: linear-gradient(135deg, #002970, #00B9F1); }
+  .pay-icon.phonepe { background: linear-gradient(135deg, #5F259F, #46157E); }
+  .pay-icon.bhim { background: linear-gradient(135deg, #00857C, #002970); }
+
+  .pay-info { flex: 1; min-width: 0; }
+  .pay-title-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 2px;
+  }
+  .pay-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pay-default-badge {
+    background: var(--frost);
+    color: var(--pine);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    flex-shrink: 0;
+  }
+  .pay-sub {
+    font-size: 10.5px;
+    color: var(--slate);
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pay-sub strong { color: var(--ink); font-weight: 700; }
+  .pay-sub.verified {
+    color: var(--pine);
+  }
+  .pay-action-menu-btn {
+    background: transparent;
+    border: none;
+    color: var(--slate);
+    padding: 4px;
+    border-radius: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .pay-action-menu-btn:hover { background: var(--paper); }
+
+  /* ── Card item (special design) ── */
+  .card-item {
+    margin: 0 16px 10px;
+    border-radius: 14px;
+    padding: 14px;
+    color: white;
+    box-shadow: 0 4px 14px rgba(0,29,47,0.18);
+    cursor: pointer;
+    transition: all 0.18s;
+    position: relative;
+    overflow: hidden;
+    min-height: 130px;
+    display: flex; flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .card-item:active { transform: scale(0.99); }
+  .card-item.removing {
+    opacity: 0;
+    transform: scale(0.96);
+    margin-top: -100px;
+    margin-bottom: 0;
+    pointer-events: none;
+    max-height: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .card-item.hdfc {
+    background: linear-gradient(135deg, var(--ink) 0%, #002B47 100%);
+  }
+  .card-item.hdfc::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 100px; height: 100px;
+    background: rgba(255,192,31,0.18);
+    border-radius: 50%;
+    filter: blur(35px);
+  }
+  .card-item.icici {
+    background: linear-gradient(135deg, #B85450 0%, #8B2A26 100%);
+  }
+  .card-item.icici::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 100px; height: 100px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 50%;
+    filter: blur(35px);
+  }
+
+  .card-top-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px;
+    z-index: 2;
+    position: relative;
+  }
+  .card-bank {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  .card-default-badge-w {
+    background: var(--amber);
+    color: var(--ink);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  .card-action-menu-btn {
+    background: rgba(255,255,255,0.18);
+    backdrop-filter: blur(10px);
+    border: none;
+    color: white;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .card-action-menu-btn:hover { background: rgba(255,255,255,0.28); }
+
+  .card-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    z-index: 2;
+    position: relative;
+  }
+  .card-bottom-row {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    z-index: 2;
+    position: relative;
+  }
+  .card-holder-label {
+    font-size: 8px;
+    color: rgba(255,255,255,0.65);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .card-holder {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .card-exp {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .card-brand {
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 600;
+    font-style: italic;
+    color: rgba(255,255,255,0.85);
+  }
+
+  /* ── Net banking ── */
+  .nb-card {
+    margin: 0 16px 10px;
+    background: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .nb-card:active { transform: scale(0.99); }
+  .nb-card:hover { background: var(--paper); }
+  .nb-icon {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, var(--amber), var(--gold));
+    color: var(--ink);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .nb-text { flex: 1; }
+  .nb-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .nb-sub {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .nb-arrow { color: var(--slate); }
+
+  /* ── Add new card (dashed) ── */
+  .add-method-card {
+    margin: 0 16px 12px;
+    background: white;
+    border: 1.5px dashed var(--mist);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .add-method-card:hover {
+    border-color: var(--forest);
+    background: var(--frost);
+  }
+  .add-method-card:active { transform: scale(0.99); }
+  .add-method-icon {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    color: var(--steel);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .add-method-card:hover .add-method-icon {
+    background: var(--forest);
+    color: white;
+  }
+  .add-method-text { flex: 1; }
+  .add-method-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .add-method-sub {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .add-method-arrow { color: var(--slate); }
+
+  /* ── Security card ── */
+  .security-card {
+    margin: 16px 16px 0;
+    background: white;
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .security-card:hover { background: var(--paper); }
+  .security-row {
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .security-icon {
+    width: 38px; height: 38px;
+    background: var(--frost);
+    color: var(--forest);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .security-text { flex: 1; }
+  .security-title-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 4px;
+  }
+  .security-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .security-tag {
+    background: var(--frost);
+    color: var(--pine);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .security-desc {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.5;
+  }
+  .security-desc strong { color: var(--ink); font-weight: 700; }
+  .security-toggle-icon {
+    color: var(--slate);
+    transition: transform 0.25s;
+  }
+  .security-card.expanded .security-toggle-icon {
+    transform: rotate(180deg);
+  }
+  .security-detail {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--mist);
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    transition: max-height 320ms ease, opacity 220ms ease;
+  }
+  .security-card.expanded .security-detail {
+    max-height: 300px;
+    opacity: 1;
+    margin-top: 12px;
+  }
+  .security-bullet {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.5;
+    margin-bottom: 6px;
+  }
+  .security-bullet svg { color: var(--forest); flex-shrink: 0; margin-top: 2px; }
+  .security-bullet strong { color: var(--ink); font-weight: 700; }
+
+  /* ── Bottom sheets ── */
+  .sheet-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+  }
+  .sheet-overlay.active { display: block; animation: scrimIn 250ms ease-out; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 41;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+    max-height: 88%;
+    overflow-y: auto;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .sheet.active { transform: translateY(0); }
+  .sheet::-webkit-scrollbar { display: none; }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+  .sheet-content { padding: 14px 20px 24px; }
+  .sheet-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .sheet-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .sheet-close-btn {
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+  }
+
+  /* Method picker grid */
+  .method-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .method-tile {
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 14px;
+    padding: 18px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .method-tile:active { transform: scale(0.97); }
+  .method-tile:hover { border-color: var(--forest); background: var(--paper); }
+  .method-tile-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 8px;
+    color: white;
+  }
+  .method-tile-icon.upi { background: linear-gradient(135deg, #5F259F, #46157E); }
+  .method-tile-icon.card { background: linear-gradient(135deg, var(--steel), var(--ink)); }
+  .method-tile-icon.nb { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .method-tile-icon.cod { background: var(--paper); color: var(--slate); border: 1px solid var(--mist); }
+  .method-tile-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .method-tile-sub {
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+  .method-tile.disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .method-tile-tag {
+    display: inline-block;
+    background: var(--paper);
+    color: var(--slate);
+    font-size: 8.5px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-top: 4px;
+    letter-spacing: 0.04em;
+  }
+
+  /* Add UPI form */
+  .sf-row { margin-bottom: 12px; }
+  .sf-label {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 6px;
+    display: flex; align-items: center;
+  }
+  .sf-required { color: var(--danger); margin-left: 4px; }
+  .sf-input {
+    width: 100%;
+    background: var(--paper);
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    color: var(--ink);
+    font-weight: 600;
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .sf-input.mono {
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.04em;
+  }
+  .sf-input::placeholder { color: var(--slate); font-weight: 500; }
+  .sf-input:focus {
+    border-color: var(--forest);
+    background: white;
+  }
+  .sf-row.split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .sf-helper {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+
+  /* UPI provider quick chips */
+  .upi-providers {
+    display: flex; gap: 6px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .upi-provider-chip {
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    color: var(--ink);
+    border-radius: 100px;
+    padding: 4px 10px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .upi-provider-chip:hover { background: white; border-color: var(--forest); color: var(--forest); }
+
+  /* PCI security strip */
+  .pci-strip {
+    background: var(--frost);
+    border: 1px solid var(--sage);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin: 12px 0;
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 10.5px;
+    color: var(--pine);
+    line-height: 1.5;
+  }
+  .pci-strip svg { color: var(--forest); flex-shrink: 0; margin-top: 1px; }
+  .pci-strip strong { color: var(--ink); font-weight: 700; }
+
+  /* Card preview (for add-card sheet) */
+  .card-preview {
+    margin-bottom: 14px;
+    background: linear-gradient(135deg, var(--ink) 0%, #002B47 100%);
+    color: white;
+    border-radius: 14px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+    min-height: 130px;
+    display: flex; flex-direction: column;
+    justify-content: space-between;
+  }
+  .card-preview::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 100px; height: 100px;
+    background: rgba(255,192,31,0.18);
+    border-radius: 50%;
+    filter: blur(35px);
+  }
+  .card-preview-top {
+    display: flex; align-items: center; justify-content: space-between;
+    z-index: 2; position: relative;
+  }
+  .card-preview-bank {
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .card-preview-chip {
+    width: 28px; height: 22px;
+    background: linear-gradient(135deg, #C9A87C, #8B7355);
+    border-radius: 4px;
+  }
+  .card-preview-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    z-index: 2; position: relative;
+  }
+  .card-preview-bottom {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    z-index: 2; position: relative;
+  }
+  .card-preview-holder-label {
+    font-size: 8px;
+    color: rgba(255,255,255,0.65);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .card-preview-holder {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-top: 2px;
+    color: rgba(255,255,255,0.85);
+  }
+  .card-preview-exp {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: rgba(255,255,255,0.85);
+  }
+
+  /* Toggle */
+  .toggle-row-card {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px;
+    background: var(--paper);
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+  .toggle-row-card-text { flex: 1; }
+  .toggle-row-card-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .toggle-row-card-sub {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .toggle {
+    position: relative;
+    width: 44px; height: 24px;
+    background: var(--mist);
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.18s;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 20px; height: 20px;
+    background: white;
+    border-radius: 50%;
+    transition: all 0.18s;
+    box-shadow: 0 2px 4px rgba(0,29,47,0.15);
+  }
+  .toggle.on { background: var(--forest); }
+  .toggle.on::after { transform: translateX(20px); }
+
+  /* Action sheet (per-method) */
+  .action-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-bottom: 4px;
+  }
+  .action-row:hover { background: var(--paper); }
+  .action-row:active { transform: scale(0.99); }
+  .action-row-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    color: white;
+  }
+  .action-row-icon.steel { background: linear-gradient(135deg, var(--steel), var(--ink)); }
+  .action-row-icon.forest { background: linear-gradient(135deg, var(--forest), var(--pine)); }
+  .action-row-icon.danger { background: #fef2f2; color: var(--danger); }
+  .action-row-text { flex: 1; }
+  .action-row-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .action-row-title.danger { color: var(--danger); }
+  .action-row-sub {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+
+  /* Sheet sticky bottom */
+  .sheet-sticky-bottom {
+    display: flex; gap: 8px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--mist);
+  }
+  .sheet-btn {
+    flex: 1;
+    height: 48px;
+    border: none;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    transition: all 0.15s;
+  }
+  .sheet-btn:active:not(:disabled) { transform: scale(0.98); }
+  .sheet-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .sheet-btn.cancel {
+    background: white;
+    color: var(--ink);
+    border: 1.5px solid var(--mist);
+  }
+  .sheet-btn.confirm {
+    background: var(--ink);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.20);
+  }
+
+  /* Add money quick amounts */
+  .amounts-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .amount-pill {
+    background: white;
+    border: 1.5px solid var(--mist);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 9px 4px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .amount-pill:active { transform: scale(0.96); }
+  .amount-pill.selected {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.65);
+    backdrop-filter: blur(4px);
+    z-index: 60;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.active { display: flex; animation: scrimIn 250ms ease-out; }
+  .modal {
+    background: white;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 320px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,29,47,0.30);
+    animation: modalIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-content { padding: 22px; }
+  .modal-icon-wrap {
+    width: 56px; height: 56px;
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px;
+  }
+  .modal-icon-wrap.danger { background: #fef2f2; color: var(--danger); }
+  .modal-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    text-align: center;
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .modal-sub {
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.5;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .modal-sub strong { color: var(--ink); font-weight: 700; }
+  .modal-actions { display: flex; gap: 8px; }
+  .modal-btn {
+    flex: 1;
+    height: 44px;
+    border: none;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .modal-btn:active { transform: scale(0.97); }
+  .modal-btn.cancel { background: var(--paper); color: var(--ink); }
+  .modal-btn.danger { background: var(--danger); color: white; box-shadow: 0 4px 12px rgba(220,38,38,0.25); }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Payment Methods</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 6 · Screen 38 of 41 · Manage My Account</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.7.3</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">💳 Default List</button>
+    <button class="scenario-btn" data-scenario="set-default">⭐ Set Default</button>
+    <button class="scenario-btn" data-scenario="add-method">➕ Add Method</button>
+    <button class="scenario-btn" data-scenario="add-upi">📱 Add UPI</button>
+    <button class="scenario-btn" data-scenario="add-card">💳 Add Card</button>
+    <button class="scenario-btn" data-scenario="wallet-add">💰 Wallet Add Money</button>
+    <button class="scenario-btn" data-scenario="security">🔒 Security Info</button>
+    <button class="scenario-btn danger" data-scenario="remove">🗑 Remove Card</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="icon-btn" id="backBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </div>
+        <div class="top-nav-title-wrap">
+          <div class="top-nav-title">Payment methods</div>
+          <div class="top-nav-sub"><strong>UPI</strong> + <strong>2 cards</strong> saved · <strong id="defaultLabel">9876543210@paytm</strong> default</div>
+        </div>
+        <div class="icon-btn primary" id="topAddBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Wallet -->
+        <div class="section-title" style="margin-top: 8px;">LocalBites Wallet</div>
+        <div class="wallet-card" id="walletCard">
+          <div class="wallet-row">
+            <div class="wallet-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12V8a2 2 0 00-2-2H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2v-1"/>
+                <path d="M21 12h-5a2 2 0 100 4h5"/>
+              </svg>
+            </div>
+            <div class="wallet-info">
+              <div class="wallet-label">CLOSED-LOOP WALLET</div>
+              <div class="wallet-name">LocalBites Wallet</div>
+            </div>
+          </div>
+          <div class="wallet-balance-row">
+            <div>
+              <div class="wallet-bal-label">CURRENT BALANCE</div>
+              <div class="wallet-bal">₹450</div>
+            </div>
+            <button class="wallet-add-btn" id="walletAddBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              Add money
+            </button>
+          </div>
+        </div>
+
+        <!-- UPI section -->
+        <div class="section-title">
+          <span>UPI · 2 saved</span>
+          <button class="section-title-action" data-add="upi">+ Add UPI</button>
+        </div>
+
+        <div class="pay-item" id="upi-paytm" data-method="paytm">
+          <div class="pay-icon paytm">PT</div>
+          <div class="pay-info">
+            <div class="pay-title-row">
+              <div class="pay-title">9876543210@paytm</div>
+              <div class="pay-default-badge" id="badge-paytm">DEFAULT</div>
+            </div>
+            <div class="pay-sub verified">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              Verified · Paytm UPI · Last used <strong>today</strong>
+            </div>
+          </div>
+          <button class="pay-action-menu-btn" data-menu="paytm">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+          </button>
+        </div>
+
+        <div class="pay-item" id="upi-gpay" data-method="gpay">
+          <div class="pay-icon gpay">G</div>
+          <div class="pay-info">
+            <div class="pay-title-row">
+              <div class="pay-title">arjun.s@okhdfcbank</div>
+            </div>
+            <div class="pay-sub">Google Pay UPI · Last used <strong>3 days ago</strong></div>
+          </div>
+          <button class="pay-action-menu-btn" data-menu="gpay">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+          </button>
+        </div>
+
+        <!-- Cards section -->
+        <div class="section-title">
+          <span>Credit & debit cards · 2 saved</span>
+          <button class="section-title-action" data-add="card">+ Add card</button>
+        </div>
+
+        <div class="card-item hdfc" id="card-hdfc" data-method="hdfc">
+          <div class="card-top-row">
+            <div class="card-bank">HDFC Bank</div>
+            <button class="card-action-menu-btn" data-menu="hdfc">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+            </button>
+          </div>
+          <div class="card-number">•••• •••• •••• 4729</div>
+          <div class="card-bottom-row">
+            <div>
+              <div class="card-holder-label">CARDHOLDER</div>
+              <div class="card-holder">Arjun Sharma</div>
+            </div>
+            <div>
+              <div class="card-holder-label">VALID THRU</div>
+              <div class="card-exp">08 / 27</div>
+            </div>
+            <div class="card-brand">VISA</div>
+          </div>
+        </div>
+
+        <div class="card-item icici" id="card-icici" data-method="icici">
+          <div class="card-top-row">
+            <div class="card-bank">ICICI Bank</div>
+            <button class="card-action-menu-btn" data-menu="icici">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+            </button>
+          </div>
+          <div class="card-number">•••• •••• •••• 8814</div>
+          <div class="card-bottom-row">
+            <div>
+              <div class="card-holder-label">CARDHOLDER</div>
+              <div class="card-holder">Arjun Sharma</div>
+            </div>
+            <div>
+              <div class="card-holder-label">VALID THRU</div>
+              <div class="card-exp">04 / 26</div>
+            </div>
+            <div class="card-brand">RuPay</div>
+          </div>
+        </div>
+
+        <!-- Add new method card -->
+        <div class="add-method-card" id="addMethodCard">
+          <div class="add-method-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </div>
+          <div class="add-method-text">
+            <div class="add-method-title">Add another method</div>
+            <div class="add-method-sub">UPI · Card · Net Banking</div>
+          </div>
+          <svg class="add-method-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+        <!-- Net banking quick reference -->
+        <div class="section-title">Other options</div>
+        <div class="nb-card" id="nbCard">
+          <div class="nb-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="14" rx="2"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+          </div>
+          <div class="nb-text">
+            <div class="nb-title">Net Banking</div>
+            <div class="nb-sub">Pay directly from <strong>HDFC, ICICI, SBI, Axis, Kotak</strong> + 38 more</div>
+          </div>
+          <svg class="nb-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+        <!-- Security card (expandable) -->
+        <div class="security-card" id="securityCard">
+          <div class="security-row">
+            <div class="security-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2"/>
+                <path d="M7 11V7a5 5 0 0110 0v4"/>
+              </svg>
+            </div>
+            <div class="security-text">
+              <div class="security-title-row">
+                <div class="security-title">Your payments are secure</div>
+                <div class="security-tag">PCI-DSS</div>
+              </div>
+              <div class="security-desc">Card data is <strong>never stored</strong> on LocalBites servers. All payments are encrypted and routed via certified gateways.</div>
+            </div>
+            <svg class="security-toggle-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+          <div class="security-detail">
+            <div class="security-bullet">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              <div><strong>PCI-DSS Level 1</strong> certified payment processing — same standard as banks</div>
+            </div>
+            <div class="security-bullet">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              <div><strong>Tokenisation</strong> — only a token reference is saved, never your real card number</div>
+            </div>
+            <div class="security-bullet">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              <div><strong>3-D Secure</strong> auto-trigger on every card transaction · OTP confirmation</div>
+            </div>
+            <div class="security-bullet">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              <div><strong>Refund guarantee</strong> — failed payments auto-refund within 3-5 business days</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Method picker sheet -->
+      <div class="sheet-overlay" id="methodOverlay"></div>
+      <div class="sheet" id="methodSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title">Add payment method</div>
+            <button class="sheet-close-btn" data-close="method">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="method-grid">
+            <button class="method-tile" data-pick="upi">
+              <div class="method-tile-icon upi">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="6" width="20" height="12" rx="2"/>
+                  <path d="M7 12l3 3 7-7"/>
+                </svg>
+              </div>
+              <div class="method-tile-title">UPI</div>
+              <div class="method-tile-sub">GPay · PhonePe · Paytm</div>
+              <span class="method-tile-tag" style="background:#FFF8E1;color:var(--gold);">FASTEST</span>
+            </button>
+            <button class="method-tile" data-pick="card">
+              <div class="method-tile-icon card">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="5" width="20" height="14" rx="2"/>
+                  <line x1="2" y1="10" x2="22" y2="10"/>
+                </svg>
+              </div>
+              <div class="method-tile-title">Card</div>
+              <div class="method-tile-sub">Credit / debit card</div>
+              <span class="method-tile-tag">Visa · MC · RuPay</span>
+            </button>
+            <button class="method-tile" data-pick="nb">
+              <div class="method-tile-icon nb">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="14" rx="2"/>
+                  <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+              </div>
+              <div class="method-tile-title">Net Banking</div>
+              <div class="method-tile-sub">43 banks supported</div>
+            </button>
+            <button class="method-tile disabled" data-pick="cod">
+              <div class="method-tile-icon cod">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="1" x2="12" y2="23"/>
+                  <path d="M17 5H9.5a3.5 3.5 0 100 7h5a3.5 3.5 0 110 7H6"/>
+                </svg>
+              </div>
+              <div class="method-tile-title">Cash on Delivery</div>
+              <div class="method-tile-sub">Selected at checkout</div>
+              <span class="method-tile-tag">Order-time only</span>
+            </button>
+          </div>
+
+          <div class="pci-strip">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2"/>
+              <path d="M7 11V7a5 5 0 0110 0v4"/>
+            </svg>
+            <div><strong>Bank-grade encryption</strong> · Card data tokenised · LocalBites is PCI-DSS certified</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add UPI sheet -->
+      <div class="sheet-overlay" id="upiOverlay"></div>
+      <div class="sheet" id="upiSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title">Add UPI ID</div>
+            <button class="sheet-close-btn" data-close="upi">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="sf-row">
+            <div class="sf-label">UPI ID <span class="sf-required">*</span></div>
+            <input type="text" class="sf-input mono" id="upiInput" placeholder="yourname@upi" />
+            <div class="sf-helper">Format: <strong>username@bankname</strong> (e.g. arjun@okhdfcbank, 9876@paytm)</div>
+            <div class="upi-providers">
+              <button class="upi-provider-chip" data-suffix="@paytm">@paytm</button>
+              <button class="upi-provider-chip" data-suffix="@okhdfcbank">@okhdfcbank</button>
+              <button class="upi-provider-chip" data-suffix="@oksbi">@oksbi</button>
+              <button class="upi-provider-chip" data-suffix="@ybl">@ybl (PhonePe)</button>
+            </div>
+          </div>
+
+          <div class="toggle-row-card">
+            <div class="toggle-row-card-text">
+              <div class="toggle-row-card-title">Make default</div>
+              <div class="toggle-row-card-sub">Used at checkout for all orders</div>
+            </div>
+            <div class="toggle" id="upiDefaultToggle"></div>
+          </div>
+
+          <div class="pci-strip">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            <div><strong>Verification step</strong> · We'll send a request for ₹1 to confirm. It will be auto-refunded.</div>
+          </div>
+
+          <div class="sheet-sticky-bottom">
+            <button class="sheet-btn cancel" data-close="upi">Cancel</button>
+            <button class="sheet-btn confirm" id="upiSaveBtn">Verify & save</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add Card sheet -->
+      <div class="sheet-overlay" id="cardOverlay"></div>
+      <div class="sheet" id="cardSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title">Add a card</div>
+            <button class="sheet-close-btn" data-close="card">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Card preview -->
+          <div class="card-preview">
+            <div class="card-preview-top">
+              <div class="card-preview-bank" id="prevBank">Your card</div>
+              <div class="card-preview-chip"></div>
+            </div>
+            <div class="card-preview-num" id="prevNum">•••• •••• •••• ••••</div>
+            <div class="card-preview-bottom">
+              <div>
+                <div class="card-preview-holder-label">CARDHOLDER</div>
+                <div class="card-preview-holder" id="prevHolder">Your name</div>
+              </div>
+              <div>
+                <div class="card-preview-holder-label">VALID THRU</div>
+                <div class="card-preview-exp" id="prevExp">MM / YY</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sf-row">
+            <div class="sf-label">CARD NUMBER <span class="sf-required">*</span></div>
+            <input type="text" class="sf-input mono" id="cardNumInput" placeholder="•••• •••• •••• ••••" maxlength="19" />
+          </div>
+
+          <div class="sf-row split">
+            <div>
+              <div class="sf-label">EXPIRY <span class="sf-required">*</span></div>
+              <input type="text" class="sf-input mono" id="cardExpInput" placeholder="MM / YY" maxlength="7" />
+            </div>
+            <div>
+              <div class="sf-label">CVV <span class="sf-required">*</span></div>
+              <input type="password" class="sf-input mono" id="cardCvvInput" placeholder="•••" maxlength="3" />
+            </div>
+          </div>
+
+          <div class="sf-row">
+            <div class="sf-label">NAME ON CARD <span class="sf-required">*</span></div>
+            <input type="text" class="sf-input" id="cardNameInput" placeholder="As printed on card" />
+          </div>
+
+          <div class="toggle-row-card">
+            <div class="toggle-row-card-text">
+              <div class="toggle-row-card-title">Save card for faster checkout</div>
+              <div class="toggle-row-card-sub">Tokenised securely · Never stored on our servers</div>
+            </div>
+            <div class="toggle on" id="cardSaveToggle"></div>
+          </div>
+
+          <div class="pci-strip">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2"/>
+              <path d="M7 11V7a5 5 0 0110 0v4"/>
+            </svg>
+            <div><strong>PCI-DSS encrypted</strong> · 3-D Secure on every transaction · Tokenised via RBI-approved gateway</div>
+          </div>
+
+          <div class="sheet-sticky-bottom">
+            <button class="sheet-btn cancel" data-close="card">Cancel</button>
+            <button class="sheet-btn confirm" id="cardSaveBtn">Save card</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add money sheet -->
+      <div class="sheet-overlay" id="moneyOverlay"></div>
+      <div class="sheet" id="moneySheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title">Add money to wallet</div>
+            <button class="sheet-close-btn" data-close="money">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="sf-row">
+            <div class="sf-label">AMOUNT <span class="sf-required">*</span></div>
+            <input type="text" class="sf-input mono" id="moneyAmountInput" placeholder="₹500" />
+          </div>
+
+          <div class="amounts-grid">
+            <button class="amount-pill" data-amt="200">+ ₹200</button>
+            <button class="amount-pill selected" data-amt="500">+ ₹500</button>
+            <button class="amount-pill" data-amt="1000">+ ₹1,000</button>
+            <button class="amount-pill" data-amt="2000">+ ₹2,000</button>
+          </div>
+
+          <div class="sf-row">
+            <div class="sf-label">PAY USING</div>
+            <div style="background: var(--paper); border: 1.5px solid var(--mist); border-radius: 12px; padding: 12px; display: flex; align-items: center; gap: 10px;">
+              <div class="pay-icon paytm" style="width:32px;height:32px;font-size:9.5px;">PT</div>
+              <div style="flex:1;">
+                <div style="font-size:12.5px;font-weight:700;color:var(--ink);">9876543210@paytm</div>
+                <div style="font-size:10px;color:var(--slate);">Default UPI · Tap to change</div>
+              </div>
+              <svg style="color:var(--slate);" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="sheet-sticky-bottom">
+            <button class="sheet-btn cancel" data-close="money">Cancel</button>
+            <button class="sheet-btn confirm" id="moneyAddBtn">Add ₹500</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Method action sheet -->
+      <div class="sheet-overlay" id="actionOverlay"></div>
+      <div class="sheet" id="actionSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title" id="actionSheetTitle">Method options</div>
+            <button class="sheet-close-btn" data-close="action">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="action-row" id="actionDefault">
+            <div class="action-row-icon forest">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <div class="action-row-text">
+              <div class="action-row-title">Set as default</div>
+              <div class="action-row-sub">Used at checkout for all orders</div>
+            </div>
+          </div>
+
+          <div class="action-row" id="actionEdit">
+            <div class="action-row-icon steel">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+            </div>
+            <div class="action-row-text">
+              <div class="action-row-title">Edit details</div>
+              <div class="action-row-sub">Update billing info</div>
+            </div>
+          </div>
+
+          <div class="action-row" id="actionDelete">
+            <div class="action-row-icon danger">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+              </svg>
+            </div>
+            <div class="action-row-text">
+              <div class="action-row-title danger">Remove method</div>
+              <div class="action-row-sub">You can re-add anytime</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Delete modal -->
+      <div class="modal-overlay" id="deleteModal">
+        <div class="modal">
+          <div class="modal-content">
+            <div class="modal-icon-wrap danger">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+              </svg>
+            </div>
+            <div class="modal-title">Remove this payment method?</div>
+            <div class="modal-sub" id="deleteSub">Remove <strong id="deleteName">HDFC Bank •••• 4729</strong> from your saved methods. You can always add it back later.</div>
+            <div class="modal-actions">
+              <button class="modal-btn cancel" id="deleteCancel">Keep</button>
+              <button class="modal-btn danger" id="deleteConfirm">Remove</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.7.3 alignment:</strong>
+  <strong>Wallet</strong> hero card (forest gradient, ₹450 balance, amber Add money CTA) · <strong>UPI list</strong> (2 saved with provider colors — Paytm + GPay handles) · <strong>Card list</strong> (HDFC ink + ICICI red themed cards with last-4, expiry, brand, cardholder) · <strong>Default badge</strong> swappable across types (UPI / Card / Wallet) · <strong>Method picker</strong> 4-tile grid (UPI / Card / Net Banking / COD-disabled) · <strong>Add UPI</strong> with provider-suffix chips + verification disclaimer · <strong>Add card</strong> with live card preview + auto-format + <strong>PCI-DSS strip</strong> · <strong>Add money</strong> sheet with 4 quick amounts + UPI payment selector · <strong>Security card</strong> expandable with PCI-DSS / Tokenisation / 3-D Secure / Refund guarantee bullets · Per-method action sheet (Set default / Edit / Remove) · Delete confirmation modal · Bengaluru: Arjun Sharma cardholder, +91 9876 default UPI, HDFC + ICICI Bank cards
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'default';
+  let defaultMethod = 'paytm';
+  let activeMenuTarget = null;
+  let pendingDeleteTarget = null;
+
+  const METHODS = {
+    paytm:  { name: '9876543210@paytm', type: 'upi' },
+    gpay:   { name: 'arjun.s@okhdfcbank', type: 'upi' },
+    hdfc:   { name: 'HDFC Bank •••• 4729', type: 'card' },
+    icici:  { name: 'ICICI Bank •••• 8814', type: 'card' },
+  };
+
+  // ── Refs ──
+  const methodOverlay = document.getElementById('methodOverlay');
+  const methodSheet = document.getElementById('methodSheet');
+  const upiOverlay = document.getElementById('upiOverlay');
+  const upiSheet = document.getElementById('upiSheet');
+  const cardOverlay = document.getElementById('cardOverlay');
+  const cardSheet = document.getElementById('cardSheet');
+  const moneyOverlay = document.getElementById('moneyOverlay');
+  const moneySheet = document.getElementById('moneySheet');
+  const actionOverlay = document.getElementById('actionOverlay');
+  const actionSheet = document.getElementById('actionSheet');
+  const actionSheetTitle = document.getElementById('actionSheetTitle');
+  const deleteModal = document.getElementById('deleteModal');
+  const deleteName = document.getElementById('deleteName');
+  const securityCard = document.getElementById('securityCard');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Sheet helpers ──
+  function openSheet(name) {
+    const map = {
+      method: [methodOverlay, methodSheet],
+      upi: [upiOverlay, upiSheet],
+      card: [cardOverlay, cardSheet],
+      money: [moneyOverlay, moneySheet],
+      action: [actionOverlay, actionSheet],
+    };
+    const [o, s] = map[name];
+    o.classList.add('active');
+    s.classList.add('active');
+  }
+  function closeSheet(name) {
+    const map = {
+      method: [methodOverlay, methodSheet],
+      upi: [upiOverlay, upiSheet],
+      card: [cardOverlay, cardSheet],
+      money: [moneyOverlay, moneySheet],
+      action: [actionOverlay, actionSheet],
+    };
+    const [o, s] = map[name];
+    o.classList.remove('active');
+    s.classList.remove('active');
+  }
+  function closeAll() {
+    ['method','upi','card','money','action'].forEach(closeSheet);
+    deleteModal.classList.remove('active');
+  }
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => closeSheet(btn.getAttribute('data-close')));
+  });
+  methodOverlay.addEventListener('click', () => closeSheet('method'));
+  upiOverlay.addEventListener('click', () => closeSheet('upi'));
+  cardOverlay.addEventListener('click', () => closeSheet('card'));
+  moneyOverlay.addEventListener('click', () => closeSheet('money'));
+  actionOverlay.addEventListener('click', () => closeSheet('action'));
+
+  // ── Method picker ──
+  function openMethodPicker() { openSheet('method'); }
+  document.getElementById('addMethodCard').addEventListener('click', openMethodPicker);
+  document.getElementById('topAddBtn').addEventListener('click', openMethodPicker);
+  document.querySelectorAll('[data-add]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const t = btn.getAttribute('data-add');
+      if (t === 'upi') openSheet('upi');
+      else if (t === 'card') openSheet('card');
+    });
+  });
+  document.querySelectorAll('[data-pick]').forEach(tile => {
+    tile.addEventListener('click', () => {
+      if (tile.classList.contains('disabled')) return;
+      const pick = tile.getAttribute('data-pick');
+      closeSheet('method');
+      setTimeout(() => {
+        if (pick === 'upi') openSheet('upi');
+        else if (pick === 'card') openSheet('card');
+        else if (pick === 'nb') showToast('→ Net Banking page · Pick your bank');
+      }, 320);
+    });
+  });
+
+  // ── UPI add ──
+  document.querySelectorAll('.upi-provider-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const suffix = chip.getAttribute('data-suffix');
+      const input = document.getElementById('upiInput');
+      input.value = '9876543210' + suffix.replace(' (PhonePe)', '');
+    });
+  });
+  document.getElementById('upiDefaultToggle').addEventListener('click', (e) => {
+    e.currentTarget.classList.toggle('on');
+  });
+  document.getElementById('upiSaveBtn').addEventListener('click', () => {
+    const v = document.getElementById('upiInput').value.trim();
+    if (!v || !v.includes('@')) {
+      showToast('Enter a valid UPI ID (e.g., name@bank)', 'warn');
+      return;
+    }
+    closeSheet('upi');
+    document.getElementById('upiInput').value = '';
+    document.getElementById('upiDefaultToggle').classList.remove('on');
+    showToast('UPI verified · ₹1 refund auto-initiated', 'success');
+  });
+
+  // ── Card add (auto-format + live preview) ──
+  const cardNumInput = document.getElementById('cardNumInput');
+  const cardExpInput = document.getElementById('cardExpInput');
+  const cardCvvInput = document.getElementById('cardCvvInput');
+  const cardNameInput = document.getElementById('cardNameInput');
+  const prevNum = document.getElementById('prevNum');
+  const prevExp = document.getElementById('prevExp');
+  const prevHolder = document.getElementById('prevHolder');
+  const prevBank = document.getElementById('prevBank');
+
+  cardNumInput.addEventListener('input', (e) => {
+    let v = e.target.value.replace(/\D/g, '').substring(0, 16);
+    e.target.value = v.replace(/(.{4})/g, '$1 ').trim();
+    // Live preview with masked
+    const masked = v.padEnd(16, '•').replace(/(.{4})/g, '$1 ').trim();
+    prevNum.textContent = masked || '•••• •••• •••• ••••';
+    // Detect bank
+    if (v.startsWith('4')) prevBank.textContent = 'Visa Card';
+    else if (v.startsWith('5') || v.startsWith('2')) prevBank.textContent = 'Mastercard';
+    else if (v.startsWith('6')) prevBank.textContent = 'RuPay';
+    else if (v.startsWith('34') || v.startsWith('37')) prevBank.textContent = 'Amex';
+    else prevBank.textContent = 'Your card';
+  });
+  cardExpInput.addEventListener('input', (e) => {
+    let v = e.target.value.replace(/\D/g, '').substring(0, 4);
+    if (v.length >= 3) v = v.substring(0, 2) + ' / ' + v.substring(2);
+    e.target.value = v;
+    prevExp.textContent = v || 'MM / YY';
+  });
+  cardCvvInput.addEventListener('input', (e) => {
+    e.target.value = e.target.value.replace(/\D/g, '').substring(0, 3);
+  });
+  cardNameInput.addEventListener('input', (e) => {
+    prevHolder.textContent = e.target.value.toUpperCase() || 'Your name';
+  });
+  document.getElementById('cardSaveToggle').addEventListener('click', (e) => {
+    e.currentTarget.classList.toggle('on');
+  });
+  document.getElementById('cardSaveBtn').addEventListener('click', () => {
+    if (!cardNumInput.value || !cardExpInput.value || !cardCvvInput.value || !cardNameInput.value) {
+      showToast('Fill all card details', 'warn');
+      return;
+    }
+    closeSheet('card');
+    cardNumInput.value = '';
+    cardExpInput.value = '';
+    cardCvvInput.value = '';
+    cardNameInput.value = '';
+    prevNum.textContent = '•••• •••• •••• ••••';
+    prevExp.textContent = 'MM / YY';
+    prevHolder.textContent = 'Your name';
+    prevBank.textContent = 'Your card';
+    showToast('Card saved · 3-D Secure verified', 'success');
+  });
+
+  // ── Add money ──
+  document.getElementById('walletAddBtn').addEventListener('click', () => openSheet('money'));
+  document.getElementById('walletCard').addEventListener('click', (e) => {
+    if (e.target.closest('#walletAddBtn')) return;
+    openSheet('money');
+  });
+  document.querySelectorAll('.amount-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.amount-pill').forEach(p => p.classList.remove('selected'));
+      pill.classList.add('selected');
+      const amt = pill.getAttribute('data-amt');
+      document.getElementById('moneyAmountInput').value = `₹${amt}`;
+      document.getElementById('moneyAddBtn').textContent = `Add ₹${amt}`;
+    });
+  });
+  document.getElementById('moneyAddBtn').addEventListener('click', () => {
+    closeSheet('money');
+    showToast('Wallet topped up · Updated balance', 'success');
+  });
+
+  // ── Method action sheet ──
+  document.querySelectorAll('[data-menu]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const target = btn.getAttribute('data-menu');
+      activeMenuTarget = target;
+      actionSheetTitle.textContent = METHODS[target].name;
+      // Disable "set as default" if already default
+      const defaultRow = document.getElementById('actionDefault');
+      if (defaultMethod === target) {
+        defaultRow.style.display = 'none';
+      } else {
+        defaultRow.style.display = '';
+      }
+      openSheet('action');
+    });
+  });
+
+  document.getElementById('actionDefault').addEventListener('click', () => {
+    if (!activeMenuTarget) return;
+    setDefaultMethod(activeMenuTarget);
+    closeSheet('action');
+  });
+  document.getElementById('actionEdit').addEventListener('click', () => {
+    if (!activeMenuTarget) return;
+    closeSheet('action');
+    showToast(`→ Edit ${METHODS[activeMenuTarget].name}`);
+  });
+  document.getElementById('actionDelete').addEventListener('click', () => {
+    if (!activeMenuTarget) return;
+    closeSheet('action');
+    setTimeout(() => {
+      pendingDeleteTarget = activeMenuTarget;
+      deleteName.textContent = METHODS[activeMenuTarget].name;
+      deleteModal.classList.add('active');
+    }, 250);
+  });
+
+  function setDefaultMethod(target) {
+    if (defaultMethod === target) return;
+    // Remove old badge
+    document.querySelectorAll('.pay-default-badge, .card-default-badge-w').forEach(b => b.remove());
+    // Add new badge
+    const card = document.querySelector(`[data-method="${target}"]`);
+    if (card) {
+      if (METHODS[target].type === 'upi') {
+        const titleRow = card.querySelector('.pay-title-row');
+        const badge = document.createElement('div');
+        badge.className = 'pay-default-badge';
+        badge.textContent = 'DEFAULT';
+        titleRow.appendChild(badge);
+      } else {
+        const topRow = card.querySelector('.card-top-row');
+        const menuBtn = topRow.querySelector('.card-action-menu-btn');
+        const badge = document.createElement('div');
+        badge.className = 'card-default-badge-w';
+        badge.textContent = 'DEFAULT';
+        topRow.insertBefore(badge, menuBtn);
+      }
+    }
+    defaultMethod = target;
+    document.getElementById('defaultLabel').textContent = METHODS[target].name;
+    showToast(`${METHODS[target].name} set as default · Used at checkout`, 'success');
+  }
+
+  // ── Delete confirm ──
+  document.getElementById('deleteCancel').addEventListener('click', () => {
+    deleteModal.classList.remove('active');
+    pendingDeleteTarget = null;
+  });
+  document.getElementById('deleteConfirm').addEventListener('click', () => {
+    deleteModal.classList.remove('active');
+    if (pendingDeleteTarget) {
+      const card = document.querySelector(`[data-method="${pendingDeleteTarget}"]`);
+      const name = METHODS[pendingDeleteTarget].name;
+      card.classList.add('removing');
+      setTimeout(() => card.remove(), 320);
+      showToast(`${name} removed`, 'danger');
+      pendingDeleteTarget = null;
+    }
+  });
+
+  // ── Security card ──
+  securityCard.addEventListener('click', () => {
+    securityCard.classList.toggle('expanded');
+  });
+
+  // ── Other ──
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to Account'));
+  document.getElementById('nbCard').addEventListener('click', () => showToast('→ Choose your bank for Net Banking'));
+
+  // ── Scenarios ──
+  function reset() {
+    closeAll();
+    securityCard.classList.remove('expanded');
+    pendingDeleteTarget = null;
+    activeMenuTarget = null;
+    bodyScroll.scrollTop = 0;
+    // Note: removed cards are not restored; we accept that ↻ Restart on the same scenario will recreate state via the page-level run, but for cross-scenario consistency we keep DOM state. For full reset, user reloads page.
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      // default
+    }
+    else if (scenario === 'set-default') {
+      setTimeout(() => {
+        // Set HDFC card as default
+        setDefaultMethod('hdfc');
+        document.getElementById('card-hdfc').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 500);
+    }
+    else if (scenario === 'add-method') {
+      setTimeout(() => openSheet('method'), 400);
+    }
+    else if (scenario === 'add-upi') {
+      setTimeout(() => openSheet('upi'), 400);
+      setTimeout(() => {
+        document.querySelector('.upi-provider-chip[data-suffix="@oksbi"]').click();
+      }, 1000);
+    }
+    else if (scenario === 'add-card') {
+      setTimeout(() => openSheet('card'), 400);
+      // Auto-fill animation
+      setTimeout(() => {
+        const num = '4729 8847 2293 1840';
+        let i = 0;
+        const typer = setInterval(() => {
+          if (i >= num.length) {
+            clearInterval(typer);
+            setTimeout(() => {
+              cardExpInput.focus();
+              cardExpInput.value = '08 / 27';
+              prevExp.textContent = '08 / 27';
+              setTimeout(() => {
+                cardCvvInput.value = '123';
+                cardNameInput.value = 'Arjun Sharma';
+                prevHolder.textContent = 'ARJUN SHARMA';
+              }, 400);
+            }, 300);
+            return;
+          }
+          cardNumInput.value = num.substring(0, i + 1);
+          cardNumInput.dispatchEvent(new Event('input'));
+          i++;
+        }, 80);
+      }, 1000);
+    }
+    else if (scenario === 'wallet-add') {
+      setTimeout(() => openSheet('money'), 400);
+      setTimeout(() => {
+        document.querySelector('.amount-pill[data-amt="1000"]').click();
+      }, 1000);
+    }
+    else if (scenario === 'security') {
+      setTimeout(() => {
+        securityCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 200);
+      setTimeout(() => {
+        securityCard.classList.add('expanded');
+      }, 700);
+    }
+    else if (scenario === 'remove') {
+      setTimeout(() => {
+        document.querySelector('[data-menu="hdfc"]').click();
+      }, 500);
+      setTimeout(() => {
+        document.getElementById('actionDelete').click();
+      }, 1300);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('default');
+</script>
+
+</body>
+</html>

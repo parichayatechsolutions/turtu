@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S04 — Parcel Details</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Top nav */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 0;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 5;
+  }
+  .top-nav-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 12px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .top-nav-text { flex: 1; }
+  .top-nav-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+  .top-nav-step {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+    letter-spacing: 0.04em;
+  }
+  .top-nav-step strong { color: var(--ink); font-weight: 700; }
+
+  .step-progress {
+    display: flex;
+    height: 4px;
+    margin: 0 -16px;
+  }
+  .step-bar {
+    flex: 1;
+    background: var(--mist);
+  }
+  .step-bar.active { background: var(--ink); }
+  .step-bar.complete { background: var(--forest); }
+
+  /* Body scroll */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 12px 16px 110px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* Pickup → Drop summary chip */
+  .route-chip {
+    background: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .route-pin {
+    width: 26px; height: 26px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .route-pin.pickup { background: var(--frost); color: var(--forest); }
+  .route-pin.drop { background: #FCE4D6; color: var(--danger); }
+  .route-text {
+    flex: 1; min-width: 0;
+    font-size: 12px;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  .route-text strong { font-weight: 700; }
+  .route-arrow {
+    color: var(--slate);
+    flex-shrink: 0;
+  }
+
+  /* Card */
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .card-header {
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .card-title em { color: var(--forest); font-style: italic; }
+  .card-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+
+  /* ── Size tiers (2-col grid) ── */
+  .size-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .size-tile {
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 14px;
+    padding: 12px 10px 14px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.18s;
+    position: relative;
+    overflow: hidden;
+  }
+  .size-tile:active:not(.selected) { transform: scale(0.97); }
+  .size-tile:hover:not(.selected) { border-color: var(--slate); }
+  .size-tile.selected {
+    border-color: var(--ink);
+    background: linear-gradient(180deg, white 0%, var(--frost) 100%);
+    box-shadow: 0 6px 16px rgba(0,29,47,0.10);
+  }
+  .size-tile.selected .size-tile-check {
+    display: flex;
+  }
+  .size-tile-check {
+    position: absolute;
+    top: 8px; right: 8px;
+    width: 20px; height: 20px;
+    background: var(--forest);
+    color: white;
+    border-radius: 50%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,141,103,0.30);
+  }
+
+  .size-tile-illus {
+    height: 70px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 8px;
+    color: var(--steel);
+  }
+  .size-tile.selected .size-tile-illus { color: var(--ink); }
+  .size-tile-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+  .size-tile-weight {
+    font-size: 10px;
+    color: var(--slate);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .size-tile.selected .size-tile-weight { color: var(--pine); }
+  .size-tile-examples {
+    font-size: 10px;
+    color: var(--slate);
+    line-height: 1.4;
+    min-height: 28px;
+  }
+  .size-tile-price {
+    margin-top: 6px;
+    background: var(--paper);
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--ink);
+    display: inline-block;
+    letter-spacing: 0.04em;
+  }
+  .size-tile.selected .size-tile-price {
+    background: var(--ink);
+    color: white;
+  }
+
+  /* Auto-upgrade explainer */
+  .upgrade-hint {
+    background: var(--paper);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .upgrade-hint:hover { background: var(--mist); }
+  .upgrade-hint:active { transform: scale(0.99); }
+  .upgrade-hint-icon {
+    color: var(--steel);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .upgrade-hint-text {
+    flex: 1;
+    font-size: 11px;
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  .upgrade-hint-text strong { font-weight: 700; }
+  .upgrade-hint-arrow {
+    color: var(--slate);
+    flex-shrink: 0;
+  }
+
+  .upgrade-hint-expand {
+    background: var(--frost);
+    border: 1px dashed var(--sage);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-top: 10px;
+    font-size: 11.5px;
+    color: var(--pine);
+    line-height: 1.6;
+    display: none;
+  }
+  .upgrade-hint-expand.visible { display: block; }
+  .upgrade-hint-expand strong { font-weight: 700; color: var(--ink); }
+
+  /* ── Fragile toggle ── */
+  .fragile-card {
+    transition: all 0.25s;
+  }
+  .fragile-card.active {
+    background: linear-gradient(135deg, #FFF8E1, #FFE082);
+    border: 1px solid var(--gold);
+  }
+  .fragile-row {
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .fragile-icon {
+    width: 44px; height: 44px;
+    background: var(--paper);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--steel);
+    flex-shrink: 0;
+    font-size: 22px;
+  }
+  .fragile-card.active .fragile-icon {
+    background: rgba(0,29,47,0.15);
+  }
+  .fragile-text { flex: 1; min-width: 0; }
+  .fragile-title-row {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 2px;
+    flex-wrap: wrap;
+  }
+  .fragile-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .fragile-charge {
+    background: var(--ink);
+    color: var(--amber);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    letter-spacing: 0.04em;
+  }
+  .fragile-card.active .fragile-charge {
+    background: var(--ink);
+    color: var(--amber);
+  }
+  .fragile-desc {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.4;
+  }
+  .fragile-card.active .fragile-desc { color: var(--ink); opacity: 0.85; }
+  .fragile-callout {
+    background: rgba(255,255,255,0.6);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--ink);
+    line-height: 1.4;
+    display: none;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .fragile-card.active .fragile-callout { display: flex; }
+  .fragile-callout svg { color: var(--ink); flex-shrink: 0; margin-top: 1px; }
+
+  .toggle-switch {
+    position: relative;
+    width: 44px; height: 26px;
+    background: var(--mist);
+    border-radius: 100px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s;
+    border: none;
+    margin-top: 8px;
+  }
+  .toggle-switch::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 20px; height: 20px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 2px 4px rgba(0,29,47,0.15);
+  }
+  .toggle-switch.on { background: var(--ink); }
+  .toggle-switch.on::after { transform: translateX(18px); }
+
+  /* ── Description field ── */
+  .desc-input {
+    width: 100%;
+    min-height: 70px;
+    padding: 12px 14px;
+    background: var(--paper);
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    line-height: 1.5;
+    resize: none;
+    transition: all 0.15s;
+  }
+  .desc-input:focus {
+    outline: none;
+    border-color: var(--forest);
+    background: white;
+  }
+  .desc-input::placeholder {
+    color: var(--slate);
+    font-weight: 500;
+  }
+
+  .desc-meta-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 8px;
+    font-size: 10px;
+    color: var(--slate);
+    font-weight: 600;
+  }
+  .desc-hints {
+    display: flex; gap: 6px;
+    flex-wrap: wrap;
+  }
+  .desc-hint-chip {
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 100px;
+    padding: 4px 10px;
+    font-size: 10.5px;
+    color: var(--ink);
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .desc-hint-chip:active { transform: scale(0.95); }
+  .desc-hint-chip:hover {
+    background: var(--frost);
+    border-color: var(--sage);
+    color: var(--pine);
+  }
+
+  /* ── Number of parcels stepper ── */
+  .parcels-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px;
+    background: var(--paper);
+    border-radius: 12px;
+  }
+  .parcels-icon {
+    width: 36px; height: 36px;
+    background: white;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--steel);
+    flex-shrink: 0;
+  }
+  .parcels-text { flex: 1; }
+  .parcels-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .parcels-sub { font-size: 10px; color: var(--slate); margin-top: 1px; }
+  .parcels-sub strong { color: var(--ink); font-weight: 700; }
+
+  .parcels-stepper {
+    display: flex;
+    align-items: center;
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 10px;
+    overflow: hidden;
+    height: 36px;
+  }
+  .parcels-stepper button {
+    width: 32px; height: 100%;
+    background: white;
+    border: none;
+    color: var(--ink);
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .parcels-stepper button:hover:not(:disabled) { background: var(--paper); }
+  .parcels-stepper button:active:not(:disabled) { background: var(--mist); }
+  .parcels-stepper button:disabled { color: var(--slate); cursor: not-allowed; }
+  .parcels-stepper .qty-val {
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 700;
+    min-width: 24px;
+    text-align: center;
+  }
+
+  .multi-parcels-callout {
+    background: var(--frost);
+    border: 1px dashed var(--sage);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    display: none;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--pine);
+    line-height: 1.4;
+  }
+  .multi-parcels-callout.visible { display: flex; }
+  .multi-parcels-callout svg { color: var(--forest); flex-shrink: 0; margin-top: 1px; }
+  .multi-parcels-callout strong { color: var(--ink); font-weight: 700; }
+
+  /* ── Sticky bottom action bar ── */
+  .action-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    padding: 12px 16px 24px;
+    border-top: 1px solid var(--mist);
+    box-shadow: 0 -8px 24px rgba(0,29,47,0.06);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .action-info { flex-shrink: 0; }
+  .action-info-label {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .action-info-value {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.1;
+    margin-top: 1px;
+  }
+  .action-info-sub {
+    font-size: 10px;
+    color: var(--forest);
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .primary-btn {
+    flex: 1;
+    height: 52px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.20);
+    transition: all 0.18s;
+  }
+  .primary-btn:active { transform: scale(0.98); }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 110px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 60;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Parcel Details</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 4 · Screen 22 of 26 · Parcel Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.5.1</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="small">📦 Small Selected</button>
+    <button class="scenario-btn" data-scenario="medium">📦 Medium</button>
+    <button class="scenario-btn" data-scenario="large">📦 Large</button>
+    <button class="scenario-btn" data-scenario="xl">📦 Extra Large</button>
+    <button class="scenario-btn warn" data-scenario="fragile">🪟 Fragile +₹20</button>
+    <button class="scenario-btn" data-scenario="description">📝 Description</button>
+    <button class="scenario-btn" data-scenario="multi-parcels">🔢 Multi Parcels</button>
+    <button class="scenario-btn warn" data-scenario="weight-info">⚠️ Weight Info</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="icon-btn" id="backBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </div>
+          <div class="top-nav-text">
+            <div class="top-nav-title">Send a Parcel</div>
+            <div class="top-nav-step">Step <strong>2</strong> of 4 · Parcel Details</div>
+          </div>
+        </div>
+        <div class="step-progress">
+          <div class="step-bar complete"></div>
+          <div class="step-bar active"></div>
+          <div class="step-bar"></div>
+          <div class="step-bar"></div>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Route summary -->
+        <div class="route-chip">
+          <div class="route-pin pickup">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+            </svg>
+          </div>
+          <div class="route-text">
+            <strong>Koramangala</strong>
+          </div>
+          <svg class="route-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"/>
+            <polyline points="12 5 19 12 12 19"/>
+          </svg>
+          <div class="route-text" style="text-align: right;">
+            <strong>Manyata Tech Park</strong>
+          </div>
+          <div class="route-pin drop">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Size selection -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">What <em>size</em> is your parcel?</div>
+            <div class="card-sub">Pick the closest match. Pricing scales with size and distance.</div>
+          </div>
+
+          <div class="size-grid" id="sizeGrid">
+            <!-- Small -->
+            <div class="size-tile selected" data-size="small">
+              <div class="size-tile-check">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div class="size-tile-illus">
+                <!-- Envelope/document SVG -->
+                <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+                  <rect x="14" y="20" width="36" height="26" rx="2" fill="currentColor" opacity="0.15"/>
+                  <rect x="14" y="20" width="36" height="26" rx="2" stroke="currentColor" stroke-width="2"/>
+                  <path d="M14 22 L32 35 L50 22" stroke="currentColor" stroke-width="2" fill="none"/>
+                </svg>
+              </div>
+              <div class="size-tile-name">Small</div>
+              <div class="size-tile-weight">Up to 5 kg</div>
+              <div class="size-tile-examples">Documents · Phones · Books</div>
+              <div class="size-tile-price">From ₹40</div>
+            </div>
+
+            <!-- Medium -->
+            <div class="size-tile" data-size="medium">
+              <div class="size-tile-check">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div class="size-tile-illus">
+                <!-- Small box -->
+                <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+                  <path d="M16 22 L32 16 L48 22 L48 46 L32 52 L16 46 Z" fill="currentColor" opacity="0.15"/>
+                  <path d="M16 22 L32 16 L48 22 L48 46 L32 52 L16 46 Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                  <path d="M16 22 L32 28 L48 22" stroke="currentColor" stroke-width="2"/>
+                  <line x1="32" y1="28" x2="32" y2="52" stroke="currentColor" stroke-width="2"/>
+                </svg>
+              </div>
+              <div class="size-tile-name">Medium</div>
+              <div class="size-tile-weight">Up to 10 kg</div>
+              <div class="size-tile-examples">Clothes · Small electronics · Cake box</div>
+              <div class="size-tile-price">From ₹60</div>
+            </div>
+
+            <!-- Large -->
+            <div class="size-tile" data-size="large">
+              <div class="size-tile-check">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div class="size-tile-illus">
+                <!-- Larger box -->
+                <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+                  <path d="M10 18 L32 10 L54 18 L54 50 L32 58 L10 50 Z" fill="currentColor" opacity="0.15"/>
+                  <path d="M10 18 L32 10 L54 18 L54 50 L32 58 L10 50 Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                  <path d="M10 18 L32 26 L54 18" stroke="currentColor" stroke-width="2"/>
+                  <line x1="32" y1="26" x2="32" y2="58" stroke="currentColor" stroke-width="2"/>
+                  <path d="M22 22 L36 17" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 1"/>
+                </svg>
+              </div>
+              <div class="size-tile-name">Large</div>
+              <div class="size-tile-weight">Up to 20 kg</div>
+              <div class="size-tile-examples">Multiple bags · Large electronics</div>
+              <div class="size-tile-price">From ₹100</div>
+            </div>
+
+            <!-- Extra Large -->
+            <div class="size-tile" data-size="xl">
+              <div class="size-tile-check">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div class="size-tile-illus">
+                <!-- Big box with double lines for size -->
+                <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+                  <path d="M6 16 L32 6 L58 16 L58 52 L32 62 L6 52 Z" fill="currentColor" opacity="0.18"/>
+                  <path d="M6 16 L32 6 L58 16 L58 52 L32 62 L6 52 Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                  <path d="M6 16 L32 26 L58 16" stroke="currentColor" stroke-width="2"/>
+                  <line x1="32" y1="26" x2="32" y2="62" stroke="currentColor" stroke-width="2"/>
+                  <path d="M14 22 L40 12" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 1"/>
+                  <text x="32" y="44" text-anchor="middle" fill="currentColor" font-family="DM Sans" font-size="9" font-weight="700">XL</text>
+                </svg>
+              </div>
+              <div class="size-tile-name">Extra Large</div>
+              <div class="size-tile-weight">Up to 50 kg</div>
+              <div class="size-tile-examples">Furniture · Heavy items</div>
+              <div class="size-tile-price">From ₹180</div>
+            </div>
+          </div>
+
+          <!-- Auto-upgrade hint -->
+          <div class="upgrade-hint" id="upgradeHint">
+            <div class="upgrade-hint-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="16" x2="12" y2="12"/>
+                <line x1="12" y1="8" x2="12.01" y2="8"/>
+              </svg>
+            </div>
+            <div class="upgrade-hint-text">
+              Not sure of the weight? <strong>We'll auto-upgrade and notify you</strong> if it exceeds the tier at pickup.
+            </div>
+            <svg class="upgrade-hint-arrow" id="upgradeChevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+
+          <div class="upgrade-hint-expand" id="upgradeExpand">
+            <strong>How weight checks work:</strong> Our delivery partner weighs the parcel at pickup. If it's heavier than the tier you picked, we auto-upgrade to the right tier and notify you. The price difference is charged before pickup. You can decline and cancel free.
+          </div>
+        </div>
+
+        <!-- Fragile toggle -->
+        <div class="card fragile-card" id="fragileCard">
+          <div class="fragile-row">
+            <div class="fragile-icon">🪟</div>
+            <div class="fragile-text">
+              <div class="fragile-title-row">
+                <div class="fragile-title">Mark as fragile</div>
+                <div class="fragile-charge">+₹20</div>
+              </div>
+              <div class="fragile-desc">Partner gets a fragile flag · Padded handling · Vertical-only loading</div>
+              <div class="fragile-callout">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                <span><strong>Fragile handling enabled.</strong> Your partner will be alerted to handle this parcel with extra care.</span>
+              </div>
+            </div>
+            <button class="toggle-switch" id="fragileToggle"></button>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">What's <em>inside</em>?</div>
+            <div class="card-sub">Optional · Helps your partner handle the parcel right</div>
+          </div>
+
+          <textarea class="desc-input" id="descInput" placeholder="e.g., birthday cake — please don't tilt · 2 pairs of jeans · documents in folder" maxlength="200"></textarea>
+
+          <div class="desc-meta-row">
+            <div class="desc-hints" id="descHints">
+              <button class="desc-hint-chip" data-hint="🎂 Birthday cake — please don't tilt">🎂 Cake</button>
+              <button class="desc-hint-chip" data-hint="📄 Important documents inside">📄 Documents</button>
+              <button class="desc-hint-chip" data-hint="👕 Clothes / fabric items">👕 Clothes</button>
+              <button class="desc-hint-chip" data-hint="🎁 Gift — please handle carefully">🎁 Gift</button>
+            </div>
+            <span id="descCount">0 / 200</span>
+          </div>
+        </div>
+
+        <!-- Number of parcels -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">How <em>many</em> parcels?</div>
+            <div class="card-sub">All parcels are picked up together. Max 5 per booking.</div>
+          </div>
+
+          <div class="parcels-row">
+            <div class="parcels-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                <line x1="12" y1="22.08" x2="12" y2="12"/>
+              </svg>
+            </div>
+            <div class="parcels-text">
+              <div class="parcels-title">Number of parcels</div>
+              <div class="parcels-sub" id="parcelsSubText"><strong>1 parcel</strong> · same size and contents</div>
+            </div>
+            <div class="parcels-stepper">
+              <button data-action="dec" id="parcelsDec">−</button>
+              <span class="qty-val" id="parcelsVal">1</span>
+              <button data-action="inc" id="parcelsInc">+</button>
+            </div>
+          </div>
+
+          <div class="multi-parcels-callout" id="multiParcelsCallout">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            <span><strong id="multiParcelsTitle">3 parcels</strong> in one booking · all should be the same size and going to the same drops. Different drops? Restart with multi-stop.</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sticky bottom -->
+      <div class="action-bar">
+        <div class="action-info">
+          <div class="action-info-label">Estimate from</div>
+          <div class="action-info-value" id="actionPrice">₹40</div>
+          <div class="action-info-sub" id="actionExtras" style="display:none;">+₹0 extras</div>
+        </div>
+        <button class="primary-btn" id="continueBtn">
+          Continue
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.5.1 alignment:</strong>
+  <strong>4 size tiers with illustrations</strong> — Small 5kg / Medium 10kg / Large 20kg / Extra Large 50kg · Base price hint per tier · <strong>Fragile toggle +₹20</strong> · Auto-upgrade explainer (weight exceeds tier at pickup) · Item description with chip suggestions · Number of parcels (1-5) · Step 2 of 4 progress
+</div>
+
+<script>
+  // ── Size tier data ──
+  const sizes = {
+    small:  { name: 'Small',       weight: '5 kg',  base: 40,  examples: 'Documents · Phones · Books' },
+    medium: { name: 'Medium',      weight: '10 kg', base: 60,  examples: 'Clothes · Small electronics · Cake box' },
+    large:  { name: 'Large',       weight: '20 kg', base: 100, examples: 'Multiple bags · Large electronics' },
+    xl:     { name: 'Extra Large', weight: '50 kg', base: 180, examples: 'Furniture · Heavy items' },
+  };
+
+  // ── State ──
+  let activeScenario = 'small';
+  let selectedSize = 'small';
+  let isFragile = false;
+  let parcelsCount = 1;
+  let descText = '';
+
+  // ── Refs ──
+  const sizeGrid = document.getElementById('sizeGrid');
+  const fragileCard = document.getElementById('fragileCard');
+  const fragileToggle = document.getElementById('fragileToggle');
+  const descInput = document.getElementById('descInput');
+  const descCount = document.getElementById('descCount');
+  const parcelsVal = document.getElementById('parcelsVal');
+  const parcelsDec = document.getElementById('parcelsDec');
+  const parcelsInc = document.getElementById('parcelsInc');
+  const parcelsSubText = document.getElementById('parcelsSubText');
+  const multiParcelsCallout = document.getElementById('multiParcelsCallout');
+  const multiParcelsTitle = document.getElementById('multiParcelsTitle');
+  const upgradeHint = document.getElementById('upgradeHint');
+  const upgradeChevron = document.getElementById('upgradeChevron');
+  const upgradeExpand = document.getElementById('upgradeExpand');
+  const actionPrice = document.getElementById('actionPrice');
+  const actionExtras = document.getElementById('actionExtras');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Update price summary ──
+  function updatePrice() {
+    const base = sizes[selectedSize].base;
+    actionPrice.textContent = `₹${base}`;
+    let extras = 0;
+    let extrasText = [];
+    if (isFragile) { extras += 20; extrasText.push('fragile'); }
+    if (parcelsCount > 1) {
+      // Each extra parcel adds half the base
+      extras += (parcelsCount - 1) * Math.round(base * 0.5);
+      extrasText.push(`${parcelsCount}× parcels`);
+    }
+    if (extras > 0) {
+      actionExtras.style.display = '';
+      actionExtras.textContent = `+₹${extras} ${extrasText.join(' · ')}`;
+    } else {
+      actionExtras.style.display = 'none';
+    }
+  }
+
+  // ── Size selection ──
+  sizeGrid.addEventListener('click', (e) => {
+    const tile = e.target.closest('.size-tile');
+    if (!tile) return;
+    const size = tile.getAttribute('data-size');
+    selectSize(size);
+    showToast(`${sizes[size].name} (up to ${sizes[size].weight}) selected`, 'success');
+  });
+
+  function selectSize(size) {
+    selectedSize = size;
+    document.querySelectorAll('.size-tile').forEach(t => {
+      t.classList.toggle('selected', t.getAttribute('data-size') === size);
+    });
+    updatePrice();
+  }
+
+  // ── Fragile toggle ──
+  fragileToggle.addEventListener('click', () => {
+    isFragile = !isFragile;
+    fragileToggle.classList.toggle('on', isFragile);
+    fragileCard.classList.toggle('active', isFragile);
+    updatePrice();
+    if (isFragile) {
+      showToast('Fragile handling enabled · +₹20', 'success');
+    }
+  });
+
+  // ── Description ──
+  descInput.addEventListener('input', () => {
+    descText = descInput.value;
+    descCount.textContent = `${descText.length} / 200`;
+  });
+
+  // Description hint chips
+  document.querySelectorAll('.desc-hint-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const hint = chip.getAttribute('data-hint');
+      descInput.value = hint;
+      descText = hint;
+      descCount.textContent = `${descText.length} / 200`;
+      descInput.focus();
+      showToast(`Tip added`, 'success');
+    });
+  });
+
+  // ── Parcels stepper ──
+  parcelsInc.addEventListener('click', () => {
+    if (parcelsCount < 5) {
+      parcelsCount++;
+      updateParcels();
+    } else {
+      showToast('Maximum 5 parcels per booking', 'warn');
+    }
+  });
+  parcelsDec.addEventListener('click', () => {
+    if (parcelsCount > 1) {
+      parcelsCount--;
+      updateParcels();
+    }
+  });
+  function updateParcels() {
+    parcelsVal.textContent = parcelsCount;
+    parcelsDec.disabled = parcelsCount === 1;
+    parcelsInc.disabled = parcelsCount === 5;
+    if (parcelsCount > 1) {
+      multiParcelsCallout.classList.add('visible');
+      multiParcelsTitle.textContent = `${parcelsCount} parcels`;
+      parcelsSubText.innerHTML = `<strong>${parcelsCount} parcels</strong> · same size and contents`;
+    } else {
+      multiParcelsCallout.classList.remove('visible');
+      parcelsSubText.innerHTML = `<strong>1 parcel</strong> · same size and contents`;
+    }
+    updatePrice();
+  }
+
+  // ── Auto-upgrade hint expand ──
+  upgradeHint.addEventListener('click', () => {
+    upgradeExpand.classList.toggle('visible');
+    upgradeChevron.style.transform = upgradeExpand.classList.contains('visible') ? 'rotate(180deg)' : 'rotate(0)';
+  });
+
+  // ── Other actions ──
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to Pickup & Drop'));
+  document.getElementById('continueBtn').addEventListener('click', () => {
+    showToast('→ Item Type & Value (Screen 23)', 'success');
+  });
+
+  // ── Scenarios ──
+  function reset() {
+    selectedSize = 'small';
+    isFragile = false;
+    parcelsCount = 1;
+    descText = '';
+    descInput.value = '';
+    descCount.textContent = '0 / 200';
+    fragileToggle.classList.remove('on');
+    fragileCard.classList.remove('active');
+    upgradeExpand.classList.remove('visible');
+    upgradeChevron.style.transform = 'rotate(0)';
+    updateParcels();
+    selectSize('small');
+    bodyScroll.scrollTop = 0;
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'small') {
+      // default
+    }
+    else if (scenario === 'medium') {
+      setTimeout(() => {
+        selectSize('medium');
+        showToast('Medium (up to 10 kg) selected · From ₹60', 'success');
+      }, 300);
+    }
+    else if (scenario === 'large') {
+      setTimeout(() => {
+        selectSize('large');
+        showToast('Large (up to 20 kg) selected · From ₹100', 'success');
+      }, 300);
+    }
+    else if (scenario === 'xl') {
+      setTimeout(() => {
+        selectSize('xl');
+        showToast('Extra Large (up to 50 kg) · Bring help to lift!', 'warn');
+      }, 300);
+    }
+    else if (scenario === 'fragile') {
+      setTimeout(() => {
+        fragileToggle.click();
+        fragileCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 400);
+    }
+    else if (scenario === 'description') {
+      setTimeout(() => {
+        const hint = '🎂 Birthday cake for Priya — please don\'t tilt the box. 2-tier red velvet.';
+        descInput.value = hint;
+        descText = hint;
+        descCount.textContent = `${hint.length} / 200`;
+        descInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 400);
+      // Also enable fragile (cakes are fragile)
+      setTimeout(() => {
+        fragileToggle.click();
+        showToast('Fragile auto-suggested for cakes', 'success');
+      }, 1100);
+    }
+    else if (scenario === 'multi-parcels') {
+      setTimeout(() => {
+        parcelsCount = 3;
+        updateParcels();
+        multiParcelsCallout.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('3 parcels · same size, same drops', 'success');
+      }, 400);
+    }
+    else if (scenario === 'weight-info') {
+      setTimeout(() => {
+        upgradeHint.click();
+        upgradeExpand.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 400);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('small');
+</script>
+
+</body>
+</html>

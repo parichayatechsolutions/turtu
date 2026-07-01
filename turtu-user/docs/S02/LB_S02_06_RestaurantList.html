@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S02 — Restaurant List</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: { colors: { brand: {
+      midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+      steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+      gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+      mist: '#E1E4EC', paper: '#F5F5F5'
+    }}}}
+  }
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px;
+    margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase;
+    margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05);
+    color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09);
+    color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest);
+    color: white;
+    border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active {
+    background: var(--gold); color: var(--ink); border-color: var(--gold);
+  }
+  .scenario-btn.danger.active {
+    background: var(--danger); border-color: var(--danger);
+  }
+  .replay-btn {
+    background: rgba(255,192,31,0.12);
+    color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px;
+    height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden;
+    position: relative;
+    box-shadow:
+      inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: '';
+    position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e;
+    border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px;
+    z-index: 50;
+    font-size: 14px; font-weight: 600;
+    color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Top nav ── */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 12px;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+  }
+  .top-nav-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 8px;
+  }
+  .back-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .back-btn:active { transform: scale(0.94); }
+  .back-btn:hover { background: var(--mist); }
+
+  .top-nav-text { flex: 1; min-width: 0; }
+  .top-nav-title {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .top-nav-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .top-nav-sub strong { color: var(--ink); font-weight: 600; }
+  .top-nav-search {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .top-nav-search:active { transform: scale(0.94); }
+
+  /* Cuisine quick filters (horizontal pills row) */
+  .cuisine-row {
+    margin-top: 6px;
+    overflow-x: auto;
+    display: flex;
+    gap: 8px;
+    padding-bottom: 4px;
+  }
+  .cuisine-row::-webkit-scrollbar { display: none; }
+  .cuisine-chip {
+    flex-shrink: 0;
+    background: var(--paper);
+    border: 1.5px solid var(--mist);
+    border-radius: 100px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--slate);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 5px;
+    white-space: nowrap;
+  }
+  .cuisine-chip:active { transform: scale(0.96); }
+  .cuisine-chip.active {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+
+  /* ── Sticky filter bar ── */
+  .filter-bar {
+    background: white;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--mist);
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.04);
+  }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .filter-pill {
+    flex-shrink: 0;
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 100px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+    height: 36px;
+  }
+  .filter-pill:active { transform: scale(0.96); }
+  .filter-pill:hover { border-color: var(--slate); }
+  .filter-pill.active {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+  .filter-pill.sort {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+  .filter-pill .filter-count {
+    background: var(--amber);
+    color: var(--ink);
+    border-radius: 9px;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    margin-left: 2px;
+  }
+
+  /* ── Body scroll ── */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px 100px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* Result count */
+  .result-count {
+    padding: 6px 0 12px;
+    font-size: 13px;
+    color: var(--slate);
+  }
+  .result-count strong { color: var(--ink); font-weight: 700; }
+
+  /* ── Restaurant card ── */
+  .rest-card {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    cursor: pointer;
+    box-shadow: 0 2px 12px rgba(0,29,47,0.05);
+    transition: all 0.15s;
+  }
+  .rest-card:active { transform: scale(0.99); }
+  .rest-card:hover { box-shadow: 0 8px 20px rgba(0,29,47,0.10); }
+
+  .rest-img {
+    height: 156px;
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 60px;
+  }
+  /* Image gradients per cuisine */
+  .img-andhra { background: linear-gradient(135deg, #FFE9A8 0%, #DE980D 100%); }
+  .img-northindian { background: linear-gradient(135deg, #F3D4B5 0%, #B85450 100%); }
+  .img-burger { background: linear-gradient(135deg, #FFE9A8 0%, #B85450 100%); }
+  .img-bakery { background: linear-gradient(135deg, #F5E6D3 0%, #C9A87C 100%); }
+  .img-italian { background: linear-gradient(135deg, #FCE4D6 0%, #DC2626 100%); }
+  .img-veg { background: linear-gradient(135deg, #DEF3DF 0%, #008D67 100%); }
+  .img-southindian { background: linear-gradient(135deg, #FFF8E1 0%, #FFC01F 100%); }
+  .img-pizza { background: linear-gradient(135deg, #FCE4D6 0%, #B85450 100%); }
+  .img-grey { background: linear-gradient(135deg, #d8dde3 0%, #8a99a8 100%); filter: grayscale(0.6); }
+
+  .rest-img-overlay {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 60%;
+    background: linear-gradient(180deg, transparent 0%, rgba(0,29,47,0.7) 100%);
+    pointer-events: none;
+  }
+
+  /* Offer badge */
+  .rest-offer {
+    position: absolute;
+    bottom: 10px; left: 10px;
+    background: var(--ink);
+    color: white;
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 5px;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.3);
+    z-index: 2;
+  }
+  .rest-offer svg { color: var(--amber); }
+
+  /* Free delivery badge */
+  .rest-free {
+    position: absolute;
+    bottom: 10px; left: 10px;
+    background: var(--forest);
+    color: white;
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 5px;
+    box-shadow: 0 4px 12px rgba(0,141,103,0.3);
+    z-index: 2;
+  }
+
+  /* Surge badge */
+  .rest-surge {
+    position: absolute;
+    top: 10px; left: 10px;
+    background: var(--amber);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 5px;
+    box-shadow: 0 4px 12px rgba(255,192,31,0.4);
+    z-index: 2;
+  }
+  .rest-surge::before {
+    content: ''; display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--ink);
+    border-radius: 50%;
+    animation: pulseSurge 1.4s ease-in-out infinite;
+  }
+  @keyframes pulseSurge {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.7); }
+  }
+
+  /* Veg/non-veg dot */
+  .rest-dot {
+    position: absolute;
+    top: 10px; left: 10px;
+    width: 22px; height: 22px;
+    background: white;
+    border-radius: 5px;
+    border: 1.5px solid var(--mist);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 2;
+  }
+  .rest-dot.veg::after {
+    content: ''; width: 11px; height: 11px;
+    background: var(--forest);
+    border-radius: 50%;
+  }
+  .rest-dot.nonveg::after {
+    content: ''; width: 0; height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-bottom: 11px solid var(--danger);
+  }
+
+  /* Favourite heart */
+  .rest-fav {
+    position: absolute;
+    top: 10px; right: 10px;
+    width: 32px; height: 32px;
+    background: rgba(255,255,255,0.95);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--slate);
+    cursor: pointer;
+    transition: all 0.15s;
+    z-index: 2;
+    border: none;
+  }
+  .rest-fav:hover { color: var(--danger); }
+  .rest-fav.active { color: var(--danger); }
+  .rest-fav.active svg { fill: currentColor; }
+
+  /* Body */
+  .rest-body { padding: 14px 14px 12px; }
+  .rest-row1 {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 4px;
+    gap: 10px;
+  }
+  .rest-name {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink);
+    flex: 1;
+    line-height: 1.2;
+  }
+  .rest-rating {
+    background: var(--forest);
+    color: white;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex; align-items: center; gap: 3px;
+    flex-shrink: 0;
+  }
+  .rest-rating svg { color: white; }
+  .rest-rating.low { background: var(--gold); }
+  .rest-rating.high { background: var(--forest); }
+  .rest-cuisine {
+    font-size: 13px;
+    color: var(--slate);
+    margin-bottom: 10px;
+    line-height: 1.4;
+  }
+  .rest-meta {
+    display: flex; align-items: center; gap: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--mist);
+    font-size: 12px;
+    color: var(--slate);
+    flex-wrap: wrap;
+  }
+  .rest-meta-item {
+    display: flex; align-items: center; gap: 4px;
+  }
+  .rest-meta-item svg { color: var(--slate); flex-shrink: 0; }
+  .rest-meta-item strong { color: var(--ink); font-weight: 600; }
+  .rest-min-order {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--slate);
+  }
+
+  /* Closed restaurant — greyed */
+  .rest-card.closed {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  .rest-card.closed .rest-img {
+    filter: grayscale(0.7) brightness(0.85);
+  }
+  .closed-banner {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,29,47,0.4);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 3;
+  }
+  .closed-banner-text {
+    background: var(--ink);
+    color: white;
+    padding: 8px 16px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .closed-banner-text svg { color: var(--amber); }
+
+  /* Section heading for closed */
+  .closed-section-header {
+    padding: 24px 0 10px;
+    margin-top: 8px;
+    border-top: 1px solid var(--mist);
+  }
+  .closed-section-title {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .closed-section-sub {
+    font-size: 12px;
+    color: var(--slate);
+  }
+
+  /* ── Skeleton ── */
+  .skeleton {
+    background: linear-gradient(90deg, #e8eaed 25%, #f5f5f5 50%, #e8eaed 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 8px;
+  }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  .sk-card {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 12px rgba(0,29,47,0.05);
+  }
+  .sk-img { height: 156px; border-radius: 0; }
+  .sk-body { padding: 14px; }
+  .sk-line { height: 14px; margin-bottom: 8px; }
+
+  /* ── Empty state ── */
+  .empty-state {
+    display: flex; flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 60px 32px 32px;
+  }
+  .empty-icon {
+    width: 96px; height: 96px;
+    background: white;
+    border: 1px solid var(--mist);
+    border-radius: 26px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 20px;
+    color: var(--slate);
+  }
+  .empty-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 10px;
+    line-height: 1.3;
+  }
+  .empty-desc {
+    font-size: 14px;
+    color: var(--slate);
+    line-height: 1.6;
+    max-width: 280px;
+    margin-bottom: 24px;
+  }
+  .empty-desc strong { color: var(--ink); font-weight: 600; }
+  .empty-btn {
+    height: 48px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 0 24px;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; gap: 8px;
+    transition: all 0.15s;
+  }
+  .empty-btn:active { transform: scale(0.98); }
+  .empty-btn:hover { background: #002a42; }
+
+  /* ── Sort bottom sheet ── */
+  .sheet-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,29,47,0.5);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+    animation: scrimIn 250ms ease-out both;
+  }
+  .sheet-overlay.active { display: block; }
+  @keyframes scrimIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .bottom-sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 41;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0.0, 0.0, 0.2, 1);
+    padding: 0;
+    max-height: 80%;
+    overflow-y: auto;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .bottom-sheet.active { transform: translateY(0); }
+  .bottom-sheet::-webkit-scrollbar { display: none; }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+  .sheet-content { padding: 20px 24px 28px; }
+  .sheet-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .sheet-title {
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .sheet-close {
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+  }
+  .sort-option {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--mist);
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .sort-option:last-of-type { border-bottom: none; }
+  .sort-option:active { background: var(--paper); }
+  .sort-option-icon {
+    width: 40px; height: 40px;
+    background: var(--paper);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--slate);
+    flex-shrink: 0;
+  }
+  .sort-option-label { flex: 1; }
+  .sort-option-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+  .sort-option-desc {
+    font-size: 12px;
+    color: var(--slate);
+  }
+  .sort-option-radio {
+    width: 22px; height: 22px;
+    border: 2px solid var(--mist);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .sort-option.active .sort-option-radio {
+    border-color: var(--forest);
+    background: var(--forest);
+  }
+  .sort-option.active .sort-option-radio::after {
+    content: '';
+    width: 8px; height: 8px;
+    background: white;
+    border-radius: 50%;
+  }
+  .sort-option.active .sort-option-icon {
+    background: var(--frost);
+    color: var(--forest);
+  }
+  .sort-option.active .sort-option-name { color: var(--forest); }
+
+  .sheet-actions {
+    margin-top: 20px;
+    display: flex;
+    gap: 10px;
+  }
+  .sheet-btn {
+    flex: 1;
+    height: 48px;
+    border: none;
+    border-radius: 12px;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: transform 0.15s;
+  }
+  .sheet-btn:active { transform: scale(0.98); }
+  .sheet-btn-secondary {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .sheet-btn-primary {
+    background: var(--ink);
+    color: white;
+  }
+
+  /* Tab bar */
+  .tab-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 80px;
+    background: white;
+    border-top: 1px solid var(--mist);
+    display: flex; align-items: center;
+    padding: 8px 8px 18px;
+    z-index: 10;
+  }
+  .tab-item {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 4px;
+    cursor: pointer;
+    color: var(--slate);
+  }
+  .tab-item.active { color: var(--forest); }
+  .tab-icon {
+    width: 26px; height: 26px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tab-label { font-size: 10px; font-weight: 600; letter-spacing: 0.04em; }
+  .tab-item.active .tab-label { font-weight: 700; }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 100px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.3);
+    z-index: 50;
+    display: none;
+    animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-width: 320px;
+  }
+  .toast.visible { display: block; }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 20px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Restaurant List</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 2 · Screen 6 of 12 · Food Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.3.1 · 9.3.6</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">🍽 Default (All Open)</button>
+    <button class="scenario-btn" data-scenario="loading">⏳ Loading</button>
+    <button class="scenario-btn" data-scenario="pure-veg">🌱 Pure Veg</button>
+    <button class="scenario-btn" data-scenario="offers">🏷 Offers</button>
+    <button class="scenario-btn" data-scenario="fast">⚡ Fast Delivery</button>
+    <button class="scenario-btn warn" data-scenario="surge">🔥 Surge Active</button>
+    <button class="scenario-btn" data-scenario="mixed">🚪 Mixed (Open + Closed)</button>
+    <button class="scenario-btn danger" data-scenario="no-results">🔎 No Results</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+    <!-- Status bar -->
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="back-btn" title="Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </div>
+          <div class="top-nav-text">
+            <div class="top-nav-title">Restaurants</div>
+            <div class="top-nav-sub">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              <strong>Koramangala 1st Block</strong> · 5th Cross
+            </div>
+          </div>
+          <div class="top-nav-search" title="Search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Cuisine quick filters -->
+        <div class="cuisine-row" id="cuisineRow">
+          <div class="cuisine-chip active">All</div>
+          <div class="cuisine-chip">🍛 Biryani</div>
+          <div class="cuisine-chip">🍕 Pizza</div>
+          <div class="cuisine-chip">🍜 Chinese</div>
+          <div class="cuisine-chip">🥘 North Indian</div>
+          <div class="cuisine-chip">🥞 South Indian</div>
+          <div class="cuisine-chip">🍔 Burgers</div>
+          <div class="cuisine-chip">🥖 Bakery</div>
+          <div class="cuisine-chip">🍦 Desserts</div>
+        </div>
+      </div>
+
+      <!-- Sticky filter bar -->
+      <div class="filter-bar" id="filterBar">
+        <div class="filter-pill sort" id="sortBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="6" y1="12" x2="18" y2="12"/>
+            <line x1="9" y1="18" x2="15" y2="18"/>
+          </svg>
+          <span id="sortLabel">Sort</span>
+        </div>
+        <div class="filter-pill" data-filter="pure-veg">🌱 Pure Veg</div>
+        <div class="filter-pill" data-filter="offers">🏷 Offers</div>
+        <div class="filter-pill" data-filter="fast">⚡ Fast Delivery</div>
+        <div class="filter-pill" data-filter="rating">⭐ Rating 4+</div>
+        <div class="filter-pill" data-filter="cost-low">💰 Cost</div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+        <div class="result-count" id="resultCount"><strong>8 restaurants</strong> open near you</div>
+        <div id="restaurantList"></div>
+      </div>
+
+      <!-- Tab bar -->
+      <div class="tab-bar">
+        <div class="tab-item active">
+          <div class="tab-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2h-4a1 1 0 01-1-1v-7H11v7a1 1 0 01-1 1H6a2 2 0 01-2-2z"/></svg>
+          </div>
+          <div class="tab-label">Home</div>
+        </div>
+        <div class="tab-item">
+          <div class="tab-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+          </div>
+          <div class="tab-label">Orders</div>
+        </div>
+        <div class="tab-item">
+          <div class="tab-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div class="tab-label">Profile</div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast">Toast</div>
+
+      <!-- ═══════════ SORT BOTTOM SHEET ═══════════ -->
+      <div class="sheet-overlay" id="sheetOverlay"></div>
+      <div class="bottom-sheet" id="sortSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title">Sort by</div>
+            <button class="sheet-close" id="sheetClose">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+          <div class="sort-option active" data-sort="relevance" data-label="Relevance">
+            <div class="sort-option-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+            </div>
+            <div class="sort-option-label">
+              <div class="sort-option-name">Relevance</div>
+              <div class="sort-option-desc">Recommended for you</div>
+            </div>
+            <div class="sort-option-radio"></div>
+          </div>
+          <div class="sort-option" data-sort="rating" data-label="Rating: high to low">
+            <div class="sort-option-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/>
+              </svg>
+            </div>
+            <div class="sort-option-label">
+              <div class="sort-option-name">Rating</div>
+              <div class="sort-option-desc">High to low</div>
+            </div>
+            <div class="sort-option-radio"></div>
+          </div>
+          <div class="sort-option" data-sort="time" data-label="Delivery time">
+            <div class="sort-option-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </div>
+            <div class="sort-option-label">
+              <div class="sort-option-name">Delivery Time</div>
+              <div class="sort-option-desc">Fastest first</div>
+            </div>
+            <div class="sort-option-radio"></div>
+          </div>
+          <div class="sort-option" data-sort="distance" data-label="Distance">
+            <div class="sort-option-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+            </div>
+            <div class="sort-option-label">
+              <div class="sort-option-name">Distance</div>
+              <div class="sort-option-desc">Closest to you</div>
+            </div>
+            <div class="sort-option-radio"></div>
+          </div>
+          <div class="sort-option" data-sort="cost-low" data-label="Cost: low to high">
+            <div class="sort-option-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="1" x2="12" y2="23"/>
+                <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+              </svg>
+            </div>
+            <div class="sort-option-label">
+              <div class="sort-option-name">Cost for two</div>
+              <div class="sort-option-desc">Low to high</div>
+            </div>
+            <div class="sort-option-radio"></div>
+          </div>
+          <div class="sort-option" data-sort="cost-high" data-label="Cost: high to low">
+            <div class="sort-option-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="1" x2="12" y2="23"/>
+                <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+              </svg>
+            </div>
+            <div class="sort-option-label">
+              <div class="sort-option-name">Cost for two</div>
+              <div class="sort-option-desc">High to low</div>
+            </div>
+            <div class="sort-option-radio"></div>
+          </div>
+
+          <div class="sheet-actions">
+            <button class="sheet-btn sheet-btn-secondary" id="sheetClear">Clear</button>
+            <button class="sheet-btn sheet-btn-primary" id="sheetApply">Apply</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.3.1 + 9.3.6 alignment:</strong>
+  Default shows only open restaurants · Closed shown greyed at bottom under <strong>"Currently Unavailable"</strong> · Card has cover image, name, cuisine, rating, delivery time, min order, distance, offer badge · Sticky sort + filter bar · Sort: Rating · Delivery Time · Distance · Cost for two · Filters: Pure Veg · Offers · Fast Delivery · No filter results → empty state with Clear Filters · Surge transparent on delivery fee (badge visible)
+</div>
+
+<script>
+  // ── Restaurant Data (Bengaluru) ──
+  const restaurants = [
+    {
+      id: 1, name: 'Meghana Foods', cuisine: 'Biryani · Andhra · South Indian',
+      rating: 4.4, time: 28, distance: 1.2, costForTwo: 350, minOrder: 99,
+      img: 'img-andhra', emoji: '🍛',
+      offer: '50% OFF UP TO ₹150', isVeg: false,
+      hasOffer: true, isFast: true, isSurge: false,
+      tags: ['biryani', 'andhra'],
+    },
+    {
+      id: 2, name: 'Empire Restaurant', cuisine: 'North Indian · Mughlai · Kebabs',
+      rating: 4.3, time: 32, distance: 1.8, costForTwo: 400, minOrder: 99,
+      img: 'img-northindian', emoji: '🍕',
+      offer: '20% OFF', isVeg: false,
+      hasOffer: true, isFast: false, isSurge: false,
+      tags: ['north-indian'],
+    },
+    {
+      id: 3, name: 'Truffles', cuisine: 'Burgers · Continental · Pasta',
+      rating: 4.5, time: 35, distance: 2.4, costForTwo: 600, minOrder: 149,
+      img: 'img-burger', emoji: '🍔',
+      offer: null, isVeg: false,
+      hasOffer: false, isFast: false, isSurge: false,
+      tags: ['burgers'],
+    },
+    {
+      id: 4, name: "Glen's Bakehouse", cuisine: 'Bakery · Cafe · Desserts',
+      rating: 4.6, time: 25, distance: 1.5, costForTwo: 500, minOrder: 99,
+      img: 'img-bakery', emoji: '🥐',
+      offer: null, isVeg: true,
+      hasOffer: false, isFast: true, isSurge: false,
+      tags: ['bakery'],
+    },
+    {
+      id: 5, name: "Smally's Resto Cafe", cuisine: 'Italian · Pizza · Pasta',
+      rating: 4.2, time: 38, distance: 2.1, costForTwo: 450, minOrder: 149,
+      img: 'img-italian', emoji: '🍕',
+      offer: 'FREE DELIVERY', isVeg: false, isFreeDelivery: true,
+      hasOffer: true, isFast: false, isSurge: true,
+      tags: ['italian', 'pizza'],
+    },
+    {
+      id: 6, name: 'Mast Kalandar', cuisine: 'North Indian · Pure Veg',
+      rating: 4.1, time: 30, distance: 1.6, costForTwo: 300, minOrder: 99,
+      img: 'img-veg', emoji: '🥘',
+      offer: null, isVeg: true,
+      hasOffer: false, isFast: false, isSurge: false,
+      tags: ['north-indian', 'pure-veg'],
+    },
+    {
+      id: 7, name: 'A2B - Adyar Ananda Bhavan', cuisine: 'South Indian · Pure Veg · Sweets',
+      rating: 4.3, time: 22, distance: 0.9, costForTwo: 250, minOrder: 99,
+      img: 'img-southindian', emoji: '🥞',
+      offer: null, isVeg: true,
+      hasOffer: false, isFast: true, isSurge: false,
+      tags: ['south-indian', 'pure-veg'],
+    },
+    {
+      id: 8, name: 'Onesta', cuisine: 'Pizza · Italian · Pure Veg',
+      rating: 4.4, time: 40, distance: 2.8, costForTwo: 500, minOrder: 149,
+      img: 'img-pizza', emoji: '🍕',
+      offer: '30% OFF', isVeg: true,
+      hasOffer: true, isFast: false, isSurge: true,
+      tags: ['pizza', 'pure-veg'],
+    },
+  ];
+
+  const closedRestaurants = [
+    {
+      id: 101, name: "KFC", cuisine: 'Burgers · Fast Food · American',
+      rating: 4.2, time: 30, distance: 1.4, costForTwo: 400, minOrder: 99,
+      img: 'img-grey', emoji: '🍗',
+      isVeg: false, opensAt: '11:00 AM',
+    },
+    {
+      id: 102, name: "Domino's Pizza", cuisine: 'Pizza · Italian',
+      rating: 4.1, time: 25, distance: 1.1, costForTwo: 400, minOrder: 99,
+      img: 'img-grey', emoji: '🍕',
+      isVeg: false, opensAt: '11:00 AM',
+    },
+  ];
+
+  // ── State ──
+  let activeScenario = 'default';
+  let activeSort = 'relevance';
+  let activeFilters = new Set();
+  let pendingSort = 'relevance';
+
+  // ── Refs ──
+  const restaurantList = document.getElementById('restaurantList');
+  const resultCount = document.getElementById('resultCount');
+  const filterBar = document.getElementById('filterBar');
+  const sortBtn = document.getElementById('sortBtn');
+  const sortLabel = document.getElementById('sortLabel');
+  const sheetOverlay = document.getElementById('sheetOverlay');
+  const sortSheet = document.getElementById('sortSheet');
+  const sheetClose = document.getElementById('sheetClose');
+  const sheetClear = document.getElementById('sheetClear');
+  const sheetApply = document.getElementById('sheetApply');
+  const sortOptions = document.querySelectorAll('.sort-option');
+  const cuisineChips = document.querySelectorAll('.cuisine-chip');
+  const filterPills = document.querySelectorAll('.filter-pill[data-filter]');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('visible');
+    setTimeout(() => toast.classList.remove('visible'), 2200);
+  }
+
+  // ── Render restaurant card ──
+  function renderCard(r, opts = {}) {
+    const { isClosed = false, showSurge = false } = opts;
+    const isFreeDelivery = r.isFreeDelivery;
+    const showOffer = r.offer && !isFreeDelivery;
+    const ratingClass = r.rating >= 4.4 ? 'high' : 'low';
+
+    return `
+      <div class="rest-card ${isClosed ? 'closed' : ''}">
+        <div class="rest-img ${r.img}">
+          ${r.emoji}
+          <div class="rest-img-overlay"></div>
+          ${!isClosed && showSurge && r.isSurge ? `
+            <div class="rest-surge">+₹15 surge</div>
+          ` : ''}
+          ${!isClosed && !(showSurge && r.isSurge) ? `
+            <div class="rest-dot ${r.isVeg ? 'veg' : 'nonveg'}"></div>
+          ` : ''}
+          <button class="rest-fav">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+          </button>
+          ${isClosed ? `
+            <div class="closed-banner">
+              <div class="closed-banner-text">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                Opens at ${r.opensAt}
+              </div>
+            </div>
+          ` : ''}
+          ${!isClosed && isFreeDelivery ? `
+            <div class="rest-free">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              FREE DELIVERY
+            </div>
+          ` : ''}
+          ${!isClosed && showOffer ? `
+            <div class="rest-offer">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+              ${r.offer}
+            </div>
+          ` : ''}
+        </div>
+        <div class="rest-body">
+          <div class="rest-row1">
+            <div class="rest-name">${r.name}</div>
+            <div class="rest-rating ${ratingClass}">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+              ${r.rating}
+            </div>
+          </div>
+          <div class="rest-cuisine">${r.cuisine}</div>
+          <div class="rest-meta">
+            <div class="rest-meta-item">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <strong>${r.time} min</strong>
+            </div>
+            <div class="rest-meta-item">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              ${r.distance} km
+            </div>
+            <div class="rest-meta-item">₹${r.costForTwo} for two</div>
+            <div class="rest-min-order">Min ₹${r.minOrder}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ── Render skeleton ──
+  function renderSkeleton(count = 5) {
+    let html = '';
+    for (let i = 0; i < count; i++) {
+      html += `
+        <div class="sk-card">
+          <div class="skeleton sk-img"></div>
+          <div class="sk-body">
+            <div class="skeleton sk-line" style="width: 65%;"></div>
+            <div class="skeleton sk-line" style="width: 50%;"></div>
+            <div class="skeleton sk-line" style="width: 80%; margin-top: 12px;"></div>
+          </div>
+        </div>
+      `;
+    }
+    return html;
+  }
+
+  // ── Render empty state ──
+  function renderEmptyState() {
+    return `
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            <line x1="8" y1="11" x2="14" y2="11"/>
+          </svg>
+        </div>
+        <div class="empty-title">No restaurants match</div>
+        <div class="empty-desc">
+          Your filters are too specific. Try removing some to see more options near <strong>Koramangala 1st Block</strong>.
+        </div>
+        <button class="empty-btn" id="clearFiltersBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+          Clear All Filters
+        </button>
+      </div>
+    `;
+  }
+
+  // ── Apply current filters and sort ──
+  function getFilteredList() {
+    let list = [...restaurants];
+
+    if (activeFilters.has('pure-veg')) list = list.filter(r => r.isVeg);
+    if (activeFilters.has('offers')) list = list.filter(r => r.hasOffer);
+    if (activeFilters.has('fast')) list = list.filter(r => r.isFast);
+    if (activeFilters.has('rating')) list = list.filter(r => r.rating >= 4.0);
+
+    if (activeSort === 'rating') list.sort((a, b) => b.rating - a.rating);
+    else if (activeSort === 'time') list.sort((a, b) => a.time - b.time);
+    else if (activeSort === 'distance') list.sort((a, b) => a.distance - b.distance);
+    else if (activeSort === 'cost-low') list.sort((a, b) => a.costForTwo - b.costForTwo);
+    else if (activeSort === 'cost-high') list.sort((a, b) => b.costForTwo - a.costForTwo);
+
+    return list;
+  }
+
+  function updateFilterPills() {
+    filterPills.forEach(pill => {
+      const f = pill.getAttribute('data-filter');
+      pill.classList.toggle('active', activeFilters.has(f));
+    });
+  }
+
+  function updateSortLabel() {
+    if (activeSort === 'relevance') {
+      sortLabel.textContent = 'Sort';
+      sortBtn.classList.remove('active');
+    } else {
+      const opt = document.querySelector(`.sort-option[data-sort="${activeSort}"]`);
+      sortLabel.textContent = opt ? opt.querySelector('.sort-option-name').textContent : 'Sort';
+    }
+  }
+
+  function render(showSurge = false) {
+    const list = getFilteredList();
+    const showClosed = activeScenario === 'mixed';
+
+    if (list.length === 0) {
+      restaurantList.innerHTML = renderEmptyState();
+      resultCount.innerHTML = `<strong>0 restaurants</strong> match your filters`;
+      // Wire up clear button
+      const clearBtn = document.getElementById('clearFiltersBtn');
+      if (clearBtn) clearBtn.addEventListener('click', () => {
+        activeFilters.clear();
+        activeSort = 'relevance';
+        sortOptions.forEach(o => o.classList.toggle('active', o.dataset.sort === 'relevance'));
+        updateFilterPills();
+        updateSortLabel();
+        // Switch back to default scenario
+        scenarioBtns.forEach(b => b.classList.remove('active'));
+        document.querySelector('[data-scenario="default"]').classList.add('active');
+        activeScenario = 'default';
+        render();
+      });
+      return;
+    }
+
+    let html = list.map(r => renderCard(r, { showSurge })).join('');
+
+    if (showClosed) {
+      html += `
+        <div class="closed-section-header">
+          <div class="closed-section-title">Currently Unavailable</div>
+          <div class="closed-section-sub">These restaurants are closed right now</div>
+        </div>
+      `;
+      html += closedRestaurants.map(r => renderCard(r, { isClosed: true })).join('');
+    }
+
+    restaurantList.innerHTML = html;
+
+    let countText = `<strong>${list.length} restaurant${list.length === 1 ? '' : 's'}</strong>`;
+    if (activeFilters.size > 0) countText += ' match your filters';
+    else countText += ' open near you';
+    resultCount.innerHTML = countText;
+
+    // Wire up restaurant card taps
+    document.querySelectorAll('.rest-card:not(.closed)').forEach(card => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('.rest-fav')) return;
+        showToast('→ Restaurant detail (Screen 7)');
+      });
+    });
+    document.querySelectorAll('.rest-fav').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        btn.classList.toggle('active');
+        showToast(btn.classList.contains('active') ? 'Added to favourites' : 'Removed from favourites');
+      });
+    });
+  }
+
+  // ── Sort sheet ──
+  function openSheet() {
+    pendingSort = activeSort;
+    sortOptions.forEach(o => o.classList.toggle('active', o.dataset.sort === activeSort));
+    sheetOverlay.classList.add('active');
+    sortSheet.classList.add('active');
+  }
+  function closeSheet() {
+    sheetOverlay.classList.remove('active');
+    sortSheet.classList.remove('active');
+  }
+  sortBtn.addEventListener('click', openSheet);
+  sheetOverlay.addEventListener('click', closeSheet);
+  sheetClose.addEventListener('click', closeSheet);
+
+  sortOptions.forEach(opt => {
+    opt.addEventListener('click', () => {
+      sortOptions.forEach(o => o.classList.remove('active'));
+      opt.classList.add('active');
+      pendingSort = opt.dataset.sort;
+    });
+  });
+
+  sheetApply.addEventListener('click', () => {
+    activeSort = pendingSort;
+    updateSortLabel();
+    render(activeScenario === 'surge');
+    closeSheet();
+    showToast(`Sorted by ${document.querySelector(`[data-sort="${activeSort}"] .sort-option-name`).textContent}`);
+  });
+
+  sheetClear.addEventListener('click', () => {
+    pendingSort = 'relevance';
+    sortOptions.forEach(o => o.classList.toggle('active', o.dataset.sort === 'relevance'));
+  });
+
+  // ── Filter pills ──
+  filterPills.forEach(pill => {
+    pill.addEventListener('click', () => {
+      const f = pill.getAttribute('data-filter');
+      if (activeFilters.has(f)) activeFilters.delete(f);
+      else activeFilters.add(f);
+      updateFilterPills();
+      render(activeScenario === 'surge');
+    });
+  });
+
+  // ── Cuisine chips ──
+  cuisineChips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      cuisineChips.forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      // Visual only — no filtering applied to keep demo clean
+    });
+  });
+
+  // ── Other taps ──
+  document.querySelector('.back-btn').addEventListener('click', () => {
+    showToast('← Back to Home');
+  });
+  document.querySelector('.top-nav-search').addEventListener('click', () => {
+    showToast('Search opens here');
+  });
+  document.querySelectorAll('.tab-item').forEach((tab, i) => {
+    tab.addEventListener('click', () => {
+      const labels = ['Home', 'Orders', 'Profile'];
+      if (i !== 0) showToast(`${labels[i]} tab — Sprint 6`);
+    });
+  });
+
+  // ── Scenarios ──
+  function reset() {
+    activeFilters.clear();
+    activeSort = 'relevance';
+    updateFilterPills();
+    sortOptions.forEach(o => o.classList.toggle('active', o.dataset.sort === 'relevance'));
+    updateSortLabel();
+    closeSheet();
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      render(false);
+    }
+    else if (scenario === 'loading') {
+      restaurantList.innerHTML = renderSkeleton(5);
+      resultCount.innerHTML = `<strong>Finding restaurants near you...</strong>`;
+    }
+    else if (scenario === 'pure-veg') {
+      activeFilters.add('pure-veg');
+      updateFilterPills();
+      render(false);
+      showToast('Showing pure veg restaurants only');
+    }
+    else if (scenario === 'offers') {
+      activeFilters.add('offers');
+      updateFilterPills();
+      render(false);
+      showToast('Showing restaurants with offers');
+    }
+    else if (scenario === 'fast') {
+      activeFilters.add('fast');
+      updateFilterPills();
+      render(false);
+      showToast('Showing fast delivery restaurants');
+    }
+    else if (scenario === 'surge') {
+      render(true);
+      showToast('🔥 Surge active — delivery fee +₹15 in your area');
+    }
+    else if (scenario === 'mixed') {
+      render(false);
+    }
+    else if (scenario === 'no-results') {
+      // Filters that match nothing — pure veg + fast (filter out non-fast veg) + cost low
+      activeFilters.add('pure-veg');
+      activeFilters.add('offers');
+      activeFilters.add('fast');
+      activeFilters.add('rating');
+      // Force a manual no-match scenario with cost-high sort
+      updateFilterPills();
+      // Force empty by also requiring rating > 4.5 indirectly... set sort to cost-high
+      // Simulate true empty
+      restaurantList.innerHTML = renderEmptyState();
+      resultCount.innerHTML = `<strong>0 restaurants</strong> match your filters`;
+      const clearBtn = document.getElementById('clearFiltersBtn');
+      if (clearBtn) clearBtn.addEventListener('click', () => {
+        scenarioBtns.forEach(b => b.classList.remove('active'));
+        document.querySelector('[data-scenario="default"]').classList.add('active');
+        activeScenario = 'default';
+        reset();
+        render(false);
+      });
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('default');
+</script>
+
+</body>
+</html>

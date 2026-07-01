@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turtu Rider — R1 — Onboarding · Profile</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight:'#001D2F', forest:'#008D67', pine:'#306B30', steel:'#33617E',
+    slate:'#5C8198', amber:'#FFC01F', gold:'#DE980D', sage:'#92CAAF',
+    frost:'#DEF3DF', mist:'#E1E4EC', paper:'#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E; --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF; --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ font-family:'DM Sans',sans-serif; background:#15181B; min-height:100vh; padding:32px 16px 80px; color:white; }
+  .toolbar{ max-width:1100px; margin:0 auto 28px; background:#25282B; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px 22px; }
+  .toolbar-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .toolbar-title{ font-family:'Fraunces',serif; font-size:19px; font-weight:500; color:white; }
+  .toolbar-meta{ font-size:11px; color:rgba(255,255,255,0.45); margin-left:auto; }
+  .toolbar-meta span{ color:var(--amber); font-weight:600; }
+  .toolbar-section{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.06); }
+  .toolbar-label{ font-size:10px; font-weight:700; color:rgba(255,255,255,0.4); letter-spacing:0.1em; text-transform:uppercase; margin-right:6px; }
+  .scenario-btn{ background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:500; font-family:'DM Sans',sans-serif; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .scenario-btn:hover{ background:rgba(255,255,255,0.09); color:white; border-color:rgba(255,255,255,0.18); }
+  .scenario-btn.active{ background:var(--forest); color:white; border-color:var(--forest); box-shadow:0 2px 12px rgba(0,141,103,0.35); }
+  .scenario-btn.warn.active{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+  .scenario-btn.danger.active{ background:var(--danger); border-color:var(--danger); }
+  .replay-btn{ background:rgba(255,192,31,0.12); color:var(--amber); border:1px solid rgba(255,192,31,0.3); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:600; font-family:'DM Sans',sans-serif; cursor:pointer; margin-left:auto; }
+  .phone-wrap{ display:flex; justify-content:center; perspective:1200px; }
+  .phone{ width:390px; height:844px; background:var(--paper); border-radius:50px; border:11px solid #0a0c0e; overflow:hidden; position:relative; box-shadow:inset 0 0 0 2px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.6), 0 60px 120px rgba(0,0,0,0.4); }
+  .phone::before{ content:''; position:absolute; top:11px; left:50%; transform:translateX(-50%); width:122px; height:32px; background:#0a0c0e; border-radius:0 0 18px 18px; z-index:100; }
+  .status-bar{ position:absolute; top:0; left:0; right:0; height:47px; display:flex; align-items:center; justify-content:space-between; padding:0 32px; z-index:50; font-size:14px; font-weight:600; color:var(--ink); }
+  .status-bar-icons{ display:flex; align-items:center; gap:5px; }
+  .screen{ position:absolute; inset:0; background:var(--paper); overflow:hidden; display:flex; flex-direction:column; }
+
+  /* Top nav with progress */
+  .top-nav{ background:white; padding:55px 16px 14px; border-bottom:1px solid var(--mist); flex-shrink:0; z-index:6; }
+  .top-nav-row{ display:flex; align-items:center; gap:12px; }
+  .icon-btn{ width:38px; height:38px; background:var(--paper); border:1px solid var(--mist); border-radius:12px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--ink); flex-shrink:0; }
+  .icon-btn:active{ transform:scale(0.94); }
+  .nav-title{ font-size:16px; font-weight:700; color:var(--ink); }
+  .nav-sub{ font-size:11.5px; color:var(--slate); margin-top:1px; }
+  .step-track{ display:flex; gap:6px; margin-top:14px; }
+  .step-seg{ flex:1; height:5px; border-radius:999px; background:var(--mist); }
+  .step-seg.done{ background:var(--forest); }
+  .step-seg.active{ background:var(--amber); }
+
+  .body-scroll{ flex:1; overflow-y:auto; padding:22px 20px 120px; }
+  .body-scroll::-webkit-scrollbar{ display:none; }
+
+  .sect-title{ font-family:'Fraunces',serif; font-size:22px; font-weight:500; color:var(--ink); letter-spacing:-0.01em; }
+  .sect-sub{ font-size:13px; color:var(--slate); margin-top:4px; line-height:1.5; }
+
+  /* Photo uploader */
+  .photo-wrap{ display:flex; flex-direction:column; align-items:center; margin:22px 0 8px; }
+  .photo-ring{ width:104px; height:104px; border-radius:50%; background:var(--frost); border:2px dashed var(--sage); display:flex; align-items:center; justify-content:center; color:var(--forest); position:relative; cursor:pointer; overflow:hidden; }
+  .photo-ring.filled{ border:3px solid var(--forest); background:var(--forest); border-style:solid; }
+  .photo-initials{ font-family:'Fraunces',serif; font-size:38px; font-weight:600; color:white; }
+  .photo-cam{ position:absolute; bottom:0; right:0; width:34px; height:34px; background:var(--amber); border:3px solid white; border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--ink); }
+  .photo-label{ font-size:12px; color:var(--slate); margin-top:10px; font-weight:500; }
+
+  .field{ margin-top:18px; }
+  .field-label{ font-size:12px; font-weight:600; color:var(--ink); margin-bottom:7px; display:block; }
+  .field-label .req{ color:var(--danger); }
+  .field-label .opt{ color:var(--slate); font-weight:400; font-size:11px; }
+  .input{ width:100%; height:52px; background:white; border:1.5px solid var(--mist); border-radius:13px; padding:0 14px; font-size:15px; font-weight:500; color:var(--ink); font-family:'DM Sans',sans-serif; outline:none; transition:border-color 0.18s; }
+  .input::placeholder{ color:var(--slate); font-weight:400; }
+  .input:focus{ border-color:var(--forest); }
+  .input.error{ border-color:var(--danger); }
+  .input.mono{ font-family:'JetBrains Mono',monospace; letter-spacing:0.03em; }
+  .input-row{ display:flex; align-items:center; background:white; border:1.5px solid var(--mist); border-radius:13px; padding:0 14px; height:52px; }
+  .input-row.error{ border-color:var(--danger); }
+  .input-row .pre{ font-family:'JetBrains Mono',monospace; font-size:15px; font-weight:600; color:var(--ink); padding-right:10px; margin-right:10px; border-right:1px solid var(--mist); }
+  .input-row input{ flex:1; border:none; outline:none; font-size:15px; font-weight:500; color:var(--ink); font-family:'JetBrains Mono',monospace; background:transparent; }
+  .input-row input::placeholder{ font-family:'DM Sans',sans-serif; color:var(--slate); font-weight:400; }
+  .helper{ font-size:11.5px; color:var(--slate); margin-top:6px; }
+  .err{ font-size:11.5px; color:var(--danger); font-weight:500; margin-top:6px; display:flex; align-items:center; gap:5px; min-height:0; }
+
+  /* Emergency contact block */
+  .ec-block{ margin-top:26px; background:white; border:1.5px solid var(--mist); border-radius:16px; padding:16px; }
+  .ec-head{ display:flex; align-items:flex-start; gap:11px; }
+  .ec-ico{ width:36px; height:36px; border-radius:11px; background:#FEF2F2; color:var(--danger); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .ec-title{ font-size:14px; font-weight:700; color:var(--ink); }
+  .ec-desc{ font-size:11.5px; color:var(--slate); margin-top:2px; line-height:1.45; }
+
+  /* Bottom CTA */
+  .bottom-cta{ position:absolute; left:0; right:0; bottom:0; padding:14px 20px 24px; background:linear-gradient(to top, var(--paper) 70%, transparent); }
+  .cta{ width:100%; height:54px; border:none; border-radius:14px; background:var(--forest); color:white; font-family:'DM Sans',sans-serif; font-size:15.5px; font-weight:700; cursor:pointer; transition:all 0.15s; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .cta:active{ transform:scale(0.97); }
+  .cta:disabled{ background:var(--mist); color:var(--slate); cursor:not-allowed; }
+
+  /* Photo source bottom sheet */
+  .sheet-scrim{ position:absolute; inset:0; background:rgba(0,15,12,0.45); z-index:70; opacity:0; pointer-events:none; transition:opacity 0.25s; }
+  .sheet-scrim.show{ opacity:1; pointer-events:auto; }
+  .sheet{ position:absolute; left:0; right:0; bottom:0; background:white; border-radius:24px 24px 0 0; z-index:71; padding:10px 20px 28px; transform:translateY(100%); transition:transform 0.3s cubic-bezier(0.34,1.3,0.64,1); }
+  .sheet.show{ transform:translateY(0); }
+  .sheet-handle{ width:40px; height:4px; background:var(--mist); border-radius:999px; margin:0 auto 16px; }
+  .sheet-title{ font-family:'Fraunces',serif; font-size:18px; font-weight:500; color:var(--ink); margin-bottom:14px; }
+  .src-opt{ display:flex; align-items:center; gap:14px; padding:14px; border:1px solid var(--mist); border-radius:14px; margin-bottom:10px; cursor:pointer; }
+  .src-opt:active{ transform:scale(0.98); }
+  .src-ico{ width:42px; height:42px; border-radius:12px; background:var(--frost); color:var(--forest); display:flex; align-items:center; justify-content:center; }
+  .src-txt{ font-size:14.5px; font-weight:600; color:var(--ink); }
+  .src-sub{ font-size:11.5px; color:var(--slate); margin-top:1px; }
+
+  .toast{ position:absolute; left:50%; bottom:96px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:white; padding:11px 18px; border-radius:12px; font-size:13px; font-weight:500; z-index:80; opacity:0; transition:all 0.3s; box-shadow:0 10px 30px rgba(0,0,0,0.3); white-space:nowrap; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.warn{ background:var(--gold); color:var(--ink); }
+  .toast.success{ background:var(--forest); }
+  .toast.danger{ background:var(--danger); }
+
+  .prd-card{ max-width:1100px; margin:26px auto 0; background:#1d2024; border:1px solid rgba(255,255,255,0.08); border-left:3px solid var(--amber); border-radius:10px; padding:16px 20px; font-size:12.5px; line-height:1.7; color:rgba(255,255,255,0.7); }
+  .prd-card strong{ color:var(--amber); font-weight:600; }
+</style>
+</head>
+<body>
+
+<!-- DEV TOOLBAR -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Rider · Onboarding · Profile</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint R1 · Screen 3 of 7 · Onboarding &amp; Approval</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>Flow R1</span> · 6 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="empty">📝 Empty form</button>
+    <button class="scenario-btn" data-scenario="photo-sheet">📷 Photo source sheet</button>
+    <button class="scenario-btn" data-scenario="filled">✅ Filled &amp; valid</button>
+    <button class="scenario-btn warn" data-scenario="name-err">⚠️ Name too short</button>
+    <button class="scenario-btn warn" data-scenario="ec-err">⚠️ Emergency contact missing</button>
+    <button class="scenario-btn" data-scenario="submit">🚀 Submit → next</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<div class="phone-wrap">
+  <div class="phone">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="status-bar-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="#001D2F"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="4" width="3" height="8" rx="1"/><rect x="9" y="2" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="#001D2F"><path d="M8 2.5c2.1 0 4 .8 5.4 2.1l1.3-1.3C13 1.4 10.6.5 8 .5S3 1.4 1.3 3.3l1.3 1.3C4 3.3 5.9 2.5 8 2.5z" opacity="0.9"/><path d="M8 6c1.1 0 2.1.4 2.8 1.2l1.3-1.3C11 4.7 9.6 4 8 4s-3 .7-4.1 1.9l1.3 1.3C5.9 6.4 6.9 6 8 6z"/><circle cx="8" cy="10" r="1.6"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="1" y="1" width="21" height="10" rx="2.5" stroke="#001D2F" stroke-opacity="0.5"/><rect x="2.5" y="2.5" width="16" height="7" rx="1.5" fill="#001D2F"/><rect x="23" y="4" width="1.5" height="4" rx="0.75" fill="#001D2F" fill-opacity="0.6"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="icon-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div style="flex:1;">
+            <div class="nav-title">Set up your profile</div>
+            <div class="nav-sub">Step 1 of 4 · Tell us about you</div>
+          </div>
+        </div>
+        <div class="step-track">
+          <div class="step-seg active"></div>
+          <div class="step-seg"></div>
+          <div class="step-seg"></div>
+          <div class="step-seg"></div>
+        </div>
+      </div>
+
+      <div class="body-scroll">
+        <div class="sect-title">Your details</div>
+        <div class="sect-sub">This is how customers and the Turtu team will recognise you.</div>
+
+        <!-- Photo -->
+        <div class="photo-wrap">
+          <div class="photo-ring" id="photoRing">
+            <svg id="photoPlaceholder" width="40" height="40" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span class="photo-initials" id="photoInitials" style="display:none;">SK</span>
+            <div class="photo-cam">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3" stroke="currentColor" stroke-width="2"/></svg>
+            </div>
+          </div>
+          <div class="photo-label" id="photoLabel">Add a profile photo</div>
+        </div>
+
+        <!-- Name -->
+        <div class="field">
+          <label class="field-label">Full name <span class="req">*</span></label>
+          <input class="input" id="nameInput" type="text" placeholder="As per your ID" readonly>
+          <div class="err" id="nameErr"></div>
+        </div>
+
+        <!-- DOB -->
+        <div class="field">
+          <label class="field-label">Date of birth <span class="req">*</span></label>
+          <input class="input mono" id="dobInput" type="text" placeholder="DD / MM / YYYY" readonly>
+          <div class="helper">You must be 18 or older to ride with Turtu.</div>
+        </div>
+
+        <!-- Emergency contact -->
+        <div class="ec-block">
+          <div class="ec-head">
+            <div class="ec-ico">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-4.5-7-10a7 7 0 0 1 14 0c0 5.5-7 10-7 10z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 7v4M12 13.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+            <div>
+              <div class="ec-title">Emergency contact <span class="req" style="color:var(--danger);">*</span></div>
+              <div class="ec-desc">We'll reach this person if you ever trigger SOS while on a delivery.</div>
+            </div>
+          </div>
+          <div class="field" style="margin-top:14px;">
+            <label class="field-label">Contact name <span class="req">*</span></label>
+            <input class="input" id="ecNameInput" type="text" placeholder="e.g. Lakshmi (wife)" readonly>
+          </div>
+          <div class="field">
+            <label class="field-label">Contact number <span class="req">*</span></label>
+            <div class="input-row" id="ecPhoneRow">
+              <span class="pre">+91</span>
+              <input id="ecPhoneInput" type="tel" maxlength="10" placeholder="Mobile number" readonly>
+            </div>
+            <div class="err" id="ecErr"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-cta">
+        <button class="cta" id="continueBtn" disabled>Continue</button>
+      </div>
+
+      <!-- Photo source sheet -->
+      <div class="sheet-scrim" id="sheetScrim"></div>
+      <div class="sheet" id="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-title">Add profile photo</div>
+        <div class="src-opt" id="optCamera">
+          <div class="src-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="2"/></svg></div>
+          <div><div class="src-txt">Take a photo</div><div class="src-sub">Use your camera</div></div>
+        </div>
+        <div class="src-opt" id="optGallery">
+          <div class="src-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="10" r="1.5" fill="currentColor"/><path d="M5 17l4-4 3 3 4-5 3 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div><div class="src-txt">Choose from gallery</div><div class="src-sub">Pick an existing photo</div></div>
+        </div>
+      </div>
+
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<div class="prd-card">
+  <strong>Rider Profile — alignment:</strong>
+  Onboarding Step 1 of 4. Captures <strong>name, photo (camera/gallery sheet), DOB</strong> (18+ rule) and a <strong>mandatory emergency contact</strong> (name + number) consumed later by the SOS flow (Req 7). Visible labels above inputs · validation: name min 2 chars, emergency contact required · Continue disabled until valid · 4-segment step tracker. PRD Flow R1 · Reqs 6, 13.
+</div>
+
+<script>
+  const el = id => document.getElementById(id);
+  const photoRing=el('photoRing'), photoPlaceholder=el('photoPlaceholder'), photoInitials=el('photoInitials'), photoLabel=el('photoLabel');
+  const nameInput=el('nameInput'), dobInput=el('dobInput'), ecNameInput=el('ecNameInput'), ecPhoneInput=el('ecPhoneInput');
+  const nameErr=el('nameErr'), ecErr=el('ecErr'), ecPhoneRow=el('ecPhoneRow');
+  const continueBtn=el('continueBtn'), toast=el('toast'), sheet=el('sheet'), sheetScrim=el('sheetScrim');
+  const scenarioBtns=document.querySelectorAll('.scenario-btn'); const replayBtn=el('replayBtn');
+  let seq=[], toastTimer=null;
+
+  function showToast(msg,type='default'){ toast.textContent=msg; toast.className='toast '+(type==='default'?'':type); void toast.offsetWidth; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2400); }
+  function clearSeq(){ seq.forEach(t=>clearTimeout(t)); seq=[]; }
+  function typeInto(input, text, done){ let i=0; const iv=setInterval(()=>{ input.value=text.slice(0,++i); if(i>=text.length){ clearInterval(iv); done&&done(); } },55); seq.push(iv); }
+
+  function setPhoto(on){
+    if(on){ photoRing.classList.add('filled'); photoPlaceholder.style.display='none'; photoInitials.style.display='block'; photoLabel.textContent='Photo added'; photoLabel.style.color='var(--forest)'; }
+    else{ photoRing.classList.remove('filled'); photoPlaceholder.style.display='block'; photoInitials.style.display='none'; photoLabel.textContent='Add a profile photo'; photoLabel.style.color='var(--slate)'; }
+  }
+  function openSheet(){ sheet.classList.add('show'); sheetScrim.classList.add('show'); }
+  function closeSheet(){ sheet.classList.remove('show'); sheetScrim.classList.remove('show'); }
+  function enableCTA(on){ continueBtn.disabled=!on; }
+
+  function reset(){
+    clearSeq(); closeSheet(); setPhoto(false);
+    nameInput.value=''; dobInput.value=''; ecNameInput.value=''; ecPhoneInput.value='';
+    nameInput.classList.remove('error'); ecPhoneRow.classList.remove('error');
+    nameErr.textContent=''; ecErr.textContent='';
+    enableCTA(false); continueBtn.textContent='Continue';
+  }
+
+  function fillAll(cb){
+    setPhoto(true);
+    typeInto(nameInput,'Suresh Kumar',()=>{
+      seq.push(setTimeout(()=>{ dobInput.value='14 / 03 / 1996'; seq.push(setTimeout(()=>{
+        typeInto(ecNameInput,'Lakshmi (wife)',()=>{ seq.push(setTimeout(()=>{
+          typeInto(ecPhoneInput,'9845012233',()=>{ enableCTA(true); cb&&cb(); }); },250)); });
+      },250)); },300));
+    });
+  }
+
+  function runScenario(s){
+    reset();
+    if(s==='empty'){ /* nothing — pristine */ }
+    else if(s==='photo-sheet'){ seq.push(setTimeout(openSheet,400)); }
+    else if(s==='filled'){ fillAll(()=>showToast('Looks good — ready to continue','success')); }
+    else if(s==='name-err'){
+      setPhoto(true);
+      typeInto(nameInput,'S',()=>{
+        seq.push(setTimeout(()=>{ nameInput.classList.add('error'); nameErr.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Please enter your full name (at least 2 characters).'; showToast('Name is too short','warn'); enableCTA(false); },400));
+      });
+    }
+    else if(s==='ec-err'){
+      setPhoto(true);
+      typeInto(nameInput,'Suresh Kumar',()=>{ seq.push(setTimeout(()=>{ dobInput.value='14 / 03 / 1996';
+        seq.push(setTimeout(()=>{ ecPhoneRow.classList.add('error'); ecErr.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Emergency contact is required for your safety on the road.'; showToast('Add an emergency contact to continue','warn'); enableCTA(false); },400)); },300)); });
+    }
+    else if(s==='submit'){
+      fillAll(()=>{ seq.push(setTimeout(()=>{ continueBtn.textContent='Saving…'; },300));
+        seq.push(setTimeout(()=>{ continueBtn.innerHTML='Continue to documents <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; showToast('Profile saved — next: documents','success'); },1100)); });
+    }
+  }
+
+  // interactive
+  photoRing.addEventListener('click',openSheet);
+  sheetScrim.addEventListener('click',closeSheet);
+  el('optCamera').addEventListener('click',()=>{ closeSheet(); setPhoto(true); showToast('Camera photo added','success'); });
+  el('optGallery').addEventListener('click',()=>{ closeSheet(); setPhoto(true); showToast('Photo selected from gallery','success'); });
+
+  scenarioBtns.forEach(btn=>btn.addEventListener('click',()=>{ scenarioBtns.forEach(b=>b.classList.remove('active')); btn.classList.add('active'); runScenario(btn.dataset.scenario); }));
+  replayBtn.addEventListener('click',()=>{ const a=document.querySelector('.scenario-btn.active'); runScenario(a.dataset.scenario); });
+
+  runScenario('empty');
+</script>
+</body>
+</html>

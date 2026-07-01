@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S07 — Notifications Inbox</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 22px 0 28px; z-index: 101;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+    pointer-events: none;
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Top nav */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 12px;
+    flex-shrink: 0;
+    z-index: 5;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .top-nav-title-wrap { flex: 1; }
+  .top-nav-title-row {
+    display: flex; align-items: center; gap: 8px;
+    line-height: 1.1;
+  }
+  .top-nav-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .top-nav-unread-badge {
+    background: var(--danger);
+    color: white;
+    border-radius: 100px;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .top-nav-unread-badge.zero {
+    background: var(--mist);
+    color: var(--slate);
+  }
+  .top-nav-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .top-nav-sub strong { color: var(--ink); font-weight: 700; }
+
+  .mark-all-btn {
+    background: var(--frost);
+    border: none;
+    color: var(--pine);
+    border-radius: 100px;
+    padding: 6px 11px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+    display: flex; align-items: center;
+    gap: 4px;
+    transition: all 0.15s;
+  }
+  .mark-all-btn:active { transform: scale(0.96); }
+  .mark-all-btn:hover { background: var(--sage); color: white; }
+  .mark-all-btn:disabled {
+    background: var(--paper);
+    color: var(--slate);
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  .mark-all-btn:disabled:hover { background: var(--paper); color: var(--slate); }
+
+  /* Filter chip row (sticky) */
+  .filter-bar {
+    background: white;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    padding: 6px 0 10px;
+    z-index: 4;
+  }
+  .filter-row {
+    display: flex; gap: 6px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .filter-chip {
+    background: white;
+    border: 1.5px solid var(--mist);
+    color: var(--ink);
+    border-radius: 100px;
+    padding: 6px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+    flex-shrink: 0;
+    display: flex; align-items: center; gap: 5px;
+    transition: all 0.15s;
+  }
+  .filter-chip:active { transform: scale(0.96); }
+  .filter-chip.selected {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+  .filter-chip-count {
+    background: var(--paper);
+    color: var(--slate);
+    border-radius: 100px;
+    padding: 1px 6px;
+    font-size: 9.5px;
+    font-weight: 700;
+  }
+  .filter-chip.selected .filter-chip-count {
+    background: rgba(255,192,31,0.25);
+    color: var(--amber);
+  }
+  .filter-chip-count.zero {
+    background: var(--paper);
+    color: var(--slate);
+    opacity: 0.55;
+  }
+  .filter-chip.selected .filter-chip-count.zero {
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.4);
+  }
+
+  /* Body */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 0 0 32px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* Date section divider */
+  .date-section {
+    padding: 14px 16px 6px;
+    font-size: 9.5px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  /* ── Notification card ── */
+  .notif-wrap {
+    margin: 0 16px 6px;
+    position: relative;
+    overflow: hidden;
+    border-radius: 14px;
+  }
+  .notif-wrap.dismissing {
+    max-height: 0;
+    margin-bottom: 0;
+    transition: max-height 0.32s ease, margin 0.32s ease;
+  }
+
+  /* Swipe action background (revealed when dragging) */
+  .notif-bg {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, var(--danger) 60%);
+    display: flex; align-items: center; justify-content: flex-end;
+    padding-right: 22px;
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+  .notif-bg svg { margin-right: 6px; }
+
+  .notif-card {
+    background: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex; align-items: flex-start; gap: 12px;
+    cursor: pointer;
+    transition: transform 0.18s, opacity 0.18s, background 0.15s;
+    position: relative;
+    z-index: 2;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .notif-card:active { transform: scale(0.99); }
+  .notif-card:hover { background: var(--paper); }
+  .notif-card.unread {
+    background: #FFFDFE;
+    border-left: 3px solid var(--steel);
+  }
+  .notif-card.unread:hover { background: #F8FBFD; }
+
+  .notif-icon {
+    width: 38px; height: 38px;
+    border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 18px;
+  }
+  .notif-icon.orders { background: linear-gradient(135deg, var(--steel), var(--ink)); color: white; }
+  .notif-icon.offers { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .notif-icon.wallet { background: linear-gradient(135deg, var(--forest), var(--pine)); color: white; }
+  .notif-icon.system { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); color: white; }
+
+  .notif-info {
+    flex: 1; min-width: 0;
+  }
+  .notif-title-row {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 2px;
+  }
+  .notif-title {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .notif-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--slate);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+  .notif-body {
+    font-size: 11.5px;
+    color: var(--slate);
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .notif-card.unread .notif-body { color: var(--ink); opacity: 0.85; }
+  .notif-body strong { color: var(--ink); font-weight: 700; }
+  .notif-body em {
+    font-style: normal;
+    color: var(--gold);
+    font-weight: 700;
+  }
+  .notif-body em.forest { color: var(--forest); }
+
+  .notif-cta-row {
+    margin-top: 6px;
+    display: flex; gap: 6px;
+  }
+  .notif-cta {
+    background: var(--ink);
+    color: var(--amber);
+    border: none;
+    border-radius: 6px;
+    padding: 4px 9px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .notif-cta:active { transform: scale(0.95); }
+  .notif-cta.outline {
+    background: white;
+    color: var(--ink);
+    border: 1.5px solid var(--mist);
+  }
+  .notif-cta.gold { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .notif-cta.forest { background: var(--forest); color: white; }
+
+  .notif-unread-dot {
+    width: 8px; height: 8px;
+    background: var(--danger);
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 6px;
+    box-shadow: 0 0 0 2px white;
+    animation: dotPulse 2s ease-in-out infinite;
+  }
+  @keyframes dotPulse {
+    0%, 100% { box-shadow: 0 0 0 2px white, 0 0 0 0 rgba(220,38,38,0.4); }
+    50% { box-shadow: 0 0 0 2px white, 0 0 0 6px rgba(220,38,38,0); }
+  }
+
+  /* Empty state */
+  .empty-state {
+    margin: 32px 16px;
+    padding: 32px 20px;
+    text-align: center;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    display: none;
+  }
+  .empty-state.visible { display: block; }
+  .empty-state-icon {
+    width: 72px; height: 72px;
+    background: var(--paper);
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 14px;
+    color: var(--slate);
+  }
+  .empty-state-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .empty-state-sub {
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.5;
+    margin-bottom: 16px;
+  }
+  .empty-state-cta {
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 100px;
+    padding: 9px 18px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .empty-state-cta:active { transform: scale(0.97); }
+
+  /* Bottom CTA banner */
+  .prefs-banner {
+    margin: 16px 16px 8px;
+    background: linear-gradient(135deg, var(--ink), #002B47);
+    color: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,29,47,0.18);
+    overflow: hidden;
+    position: relative;
+  }
+  .prefs-banner::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 100px; height: 100px;
+    background: rgba(255,192,31,0.15);
+    border-radius: 50%;
+    filter: blur(30px);
+  }
+  .prefs-banner:active { transform: scale(0.99); }
+  .prefs-banner-icon {
+    width: 38px; height: 38px;
+    background: rgba(255,192,31,0.20);
+    color: var(--amber);
+    border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    z-index: 2;
+    position: relative;
+  }
+  .prefs-banner-text {
+    flex: 1;
+    z-index: 2;
+    position: relative;
+  }
+  .prefs-banner-title {
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: white;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    margin-bottom: 1px;
+  }
+  .prefs-banner-sub {
+    font-size: 10.5px;
+    color: rgba(255,255,255,0.70);
+    line-height: 1.3;
+  }
+  .prefs-banner-arrow {
+    color: var(--amber);
+    flex-shrink: 0;
+    z-index: 2;
+    position: relative;
+  }
+
+  /* Undo snackbar */
+  .undo-snack {
+    position: absolute;
+    bottom: 30px; left: 16px; right: 16px;
+    background: var(--ink);
+    color: white;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    animation: snackIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .undo-snack.visible { display: flex; }
+  @keyframes snackIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .undo-snack-text {
+    flex: 1;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .undo-snack-btn {
+    background: transparent;
+    border: 1.5px solid rgba(255,192,31,0.45);
+    color: var(--amber);
+    border-radius: 100px;
+    padding: 5px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    flex-shrink: 0;
+  }
+  .undo-snack-btn:active { transform: scale(0.95); }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Notifications Inbox</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 7 · Screen 43 of 47 · Growth Features</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.8.2</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">📥 All Inbox</button>
+    <button class="scenario-btn" data-scenario="orders">🛒 Orders Filter</button>
+    <button class="scenario-btn" data-scenario="offers">🎁 Offers Filter</button>
+    <button class="scenario-btn warn" data-scenario="markall">✓ Mark All Read</button>
+    <button class="scenario-btn" data-scenario="deeplink">🔗 Tap Deep-link</button>
+    <button class="scenario-btn" data-scenario="dismiss">💨 Swipe Dismiss</button>
+    <button class="scenario-btn danger" data-scenario="empty">🚫 Empty Filter</button>
+    <button class="scenario-btn" data-scenario="prefs">⚙️ Manage Prefs</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="icon-btn" id="backBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </div>
+        <div class="top-nav-title-wrap">
+          <div class="top-nav-title-row">
+            <div class="top-nav-title">Notifications</div>
+            <div class="top-nav-unread-badge" id="unreadBadge">5</div>
+          </div>
+          <div class="top-nav-sub"><strong id="totalCount">15 total</strong> · across 4 categories</div>
+        </div>
+        <button class="mark-all-btn" id="markAllBtn">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          Mark all
+        </button>
+        <div class="icon-btn" id="settingsBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Filter chips -->
+      <div class="filter-bar">
+        <div class="filter-row">
+          <button class="filter-chip selected" data-filter="all">
+            All <span class="filter-chip-count" id="count-all">5</span>
+          </button>
+          <button class="filter-chip" data-filter="orders">
+            🛒 Orders <span class="filter-chip-count" id="count-orders">2</span>
+          </button>
+          <button class="filter-chip" data-filter="offers">
+            🎁 Offers <span class="filter-chip-count" id="count-offers">2</span>
+          </button>
+          <button class="filter-chip" data-filter="wallet">
+            💰 Wallet <span class="filter-chip-count" id="count-wallet">1</span>
+          </button>
+          <button class="filter-chip" data-filter="system">
+            🛡 System <span class="filter-chip-count zero" id="count-system">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- ─── TODAY ─── -->
+        <div class="date-section section-divider" data-section="today">TODAY</div>
+
+        <!-- 1. Order delivered (UNREAD, orders) -->
+        <div class="notif-wrap" data-id="n1" data-cat="orders" data-read="false">
+          <div class="notif-bg">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+            </svg>
+            DISMISS
+          </div>
+          <div class="notif-card unread">
+            <div class="notif-icon orders">📦</div>
+            <div class="notif-info">
+              <div class="notif-title-row">
+                <div class="notif-title">Order delivered ✓</div>
+                <div class="notif-time">2m</div>
+              </div>
+              <div class="notif-body">Your <strong>Magnolia + Glen's + Sapna</strong> order has arrived. <em class="forest">All 3 stores</em> delivered successfully.</div>
+              <div class="notif-cta-row">
+                <button class="notif-cta" data-deeplink="track" data-target="LBM4XK29P">View order</button>
+                <button class="notif-cta outline" data-deeplink="rate" data-target="LBM4XK29P">Rate now</button>
+              </div>
+            </div>
+            <div class="notif-unread-dot"></div>
+          </div>
+        </div>
+
+        <!-- 2. Wallet credit (UNREAD, wallet) -->
+        <div class="notif-wrap" data-id="n2" data-cat="wallet" data-read="false">
+          <div class="notif-bg">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+            </svg>
+            DISMISS
+          </div>
+          <div class="notif-card unread">
+            <div class="notif-icon wallet">💰</div>
+            <div class="notif-info">
+              <div class="notif-title-row">
+                <div class="notif-title">₹100 wallet credit</div>
+                <div class="notif-time">18m</div>
+              </div>
+              <div class="notif-body">Referral bonus from <strong>Rohan K.</strong> · They placed their first order. New balance: <em class="forest">₹550</em>.</div>
+              <div class="notif-cta-row">
+                <button class="notif-cta forest" data-deeplink="wallet">View wallet</button>
+              </div>
+            </div>
+            <div class="notif-unread-dot"></div>
+          </div>
+        </div>
+
+        <!-- 3. Limited offer (UNREAD, offers) -->
+        <div class="notif-wrap" data-id="n3" data-cat="offers" data-read="false">
+          <div class="notif-bg">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+            </svg>
+            DISMISS
+          </div>
+          <div class="notif-card unread">
+            <div class="notif-icon offers">🔥</div>
+            <div class="notif-info">
+              <div class="notif-title-row">
+                <div class="notif-title">Flat 30% off Meghana Foods</div>
+                <div class="notif-time">1h</div>
+              </div>
+              <div class="notif-body">Today only · valid <em>until 11 PM</em>. Use code <strong>MEGHANA30</strong> at checkout. Min order ₹299.</div>
+              <div class="notif-cta-row">
+                <button class="notif-cta gold" data-deeplink="restaurant" data-target="meghana">Order now</button>
+              </div>
+            </div>
+            <div class="notif-unread-dot"></div>
+          </div>
+        </div>
+
+        <!-- 4. Out for delivery (READ, orders) -->
+        <div class="notif-wrap" data-id="n4" data-cat="orders" data-read="true">
+          <div class="notif-bg">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+            </svg>
+            DISMISS
+          </div>
+          <div class="notif-card">
+            <div class="notif-icon orders">🚚</div>
+            <div class="notif-info">
+              <div class="notif-title-row">
+                <div class="notif-title">Parcel out for delivery</div>
+                <div class="notif-time">1h</div>
+              </div>
+              <div class="notif-body"><strong>Suresh M.</strong> is bringing your parcel to Whitefield · ETA <em>20 min</em>.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Friend joined (READ, wallet) -->
+        <div class="notif-wrap" data-id="n5" data-cat="wallet" data-read="true">
+          <div class="notif-bg">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+            </svg>
+            DISMISS
+          </div>
+          <div class="notif-card">
+            <div class="notif-icon wallet">🎉</div>
+            <div class="notif-info">
+              <div class="notif-title-row">
+                <div class="notif-title">Friend joined with your code</div>
+                <div class="notif-time">3h</div>
+              </div>
+              <div class="notif-body"><strong>Aditi S.</strong> signed up using <strong>ARJUN100</strong> · ₹100 will credit on her first order.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── YESTERDAY ─── -->
+        <div class="date-section section-divider" data-section="yesterday">YESTERDAY</div>
+
+        <!-- 6. Order delivered, rate prompt (READ, orders) -->
+        <div class="notif-wrap" data-id="n6" data-cat="orders" data-read="true">
+          <div class="notif-bg">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+            </svg>
+            DISMISS
+          </div>
+          <div class="notif-card">
+            <div class="notif-icon orders">⭐</div>
+            <div class="notif-info">
+              <div class="notif-title-row">
+                <div class="notif-title">How was Meghana Foods?</div>
+                <div class="notif-time">14:00</div>
+              </div>
+              <div class="notif-body">Your <strong>Chicken Biryani × 2</strong> was delivered. Rate it to help others discover great food.</div>
+              <div class="notif-cta-row">
+                <button class="notif-cta gold" data-deeplink="rate" data-target="LB28A4F71">Rate order</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. Mega bonus update (UNREAD, offers) -->
+        <div class="notif-wrap" data-id="n7" data-cat="offers" data-read="false">
+          <div class="notif-bg">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+            </svg>
+            DISMISS
+          </div>
+          <div class="notif-card unread">
+            <div class="notif-icon offers">🎁</div>
+            <div class="notif-info">
+              <div class="notif-title-row">
+                <div class="notif-title">2 friends to ₹500 mega-bonus</div>
+                <div class="notif-time">11:30</div>
+              </div>
+              <div class="notif-body">You're at <strong>4 of 6</strong> friends this month. Refer 2 more by <em>April 30</em> to unlock ₹500 extra.</div>
+              <div class="notif-cta-row">
+                <button class="notif-cta" data-deeplink="refer">Share now</button>
+              </div>
+            </div>
+            <div class="notif-unread-dot"></div>
+          </div>
+        </div>
+
+        <!-- 8. Address verified (READ, system) -->
+        <div class="notif-wrap" data-id="n8" data-cat="system" data-read="true">
+          <div class="notif-bg">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+            </svg>
+            DISMISS
+          </div>
+          <div class="notif-card">
+            <div class="notif-icon system">📍</div>
+            <div class="notif-info">
+              <div class="notif-title-row">
+                <div class="notif-title">Work address verified</div>
+                <div class="notif-time">10:15</div>
+              </div>
+              <div class="notif-body">Your <strong>Embassy Tech Village, Bellandur</strong> address has been geocoded · ready for delivery.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── THIS WEEK ─── -->
+        <div class="date-section section-divider" data-section="thisweek">THIS WEEK</div>
+
+        <!-- 9. Card renewal (READ, system) -->
+        <div class="notif-wrap" data-id="n9" data-cat="system" data-read="true">
+          <div class="notif-bg">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+            </svg>
+            DISMISS
+          </div>
+          <div class="notif-card">
+            <div class="notif-icon system">💳</div>
+            <div class="notif-info">
+              <div class="notif-title-row">
+                <div class="notif-title">ICICI card renewal coming up</div>
+                <div class="notif-time">3d</div>
+              </div>
+              <div class="notif-body">Your <strong>•••• 8814</strong> card expires <em>04/26</em>. Update card details to avoid checkout interruptions.</div>
+              <div class="notif-cta-row">
+                <button class="notif-cta outline" data-deeplink="payment">Update card</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 10. Restaurant nearby (READ, offers) -->
+        <div class="notif-wrap" data-id="n10" data-cat="offers" data-read="true">
+          <div class="notif-bg">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+            </svg>
+            DISMISS
+          </div>
+          <div class="notif-card">
+            <div class="notif-icon offers">🍕</div>
+            <div class="notif-info">
+              <div class="notif-title-row">
+                <div class="notif-title">Truffles Express opened nearby</div>
+                <div class="notif-time">4d</div>
+              </div>
+              <div class="notif-body">Just <strong>0.5 km</strong> from Koramangala 1st Block · 22 min delivery. Get <em>20% off</em> your first order.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 11. Rating reminder (READ, orders) -->
+        <div class="notif-wrap" data-id="n11" data-cat="orders" data-read="true">
+          <div class="notif-bg">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+            </svg>
+            DISMISS
+          </div>
+          <div class="notif-card">
+            <div class="notif-icon orders">⭐</div>
+            <div class="notif-info">
+              <div class="notif-title-row">
+                <div class="notif-title">Rate your BigBasket order</div>
+                <div class="notif-time">5d</div>
+              </div>
+              <div class="notif-body">Your <strong>24-item grocery delivery</strong> · How was the freshness and packaging?</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── EARLIER ─── -->
+        <div class="date-section section-divider" data-section="earlier">EARLIER</div>
+
+        <!-- 12. Birthday treat (READ, offers) -->
+        <div class="notif-wrap" data-id="n12" data-cat="offers" data-read="true">
+          <div class="notif-bg">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+            </svg>
+            DISMISS
+          </div>
+          <div class="notif-card">
+            <div class="notif-icon offers">🎂</div>
+            <div class="notif-info">
+              <div class="notif-title-row">
+                <div class="notif-title">Birthday treat awaits</div>
+                <div class="notif-time">2w</div>
+              </div>
+              <div class="notif-body"><strong>₹150 off</strong> on us · Your special day discount expires this month. Use any time.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 13. Security tip (READ, system) -->
+        <div class="notif-wrap" data-id="n13" data-cat="system" data-read="true">
+          <div class="notif-bg">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+            </svg>
+            DISMISS
+          </div>
+          <div class="notif-card">
+            <div class="notif-icon system">🛡</div>
+            <div class="notif-info">
+              <div class="notif-title-row">
+                <div class="notif-title">Security tip · 2FA</div>
+                <div class="notif-time">2w</div>
+              </div>
+              <div class="notif-body">Enable <strong>two-factor authentication</strong> for an extra layer of security on your account.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 14. Feature update (READ, system) -->
+        <div class="notif-wrap" data-id="n14" data-cat="system" data-read="true">
+          <div class="notif-bg">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+            </svg>
+            DISMISS
+          </div>
+          <div class="notif-card">
+            <div class="notif-icon system">🆕</div>
+            <div class="notif-info">
+              <div class="notif-title-row">
+                <div class="notif-title">Multi-store cart now live</div>
+                <div class="notif-time">3w</div>
+              </div>
+              <div class="notif-body">Order from <em>up to 5 stores</em> in one go · Each store delivers separately · 1 master order.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 15. Loyalty milestone (READ, wallet) -->
+        <div class="notif-wrap" data-id="n15" data-cat="wallet" data-read="true">
+          <div class="notif-bg">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+            </svg>
+            DISMISS
+          </div>
+          <div class="notif-card">
+            <div class="notif-icon wallet">💎</div>
+            <div class="notif-info">
+              <div class="notif-title-row">
+                <div class="notif-title">Silver tier reached!</div>
+                <div class="notif-time">1mo</div>
+              </div>
+              <div class="notif-body">You crossed <strong>10 orders</strong> · Welcome to <em class="forest">Silver tier</em>. Free delivery on all orders ₹399+.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty state -->
+        <div class="empty-state" id="emptyState">
+          <div class="empty-state-icon">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 01-3.46 0"/>
+            </svg>
+          </div>
+          <div class="empty-state-title" id="emptyTitle">Nothing here</div>
+          <div class="empty-state-sub" id="emptySub">No notifications match this filter. Try a different category.</div>
+          <button class="empty-state-cta" id="emptyClearBtn">Show all</button>
+        </div>
+
+        <!-- Bottom prefs banner -->
+        <div class="prefs-banner" id="prefsBanner">
+          <div class="prefs-banner-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 01-3.46 0"/>
+            </svg>
+          </div>
+          <div class="prefs-banner-text">
+            <div class="prefs-banner-title">Manage notification preferences</div>
+            <div class="prefs-banner-sub">Push · Email · SMS · WhatsApp · Granular per category</div>
+          </div>
+          <svg class="prefs-banner-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+      </div>
+
+      <!-- Undo snackbar -->
+      <div class="undo-snack" id="undoSnack">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color: var(--amber);">
+          <polyline points="3 6 5 6 21 6"/>
+          <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+        </svg>
+        <div class="undo-snack-text">Notification dismissed</div>
+        <button class="undo-snack-btn" id="undoBtn">Undo</button>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.8.2 alignment:</strong>
+  <strong>Top nav</strong> with red unread badge (5), total count, <strong>Mark all read</strong> action button (frost-pine, disables when nothing unread), and settings gear (links to push prefs Screen 46) · <strong>5 filter chips</strong> (All / 🛒 Orders / 🎁 Offers / 💰 Wallet / 🛡 System) with per-category unread counts · <strong>Date-grouped feed</strong> in 4 sections (TODAY / YESTERDAY / THIS WEEK / EARLIER) · <strong>15 mock notifications</strong> across all categories with: vertical-themed gradient icon, title + body + time-ago, unread state (left border + pulsing red dot + bolder body), and contextual CTAs · <strong>Swipe-to-dismiss</strong> with red action background and undo snackbar (4.5s) · <strong>Deep-link CTAs</strong> (View order / Rate / View wallet / Share now / Update card) · <strong>Empty state</strong> per filter with "Show all" reset CTA · <strong>Bottom banner</strong> linking to push prefs · Bengaluru context: Magnolia + Glen's + Sapna multi-store, Meghana Foods, BigBasket, ICICI card 8814, Suresh M. parcel partner, Truffles Express, Embassy Tech Village
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'default';
+  let activeFilter = 'all';
+  let lastDismissedId = null;
+  let lastDismissedNode = null;
+  let lastDismissedNext = null;
+
+  // ── Refs ──
+  const undoSnack = document.getElementById('undoSnack');
+  const emptyState = document.getElementById('emptyState');
+  const unreadBadge = document.getElementById('unreadBadge');
+  const totalCount = document.getElementById('totalCount');
+  const markAllBtn = document.getElementById('markAllBtn');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Counters ──
+  function updateCounters() {
+    let counts = { all: 0, orders: 0, offers: 0, wallet: 0, system: 0 };
+    document.querySelectorAll('.notif-wrap').forEach(wrap => {
+      if (wrap.classList.contains('dismissing')) return;
+      const cat = wrap.getAttribute('data-cat');
+      const unread = wrap.getAttribute('data-read') === 'false';
+      if (unread) {
+        counts.all++;
+        counts[cat]++;
+      }
+    });
+    Object.keys(counts).forEach(k => {
+      const el = document.getElementById(`count-${k}`);
+      if (el) {
+        el.textContent = counts[k];
+        el.classList.toggle('zero', counts[k] === 0);
+      }
+    });
+    unreadBadge.textContent = counts.all;
+    unreadBadge.classList.toggle('zero', counts.all === 0);
+    markAllBtn.disabled = counts.all === 0;
+
+    // Total count (across all)
+    const total = document.querySelectorAll('.notif-wrap:not(.dismissing)').length;
+    totalCount.textContent = total === 1 ? '1 total' : `${total} total`;
+  }
+
+  // ── Filter ──
+  function applyFilter() {
+    let visible = 0;
+    document.querySelectorAll('.notif-wrap').forEach(wrap => {
+      const cat = wrap.getAttribute('data-cat');
+      const show = activeFilter === 'all' || cat === activeFilter;
+      wrap.style.display = show && !wrap.classList.contains('dismissing') ? '' : 'none';
+      if (show && !wrap.classList.contains('dismissing')) visible++;
+    });
+    // Show/hide section dividers based on whether there's any visible card after them
+    document.querySelectorAll('.section-divider').forEach(divider => {
+      let hasVisible = false;
+      let next = divider.nextElementSibling;
+      while (next && !next.classList.contains('section-divider')) {
+        if (next.classList.contains('notif-wrap') && next.style.display !== 'none') {
+          hasVisible = true; break;
+        }
+        next = next.nextElementSibling;
+      }
+      divider.style.display = hasVisible ? '' : 'none';
+    });
+    emptyState.classList.toggle('visible', visible === 0);
+  }
+
+  document.querySelectorAll('.filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('selected'));
+      chip.classList.add('selected');
+      activeFilter = chip.getAttribute('data-filter');
+      applyFilter();
+    });
+  });
+
+  // ── Mark all read ──
+  function markAllRead() {
+    document.querySelectorAll('.notif-wrap[data-read="false"]').forEach(wrap => {
+      wrap.setAttribute('data-read', 'true');
+      const card = wrap.querySelector('.notif-card');
+      card.classList.remove('unread');
+      const dot = card.querySelector('.notif-unread-dot');
+      if (dot) {
+        dot.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+        dot.style.opacity = '0';
+        dot.style.transform = 'scale(0)';
+        setTimeout(() => dot.remove(), 400);
+      }
+    });
+    updateCounters();
+    showToast('All notifications marked as read', 'success');
+  }
+  markAllBtn.addEventListener('click', markAllRead);
+
+  // ── Mark single as read on tap ──
+  document.querySelectorAll('.notif-card').forEach(card => {
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      const wrap = card.closest('.notif-wrap');
+      if (wrap.getAttribute('data-read') === 'false') {
+        wrap.setAttribute('data-read', 'true');
+        card.classList.remove('unread');
+        const dot = card.querySelector('.notif-unread-dot');
+        if (dot) {
+          dot.style.transition = 'opacity 0.3s ease';
+          dot.style.opacity = '0';
+          setTimeout(() => dot.remove(), 300);
+        }
+        updateCounters();
+      }
+      // Deep-link
+      const title = card.querySelector('.notif-title').textContent.trim();
+      showToast(`→ Opening: ${title}`);
+    });
+  });
+
+  // ── Deep-link CTAs ──
+  document.querySelectorAll('[data-deeplink]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const action = btn.getAttribute('data-deeplink');
+      const target = btn.getAttribute('data-target') || '';
+      const wrap = btn.closest('.notif-wrap');
+      // Mark as read
+      if (wrap.getAttribute('data-read') === 'false') {
+        wrap.setAttribute('data-read', 'true');
+        const card = wrap.querySelector('.notif-card');
+        card.classList.remove('unread');
+        const dot = card.querySelector('.notif-unread-dot');
+        if (dot) dot.remove();
+        updateCounters();
+      }
+      const labels = {
+        track: `→ Live tracking · #${target}`,
+        rate: `→ Rate order · #${target}`,
+        wallet: '→ Wallet · See balance ₹550',
+        restaurant: `→ ${target.charAt(0).toUpperCase() + target.slice(1)} menu`,
+        refer: '→ Refer & Earn (Screen 42)',
+        payment: '→ Payment Methods (Screen 38)',
+      };
+      showToast(labels[action] || `→ ${action}`, 'success');
+    });
+  });
+
+  // ── Swipe to dismiss ──
+  document.querySelectorAll('.notif-wrap').forEach(wrap => {
+    let startX = 0;
+    let currentX = 0;
+    let dragging = false;
+    const card = wrap.querySelector('.notif-card');
+
+    function start(clientX) {
+      startX = clientX;
+      dragging = true;
+      card.style.transition = 'none';
+    }
+    function move(clientX) {
+      if (!dragging) return;
+      currentX = clientX - startX;
+      if (currentX > 0) currentX = 0;
+      if (currentX < -120) currentX = -120 + (currentX + 120) * 0.3;
+      card.style.transform = `translateX(${currentX}px)`;
+    }
+    function end() {
+      if (!dragging) return;
+      dragging = false;
+      card.style.transition = 'transform 0.25s ease';
+      if (currentX < -100) {
+        // Trigger dismiss
+        card.style.transform = 'translateX(-390px)';
+        setTimeout(() => dismissNotif(wrap), 200);
+      } else {
+        card.style.transform = '';
+      }
+      currentX = 0;
+    }
+
+    card.addEventListener('mousedown', (e) => start(e.clientX));
+    card.addEventListener('mousemove', (e) => move(e.clientX));
+    card.addEventListener('mouseup', end);
+    card.addEventListener('mouseleave', end);
+    card.addEventListener('touchstart', (e) => start(e.touches[0].clientX));
+    card.addEventListener('touchmove', (e) => move(e.touches[0].clientX));
+    card.addEventListener('touchend', end);
+  });
+
+  function dismissNotif(wrap) {
+    const id = wrap.getAttribute('data-id');
+    lastDismissedId = id;
+    lastDismissedNode = wrap;
+    lastDismissedNext = wrap.nextElementSibling;
+
+    wrap.classList.add('dismissing');
+    setTimeout(() => {
+      wrap.style.display = 'none';
+      applyFilter();
+      updateCounters();
+    }, 320);
+
+    // Show undo
+    undoSnack.classList.add('visible');
+    clearTimeout(undoSnack._timer);
+    undoSnack._timer = setTimeout(() => {
+      undoSnack.classList.remove('visible');
+      lastDismissedId = null;
+    }, 4500);
+  }
+
+  document.getElementById('undoBtn').addEventListener('click', () => {
+    if (!lastDismissedNode) return;
+    lastDismissedNode.classList.remove('dismissing');
+    lastDismissedNode.style.display = '';
+    const card = lastDismissedNode.querySelector('.notif-card');
+    card.style.transform = '';
+    card.style.transition = '';
+    undoSnack.classList.remove('visible');
+    showToast('Notification restored', 'success');
+    lastDismissedId = null;
+    lastDismissedNode = null;
+    applyFilter();
+    updateCounters();
+  });
+
+  // ── Other ──
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to Account'));
+  document.getElementById('settingsBtn').addEventListener('click', () => showToast('→ Push Preferences (Screen 46)'));
+  document.getElementById('prefsBanner').addEventListener('click', () => showToast('→ Push Preferences (Screen 46)'));
+  document.getElementById('emptyClearBtn').addEventListener('click', () => {
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.toggle('selected', c.getAttribute('data-filter') === 'all'));
+    activeFilter = 'all';
+    applyFilter();
+  });
+
+  // ── Scenarios ──
+  function reset() {
+    activeFilter = 'all';
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.toggle('selected', c.getAttribute('data-filter') === 'all'));
+    undoSnack.classList.remove('visible');
+    bodyScroll.scrollTop = 0;
+    applyFilter();
+    updateCounters();
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      // default
+    }
+    else if (scenario === 'orders') {
+      setTimeout(() => {
+        document.querySelector('.filter-chip[data-filter="orders"]').click();
+        showToast('Filtered: 4 order notifications', 'success');
+      }, 400);
+    }
+    else if (scenario === 'offers') {
+      setTimeout(() => {
+        document.querySelector('.filter-chip[data-filter="offers"]').click();
+        showToast('Filtered: 4 offer notifications', 'success');
+      }, 400);
+    }
+    else if (scenario === 'markall') {
+      setTimeout(() => markAllRead(), 500);
+    }
+    else if (scenario === 'deeplink') {
+      setTimeout(() => {
+        // Tap the "View order" CTA on multi-store delivered
+        document.querySelector('[data-deeplink="track"][data-target="LBM4XK29P"]').click();
+      }, 500);
+    }
+    else if (scenario === 'dismiss') {
+      setTimeout(() => {
+        // Dismiss the limited offer
+        const wrap = document.querySelector('[data-id="n3"]');
+        if (wrap) {
+          const card = wrap.querySelector('.notif-card');
+          card.style.transition = 'transform 0.4s ease';
+          card.style.transform = 'translateX(-390px)';
+          setTimeout(() => dismissNotif(wrap), 350);
+        }
+      }, 500);
+    }
+    else if (scenario === 'empty') {
+      setTimeout(() => {
+        // Filter system, then mark all as read of system, then we still see them
+        // Better: show empty by switching to a filter then dismissing all of that filter
+        // Easier: dismiss all wallet items to show wallet=empty
+        document.querySelector('.filter-chip[data-filter="wallet"]').click();
+        showToast('Wallet filter · 3 items', 'success');
+        // Then dismiss them in sequence
+        setTimeout(() => {
+          ['n2', 'n5', 'n15'].forEach((id, i) => {
+            setTimeout(() => {
+              const wrap = document.querySelector(`[data-id="${id}"]`);
+              if (wrap) {
+                const card = wrap.querySelector('.notif-card');
+                card.style.transition = 'transform 0.3s ease';
+                card.style.transform = 'translateX(-390px)';
+                setTimeout(() => dismissNotif(wrap), 250);
+              }
+            }, i * 350);
+          });
+        }, 800);
+      }, 400);
+    }
+    else if (scenario === 'prefs') {
+      setTimeout(() => {
+        document.getElementById('prefsBanner').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 200);
+      setTimeout(() => {
+        document.getElementById('prefsBanner').click();
+      }, 700);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    // Avoid replaying state-mutating scenarios cleanly
+    if (['markall', 'dismiss', 'empty'].includes(activeBtn.dataset.scenario)) {
+      showToast('Refresh page for clean state · or pick another scenario', 'warn');
+    } else {
+      runScenario(activeBtn.dataset.scenario);
+    }
+  });
+
+  // ── Init ──
+  applyFilter();
+  updateCounters();
+</script>
+
+</body>
+</html>

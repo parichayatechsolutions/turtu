@@ -1,0 +1,1843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S05 — Multi-store Cart</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Top nav */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 12px;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 5;
+  }
+  .top-nav-row {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .top-nav-text { flex: 1; min-width: 0; }
+  .top-nav-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  .top-nav-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .top-nav-sub strong { color: var(--ink); font-weight: 700; }
+
+  /* Body scroll */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 12px 0 110px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── Address card ── */
+  .address-card {
+    margin: 0 16px 12px;
+    background: white;
+    border-radius: 14px;
+    padding: 12px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .address-card:active { transform: scale(0.99); }
+  .address-card:hover { background: var(--paper); }
+  .address-icon {
+    width: 36px; height: 36px;
+    background: var(--ink);
+    color: var(--amber);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .address-text { flex: 1; min-width: 0; }
+  .address-label {
+    font-size: 9px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .address-line {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 1px 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .address-sub {
+    font-size: 10.5px;
+    color: var(--slate);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .address-arrow { color: var(--slate); flex-shrink: 0; }
+
+  /* Multi-store explainer */
+  .multi-store-explainer {
+    margin: 0 16px 12px;
+    background: linear-gradient(135deg, var(--frost), #B8DBC9);
+    border: 1px solid var(--sage);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 11px;
+    color: var(--pine);
+    line-height: 1.4;
+  }
+  .multi-store-explainer-icon {
+    width: 28px; height: 28px;
+    background: var(--forest);
+    color: white;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .multi-store-explainer strong { color: var(--ink); font-weight: 700; }
+
+  /* ── Store group card ── */
+  .store-group {
+    margin: 0 16px 12px;
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    transition: all 0.3s;
+  }
+
+  .store-group.fade-out {
+    opacity: 0;
+    transform: scale(0.96);
+    margin-top: -100px;
+    margin-bottom: 0;
+    pointer-events: none;
+    max-height: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .sg-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px 10px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--mist);
+  }
+  .sg-logo {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .sg-logo.magnolia { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+  .sg-logo.glens { background: linear-gradient(135deg, #FFE9A8, #DE980D); }
+  .sg-logo.sapna { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); color: white; }
+  .sg-info { flex: 1; min-width: 0; }
+  .sg-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .sg-meta {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 2px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .sg-meta strong { color: var(--ink); font-weight: 700; }
+
+  /* Per-store ETA badge */
+  .sg-eta-badge {
+    background: var(--ink);
+    color: white;
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-size: 10px;
+    font-weight: 700;
+    flex-shrink: 0;
+    display: flex; align-items: center; gap: 4px;
+    letter-spacing: 0.04em;
+  }
+  .sg-eta-badge svg { color: var(--amber); }
+
+  /* Items */
+  .sg-items {
+    padding: 10px 14px;
+  }
+  .sg-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--mist);
+  }
+  .sg-item:last-child {
+    border-bottom: none;
+  }
+  .sg-item-thumb {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    position: relative;
+  }
+  .sg-item-thumb.cake { background: linear-gradient(135deg, #FCE4D6, #B85450); }
+  .sg-item-thumb.cookies { background: linear-gradient(135deg, #FFE9A8, #DE980D); }
+  .sg-item-thumb.coffee { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+  .sg-item-thumb.book { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); }
+  .sg-item-thumb.fallback {
+    background: var(--paper);
+    border: 1px dashed var(--mist);
+  }
+  .sg-item-thumb.fallback span {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .sg-item-veg {
+    position: absolute;
+    bottom: -3px; right: -3px;
+    width: 12px; height: 12px;
+    background: white;
+    border: 1.5px solid var(--forest);
+    border-radius: 2px;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 2;
+  }
+  .sg-item-veg::before {
+    content: '';
+    width: 5px; height: 5px;
+    background: var(--forest);
+    border-radius: 50%;
+  }
+
+  .sg-item-info {
+    flex: 1; min-width: 0;
+  }
+  .sg-item-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 2px;
+  }
+  .sg-item-mods {
+    font-size: 10px;
+    color: var(--slate);
+    line-height: 1.3;
+    margin-bottom: 4px;
+  }
+  .sg-item-mods strong { color: var(--ink); font-weight: 700; }
+  .sg-item-bottom-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Qty stepper inline */
+  .sg-qty {
+    display: flex; align-items: center;
+    background: white;
+    border: 1px solid var(--forest);
+    border-radius: 100px;
+    padding: 2px;
+    flex-shrink: 0;
+  }
+  .sg-qty-btn {
+    width: 22px; height: 22px;
+    background: transparent;
+    border: none;
+    color: var(--forest);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sg-qty-btn:hover { background: var(--frost); }
+  .sg-qty-btn:active { transform: scale(0.92); }
+  .sg-qty-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .sg-qty-num {
+    min-width: 18px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--forest);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .sg-item-price {
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+
+  /* Add more from store link */
+  .sg-add-more {
+    background: transparent;
+    border: none;
+    border-top: 1px dashed var(--mist);
+    color: var(--forest);
+    width: 100%;
+    padding: 9px 14px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-align: center;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+    gap: 5px;
+  }
+  .sg-add-more:hover { background: var(--frost); }
+
+  /* Per-store subtotal/delivery row */
+  .sg-totals {
+    background: var(--paper);
+    border-top: 1px solid var(--mist);
+    padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px;
+    color: var(--slate);
+  }
+  .sg-totals-cell {
+    display: flex; flex-direction: column;
+  }
+  .sg-totals-label {
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--slate);
+  }
+  .sg-totals-value {
+    font-size: 12px;
+    color: var(--ink);
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .sg-totals-value.free {
+    color: var(--forest);
+  }
+
+  /* Min order warning */
+  .min-order-warn {
+    background: #fef2f2;
+    border-top: 1px solid #fecaca;
+    padding: 9px 14px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px;
+    color: var(--danger);
+    line-height: 1.4;
+  }
+  .min-order-warn svg { flex-shrink: 0; }
+  .min-order-warn strong { font-weight: 700; }
+  .min-order-warn-cta {
+    margin-left: auto;
+    background: var(--danger);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 9px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    flex-shrink: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .min-order-warn-cta:active { transform: scale(0.95); }
+
+  /* ── Add another store strip ── */
+  .add-store-strip {
+    margin: 0 16px 12px;
+    background: white;
+    border: 1.5px dashed var(--mist);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .add-store-strip:hover {
+    border-color: var(--forest);
+    background: var(--frost);
+  }
+  .add-store-strip:active { transform: scale(0.99); }
+  .add-store-icon {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    color: var(--steel);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .add-store-text { flex: 1; }
+  .add-store-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .add-store-sub {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 1px;
+  }
+  .add-store-arrow {
+    color: var(--slate);
+  }
+
+  /* ── Coupon strip ── */
+  .coupon-strip {
+    margin: 0 16px 12px;
+    background: linear-gradient(135deg, #FFF8E1 0%, #FFE9A8 100%);
+    border: 1px solid var(--gold);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .coupon-strip:active { transform: scale(0.99); }
+  .coupon-strip.applied {
+    background: linear-gradient(135deg, var(--frost), #B8DBC9);
+    border-color: var(--sage);
+  }
+  .coupon-icon {
+    width: 36px; height: 36px;
+    background: var(--ink);
+    color: var(--amber);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .coupon-strip.applied .coupon-icon {
+    background: var(--forest);
+    color: white;
+  }
+  .coupon-text { flex: 1; }
+  .coupon-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .coupon-sub {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+  .coupon-strip.applied .coupon-sub { color: var(--pine); }
+  .coupon-sub strong { color: var(--ink); font-weight: 700; }
+  .coupon-strip.applied .coupon-sub strong { color: var(--pine); }
+  .coupon-arrow {
+    color: var(--slate);
+    flex-shrink: 0;
+  }
+
+  /* ── Bill summary ── */
+  .bill-card {
+    margin: 0 16px 12px;
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .bill-title {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 12px;
+    letter-spacing: -0.01em;
+  }
+  .bill-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 0;
+    font-size: 12.5px;
+    color: var(--slate);
+  }
+  .bill-row .v {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .bill-row.discount .v {
+    color: var(--forest);
+    font-weight: 700;
+  }
+  .bill-section-label {
+    font-size: 9px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin: 8px 0 4px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .bill-section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--mist);
+  }
+  .bill-divider {
+    height: 1px;
+    background: var(--mist);
+    margin: 8px 0;
+  }
+  .bill-total {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 12px;
+    margin-top: 6px;
+    border-top: 1.5px dashed var(--mist);
+  }
+  .bill-total-label {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .bill-total-value {
+    font-family: 'Fraunces', serif;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .bill-savings-tag {
+    background: var(--frost);
+    color: var(--pine);
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    display: inline-block;
+    margin-top: 6px;
+  }
+
+  /* ── Sticky bottom ── */
+  .sticky-bottom {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    padding: 12px 16px 24px;
+    border-top: 1px solid var(--mist);
+    box-shadow: 0 -8px 24px rgba(0,29,47,0.06);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .sticky-info { flex-shrink: 0; }
+  .sticky-info-label {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .sticky-info-value {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.1;
+    margin-top: 1px;
+  }
+  .sticky-info-sub {
+    font-size: 9.5px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .sticky-info-sub strong { color: var(--ink); font-weight: 700; }
+  .checkout-btn {
+    flex: 1;
+    height: 50px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.20);
+    transition: all 0.15s;
+  }
+  .checkout-btn:active { transform: scale(0.98); }
+  .checkout-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: var(--slate);
+    box-shadow: none;
+  }
+
+  /* ── Coupon sheet ── */
+  .sheet-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+  }
+  .sheet-overlay.active { display: block; animation: scrimIn 250ms ease-out; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 41;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+    max-height: 75%;
+    overflow-y: auto;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .sheet.active { transform: translateY(0); }
+  .sheet::-webkit-scrollbar { display: none; }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+  .sheet-content { padding: 14px 20px 24px; }
+  .sheet-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .sheet-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .sheet-close-btn {
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+  }
+
+  .coupon-input-row {
+    display: flex; gap: 8px;
+    margin-bottom: 14px;
+  }
+  .coupon-input {
+    flex: 1;
+    background: var(--paper);
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink);
+    outline: none;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+  }
+  .coupon-input:focus {
+    border-color: var(--forest);
+    background: white;
+  }
+  .coupon-apply {
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 0 18px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .coupon-apply:active { transform: scale(0.97); }
+
+  .coupon-list-title {
+    font-size: 11px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin: 4px 0 10px;
+  }
+  .coupon-item {
+    display: flex; gap: 12px;
+    padding: 12px;
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .coupon-item:hover { border-color: var(--forest); background: var(--frost); }
+  .coupon-item:active { transform: scale(0.99); }
+  .coupon-code {
+    background: var(--ink);
+    color: var(--amber);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    height: fit-content;
+    letter-spacing: 0.04em;
+  }
+  .coupon-info-text { flex: 1; }
+  .coupon-info-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+  .coupon-info-desc {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.4;
+  }
+  .coupon-info-desc strong { color: var(--ink); font-weight: 700; }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 100px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Multi-store Cart</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 5 · Screen 31 of 34 · Local Stores Flow · The Unique 9.6.2 Piece</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.6.2</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">🛒 3-Store Cart</button>
+    <button class="scenario-btn" data-scenario="bill">📋 Bill Breakdown</button>
+    <button class="scenario-btn warn" data-scenario="min-order">⚠️ Min Not Met</button>
+    <button class="scenario-btn" data-scenario="qty-update">➕ Qty Update</button>
+    <button class="scenario-btn danger" data-scenario="remove-store">🗑 Remove Last Item</button>
+    <button class="scenario-btn" data-scenario="coupon">🎟 Apply Coupon</button>
+    <button class="scenario-btn" data-scenario="etas">⏱ Different ETAs</button>
+    <button class="scenario-btn" data-scenario="add-store">🏪 Add Another Store</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="icon-btn" id="backBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </div>
+          <div class="top-nav-text">
+            <div class="top-nav-title">Cart</div>
+            <div class="top-nav-sub"><strong id="totalItems">4</strong> items from <strong id="totalStores">3</strong> stores</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Address -->
+        <div class="address-card" id="addressCard">
+          <div class="address-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+            </svg>
+          </div>
+          <div class="address-text">
+            <div class="address-label">DELIVER TO ALL STORES</div>
+            <div class="address-line">Home · Koramangala 1st Block</div>
+            <div class="address-sub">5th Cross · Bengaluru 560034 · Arjun · 9876543210</div>
+          </div>
+          <svg class="address-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+        <!-- Multi-store explainer -->
+        <div class="multi-store-explainer">
+          <div class="multi-store-explainer-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l1-5h16l1 5M3 9v11h6v-7h6v7h6V9M3 9h18"/>
+            </svg>
+          </div>
+          <div>
+            <strong>One checkout, three deliveries</strong> · Pay once · Each store delivers separately by their own partner
+          </div>
+        </div>
+
+        <!-- ═══ Store group 1: Magnolia Bakery ═══ -->
+        <div class="store-group" id="sg-magnolia">
+          <div class="sg-header">
+            <div class="sg-logo magnolia">🍞</div>
+            <div class="sg-info">
+              <div class="sg-name">Magnolia Bakery</div>
+              <div class="sg-meta"><strong>Indiranagar</strong> · <strong>2.1 km</strong> · 4.5 ★</div>
+            </div>
+            <div class="sg-eta-badge">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              30 MIN
+            </div>
+          </div>
+
+          <div class="sg-items" id="items-magnolia">
+            <div class="sg-item" data-item="redvelvet" data-price="735">
+              <div class="sg-item-thumb cake">
+                🎂
+                <div class="sg-item-veg"></div>
+              </div>
+              <div class="sg-item-info">
+                <div class="sg-item-name">Red Velvet Cake · 500g</div>
+                <div class="sg-item-mods">Eggless · Message: <strong>"Happy Birthday Mom 🎉"</strong></div>
+                <div class="sg-item-bottom-row">
+                  <div class="sg-qty">
+                    <button class="sg-qty-btn" data-store="magnolia" data-item="redvelvet" data-op="-">−</button>
+                    <span class="sg-qty-num" id="qty-magnolia-redvelvet">1</span>
+                    <button class="sg-qty-btn" data-store="magnolia" data-item="redvelvet" data-op="+">+</button>
+                  </div>
+                  <div class="sg-item-price" id="price-magnolia-redvelvet">₹735</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="sg-item" data-item="cookies" data-price="240">
+              <div class="sg-item-thumb cookies">
+                🍪
+                <div class="sg-item-veg"></div>
+              </div>
+              <div class="sg-item-info">
+                <div class="sg-item-name">Choc Chip Cookies · 6 pcs</div>
+                <div class="sg-item-mods">No customisation</div>
+                <div class="sg-item-bottom-row">
+                  <div class="sg-qty">
+                    <button class="sg-qty-btn" data-store="magnolia" data-item="cookies" data-op="-">−</button>
+                    <span class="sg-qty-num" id="qty-magnolia-cookies">2</span>
+                    <button class="sg-qty-btn" data-store="magnolia" data-item="cookies" data-op="+">+</button>
+                  </div>
+                  <div class="sg-item-price" id="price-magnolia-cookies">₹480</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button class="sg-add-more" data-add-store="magnolia">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add more from Magnolia
+          </button>
+
+          <div class="sg-totals">
+            <div class="sg-totals-cell">
+              <div class="sg-totals-label">SUBTOTAL</div>
+              <div class="sg-totals-value" id="sub-magnolia">₹1,215</div>
+            </div>
+            <div class="sg-totals-cell" style="text-align:right;">
+              <div class="sg-totals-label">DELIVERY · SEPARATE</div>
+              <div class="sg-totals-value free">FREE</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ Store group 2: Glen's Bakehouse ═══ -->
+        <div class="store-group" id="sg-glens">
+          <div class="sg-header">
+            <div class="sg-logo glens">🥐</div>
+            <div class="sg-info">
+              <div class="sg-name">Glen's Bakehouse</div>
+              <div class="sg-meta"><strong>Koramangala</strong> · <strong>1.8 km</strong> · 4.6 ★</div>
+            </div>
+            <div class="sg-eta-badge">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              25 MIN
+            </div>
+          </div>
+
+          <div class="sg-items" id="items-glens">
+            <div class="sg-item" data-item="cappuccino" data-price="180">
+              <div class="sg-item-thumb coffee">
+                ☕
+                <div class="sg-item-veg"></div>
+              </div>
+              <div class="sg-item-info">
+                <div class="sg-item-name">Cappuccino · Large</div>
+                <div class="sg-item-mods">Almond milk · Extra shot</div>
+                <div class="sg-item-bottom-row">
+                  <div class="sg-qty">
+                    <button class="sg-qty-btn" data-store="glens" data-item="cappuccino" data-op="-">−</button>
+                    <span class="sg-qty-num" id="qty-glens-cappuccino">1</span>
+                    <button class="sg-qty-btn" data-store="glens" data-item="cappuccino" data-op="+">+</button>
+                  </div>
+                  <div class="sg-item-price" id="price-glens-cappuccino">₹180</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button class="sg-add-more" data-add-store="glens">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add more from Glen's
+          </button>
+
+          <!-- Min order warning (hidden by default, shown in scenario 3) -->
+          <div class="min-order-warn" id="warn-glens" style="display:none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <div>Add <strong>₹20 more</strong> to meet Glen's <strong>₹200 minimum</strong></div>
+            <button class="min-order-warn-cta" data-add-store="glens">Browse</button>
+          </div>
+
+          <div class="sg-totals">
+            <div class="sg-totals-cell">
+              <div class="sg-totals-label">SUBTOTAL</div>
+              <div class="sg-totals-value" id="sub-glens">₹180</div>
+            </div>
+            <div class="sg-totals-cell" style="text-align:right;">
+              <div class="sg-totals-label">DELIVERY · SEPARATE</div>
+              <div class="sg-totals-value">₹30</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ Store group 3: Sapna Book House ═══ -->
+        <div class="store-group" id="sg-sapna">
+          <div class="sg-header">
+            <div class="sg-logo sapna">📚</div>
+            <div class="sg-info">
+              <div class="sg-name">Sapna Book House</div>
+              <div class="sg-meta"><strong>Koramangala 5th Block</strong> · <strong>1.4 km</strong> · 4.7 ★</div>
+            </div>
+            <div class="sg-eta-badge">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              35 MIN
+            </div>
+          </div>
+
+          <div class="sg-items" id="items-sapna">
+            <div class="sg-item" data-item="bengaluru-book" data-price="399">
+              <!-- Demonstrates no-image fallback in cart -->
+              <div class="sg-item-thumb fallback">
+                <span>S</span>
+              </div>
+              <div class="sg-item-info">
+                <div class="sg-item-name">The Art of Bengaluru</div>
+                <div class="sg-item-mods">Paperback · Hardcover not selected</div>
+                <div class="sg-item-bottom-row">
+                  <div class="sg-qty">
+                    <button class="sg-qty-btn" data-store="sapna" data-item="bengaluru-book" data-op="-">−</button>
+                    <span class="sg-qty-num" id="qty-sapna-bengaluru-book">1</span>
+                    <button class="sg-qty-btn" data-store="sapna" data-item="bengaluru-book" data-op="+">+</button>
+                  </div>
+                  <div class="sg-item-price" id="price-sapna-bengaluru-book">₹399</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button class="sg-add-more" data-add-store="sapna">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add more from Sapna
+          </button>
+
+          <div class="sg-totals">
+            <div class="sg-totals-cell">
+              <div class="sg-totals-label">SUBTOTAL</div>
+              <div class="sg-totals-value" id="sub-sapna">₹399</div>
+            </div>
+            <div class="sg-totals-cell" style="text-align:right;">
+              <div class="sg-totals-label">DELIVERY · SEPARATE</div>
+              <div class="sg-totals-value">₹40</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add another store -->
+        <div class="add-store-strip" id="addStoreStrip">
+          <div class="add-store-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l1-5h16l1 5M3 9v11h6v-7h6v7h6V9M3 9h18"/>
+              <line x1="12" y1="13" x2="12" y2="17"/>
+              <line x1="10" y1="15" x2="14" y2="15"/>
+            </svg>
+          </div>
+          <div class="add-store-text">
+            <div class="add-store-title">Add another store</div>
+            <div class="add-store-sub">Browse 184 stores in Koramangala</div>
+          </div>
+          <svg class="add-store-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+        <!-- Coupon strip -->
+        <div class="coupon-strip" id="couponStrip">
+          <div class="coupon-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12V8a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 010 4v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 010-4z"/>
+              <line x1="9" y1="2" x2="9" y2="22"/>
+            </svg>
+          </div>
+          <div class="coupon-text">
+            <div class="coupon-title" id="couponTitle">Apply a coupon</div>
+            <div class="coupon-sub" id="couponSub"><strong>NEIGHBOURHOOD20</strong> · 20% off up to ₹150 across stores</div>
+          </div>
+          <svg class="coupon-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+        <!-- Bill summary -->
+        <div class="bill-card" id="billCard">
+          <div class="bill-title">Bill <em style="color:var(--forest);font-style:italic;">summary</em></div>
+
+          <div class="bill-section-label">Item subtotals · Per store</div>
+          <div class="bill-row">
+            <div>🍞 Magnolia Bakery</div>
+            <div class="v" id="bill-sub-magnolia">₹1,215</div>
+          </div>
+          <div class="bill-row">
+            <div>🥐 Glen's Bakehouse</div>
+            <div class="v" id="bill-sub-glens">₹180</div>
+          </div>
+          <div class="bill-row">
+            <div>📚 Sapna Book House</div>
+            <div class="v" id="bill-sub-sapna">₹399</div>
+          </div>
+
+          <div class="bill-section-label">Delivery · One per store</div>
+          <div class="bill-row">
+            <div>Magnolia delivery</div>
+            <div class="v" style="color:var(--forest);">FREE</div>
+          </div>
+          <div class="bill-row">
+            <div>Glen's delivery</div>
+            <div class="v">₹30</div>
+          </div>
+          <div class="bill-row">
+            <div>Sapna delivery</div>
+            <div class="v">₹40</div>
+          </div>
+
+          <div class="bill-divider"></div>
+
+          <div class="bill-row">
+            <div>Subtotal</div>
+            <div class="v" id="bill-grand-sub">₹1,794</div>
+          </div>
+          <div class="bill-row">
+            <div>Delivery total</div>
+            <div class="v" id="bill-delivery-total">₹70</div>
+          </div>
+          <div class="bill-row" id="bill-discount-row" style="display:none;">
+            <div>Discount · NEIGHBOURHOOD20</div>
+            <div class="v" style="color:var(--forest);font-weight:700;" id="bill-discount-val">– ₹150</div>
+          </div>
+          <div class="bill-row">
+            <div>GST · 18% on items, 5% on delivery</div>
+            <div class="v" id="bill-gst">₹326</div>
+          </div>
+
+          <div class="bill-total">
+            <div>
+              <div class="bill-total-label">Grand total</div>
+              <div class="bill-savings-tag" id="bill-savings" style="display:none;">YOU SAVED ₹150</div>
+            </div>
+            <div class="bill-total-value" id="bill-grand-total">₹2,190</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sticky bottom -->
+      <div class="sticky-bottom">
+        <div class="sticky-info">
+          <div class="sticky-info-label">TOTAL</div>
+          <div class="sticky-info-value" id="stickyTotal">₹2,190</div>
+          <div class="sticky-info-sub"><strong id="stickyItems">4</strong> items · <strong id="stickyStores">3</strong> deliveries</div>
+        </div>
+        <button class="checkout-btn" id="checkoutBtn">
+          <span>Proceed</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Coupon sheet -->
+      <div class="sheet-overlay" id="couponOverlay"></div>
+      <div class="sheet" id="couponSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title">Apply coupon</div>
+            <button class="sheet-close-btn" id="couponSheetClose">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="coupon-input-row">
+            <input type="text" class="coupon-input" placeholder="Enter code" id="couponInputField" />
+            <button class="coupon-apply" id="couponApplyBtn">Apply</button>
+          </div>
+
+          <div class="coupon-list-title">AVAILABLE FOR YOUR CART</div>
+
+          <div class="coupon-item" data-code="NEIGHBOURHOOD20" data-discount="150" data-title="20% off across all 3 stores">
+            <div class="coupon-code">NEIGHBOURHOOD20</div>
+            <div class="coupon-info-text">
+              <div class="coupon-info-title">20% off across stores</div>
+              <div class="coupon-info-desc">Min order <strong>₹500</strong> · Max <strong>₹150 off</strong> · Distributed across stores</div>
+            </div>
+          </div>
+
+          <div class="coupon-item" data-code="LOCAL10" data-discount="100" data-title="₹100 off when ordering from 3+ stores">
+            <div class="coupon-code">LOCAL10</div>
+            <div class="coupon-info-text">
+              <div class="coupon-info-title">₹100 off · 3+ stores</div>
+              <div class="coupon-info-desc">Reward for supporting multiple local businesses · No min order</div>
+            </div>
+          </div>
+
+          <div class="coupon-item" data-code="MAGNOLIA15" data-discount="120" data-title="15% off Magnolia Bakery">
+            <div class="coupon-code">MAGNOLIA15</div>
+            <div class="coupon-info-text">
+              <div class="coupon-info-title">15% off Magnolia Bakery</div>
+              <div class="coupon-info-desc">Store-specific · Min <strong>₹500</strong> from Magnolia · Max ₹120 off</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.6.2 alignment:</strong>
+  <strong>Mixed cart from 3 local stores</strong> in single order · <strong>Cart grouped by store</strong> with logo, name, distance, ETA badge per store · <strong>Individual subtotals + delivery fees per store</strong> shown explicitly · <strong>Single checkout</strong> — one address for all 3 stores · <strong>Independent delivery indicated</strong> (separate ETAs 30/25/35 min, "DELIVERY · SEPARATE" labels) · Per-store min order warning (Glen's ₹200 min) · "One checkout, three deliveries" multi-store explainer banner · Coupons distributed across stores · Bill summary explicitly groups by store and breaks out delivery fees per store · Item-level mods preserved (eggless, message-on-cake, almond milk) · No-image fallback shown for book product
+</div>
+
+<script>
+  // ── Mock data ──
+  const ITEMS = {
+    'magnolia-redvelvet': { store: 'magnolia', name: 'Red Velvet Cake', unit: 735, qty: 1 },
+    'magnolia-cookies':   { store: 'magnolia', name: 'Choc Chip Cookies', unit: 240, qty: 2 },
+    'glens-cappuccino':   { store: 'glens', name: 'Cappuccino', unit: 180, qty: 1 },
+    'sapna-bengaluru-book': { store: 'sapna', name: 'The Art of Bengaluru', unit: 399, qty: 1 },
+  };
+  const STORE_INFO = {
+    magnolia: { name: 'Magnolia Bakery', delivery: 0, minOrder: 200 },
+    glens:    { name: "Glen's Bakehouse", delivery: 30, minOrder: 200 },
+    sapna:    { name: 'Sapna Book House', delivery: 40, minOrder: 0 },
+  };
+
+  // ── State ──
+  let activeScenario = 'default';
+  let appliedCoupon = null;
+
+  // ── Refs ──
+  const couponOverlay = document.getElementById('couponOverlay');
+  const couponSheet = document.getElementById('couponSheet');
+  const couponStrip = document.getElementById('couponStrip');
+  const couponTitle = document.getElementById('couponTitle');
+  const couponSub = document.getElementById('couponSub');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Recalculate totals ──
+  function recalc() {
+    const stores = { magnolia: 0, glens: 0, sapna: 0 };
+    let totalItems = 0;
+    let activeStores = 0;
+
+    for (const id in ITEMS) {
+      const it = ITEMS[id];
+      const lineTotal = it.unit * it.qty;
+      stores[it.store] += lineTotal;
+      totalItems += it.qty;
+      // Update line price
+      const priceEl = document.getElementById(`price-${id}`);
+      if (priceEl) priceEl.textContent = `₹${lineTotal.toLocaleString('en-IN')}`;
+      const qtyEl = document.getElementById(`qty-${id}`);
+      if (qtyEl) qtyEl.textContent = it.qty;
+    }
+
+    // Per-store subtotals
+    for (const s in stores) {
+      const subEl = document.getElementById(`sub-${s}`);
+      const billSubEl = document.getElementById(`bill-sub-${s}`);
+      if (subEl) subEl.textContent = `₹${stores[s].toLocaleString('en-IN')}`;
+      if (billSubEl) billSubEl.textContent = `₹${stores[s].toLocaleString('en-IN')}`;
+      if (stores[s] > 0) activeStores++;
+    }
+
+    // Min order warnings
+    document.getElementById('warn-glens').style.display =
+      (stores.glens > 0 && stores.glens < STORE_INFO.glens.minOrder) ? 'flex' : 'none';
+
+    // Combined totals
+    let grandSub = stores.magnolia + stores.glens + stores.sapna;
+    let deliveryTotal = 0;
+    if (stores.magnolia > 0) deliveryTotal += STORE_INFO.magnolia.delivery;
+    if (stores.glens > 0) deliveryTotal += STORE_INFO.glens.delivery;
+    if (stores.sapna > 0) deliveryTotal += STORE_INFO.sapna.delivery;
+
+    const discount = appliedCoupon ? appliedCoupon.discount : 0;
+    const gst = Math.round((grandSub - discount) * 0.18 + deliveryTotal * 0.05);
+    const total = grandSub + deliveryTotal - discount + gst;
+
+    document.getElementById('bill-grand-sub').textContent = `₹${grandSub.toLocaleString('en-IN')}`;
+    document.getElementById('bill-delivery-total').textContent = `₹${deliveryTotal}`;
+    document.getElementById('bill-gst').textContent = `₹${gst}`;
+    document.getElementById('bill-grand-total').textContent = `₹${total.toLocaleString('en-IN')}`;
+    document.getElementById('stickyTotal').textContent = `₹${total.toLocaleString('en-IN')}`;
+    document.getElementById('totalItems').textContent = totalItems;
+    document.getElementById('totalStores').textContent = activeStores;
+    document.getElementById('stickyItems').textContent = totalItems;
+    document.getElementById('stickyStores').textContent = activeStores;
+
+    // Discount row
+    const discRow = document.getElementById('bill-discount-row');
+    const savingsTag = document.getElementById('bill-savings');
+    if (appliedCoupon) {
+      discRow.style.display = '';
+      document.getElementById('bill-discount-val').textContent = `– ₹${appliedCoupon.discount}`;
+      savingsTag.style.display = '';
+      savingsTag.textContent = `YOU SAVED ₹${appliedCoupon.discount}`;
+    } else {
+      discRow.style.display = 'none';
+      savingsTag.style.display = 'none';
+    }
+
+    // Disable checkout if any active store is below min order
+    const checkoutBtn = document.getElementById('checkoutBtn');
+    let belowMin = false;
+    for (const s in stores) {
+      if (stores[s] > 0 && stores[s] < STORE_INFO[s].minOrder) {
+        belowMin = true;
+        break;
+      }
+    }
+    checkoutBtn.disabled = belowMin || totalItems === 0;
+  }
+
+  // ── Qty stepper handlers ──
+  document.querySelectorAll('.sg-qty-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const store = btn.getAttribute('data-store');
+      const item = btn.getAttribute('data-item');
+      const op = btn.getAttribute('data-op');
+      const id = `${store}-${item}`;
+      if (!ITEMS[id]) return;
+
+      if (op === '+') {
+        ITEMS[id].qty++;
+      } else if (op === '-') {
+        ITEMS[id].qty--;
+        if (ITEMS[id].qty <= 0) {
+          // Remove the item
+          const itemRow = btn.closest('.sg-item');
+          itemRow.style.transition = 'opacity 250ms, transform 250ms, max-height 250ms';
+          itemRow.style.opacity = '0';
+          itemRow.style.transform = 'translateX(-20px)';
+          setTimeout(() => {
+            itemRow.remove();
+            delete ITEMS[id];
+            // If store has no more items, remove store group
+            const storeItems = Object.values(ITEMS).filter(it => it.store === store);
+            if (storeItems.length === 0) {
+              const sg = document.getElementById(`sg-${store}`);
+              if (sg) {
+                sg.classList.add('fade-out');
+                setTimeout(() => sg.remove(), 320);
+              }
+              showToast(`${STORE_INFO[store].name} group removed`, 'warn');
+            }
+            recalc();
+          }, 250);
+          showToast(`${ITEMS[id].name} removed`);
+          return;
+        }
+      }
+      recalc();
+    });
+  });
+
+  // ── Add more / add store ──
+  document.querySelectorAll('[data-add-store]').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const s = el.getAttribute('data-add-store');
+      showToast(`→ Browse ${STORE_INFO[s].name} catalogue`, 'success');
+    });
+  });
+  document.getElementById('addStoreStrip').addEventListener('click', () => {
+    showToast('→ Browse 184 stores in Koramangala', 'success');
+  });
+
+  // ── Coupon ──
+  function openCouponSheet() {
+    couponOverlay.classList.add('active');
+    couponSheet.classList.add('active');
+  }
+  function closeCouponSheet() {
+    couponOverlay.classList.remove('active');
+    couponSheet.classList.remove('active');
+  }
+  couponStrip.addEventListener('click', () => {
+    if (appliedCoupon) {
+      // Remove coupon
+      appliedCoupon = null;
+      couponStrip.classList.remove('applied');
+      couponTitle.textContent = 'Apply a coupon';
+      couponSub.innerHTML = '<strong>NEIGHBOURHOOD20</strong> · 20% off up to ₹150 across stores';
+      recalc();
+      showToast('Coupon removed');
+    } else {
+      openCouponSheet();
+    }
+  });
+  couponOverlay.addEventListener('click', closeCouponSheet);
+  document.getElementById('couponSheetClose').addEventListener('click', closeCouponSheet);
+
+  document.querySelectorAll('.coupon-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const code = item.getAttribute('data-code');
+      const discount = parseInt(item.getAttribute('data-discount'));
+      const title = item.getAttribute('data-title');
+      appliedCoupon = { code, discount, title };
+      couponStrip.classList.add('applied');
+      couponTitle.textContent = `${code} applied · saved ₹${discount}`;
+      couponSub.innerHTML = `${title} · <strong>Tap to remove</strong>`;
+      recalc();
+      closeCouponSheet();
+      showToast(`${code} applied · You saved ₹${discount}`, 'success');
+    });
+  });
+
+  document.getElementById('couponApplyBtn').addEventListener('click', () => {
+    const code = document.getElementById('couponInputField').value.trim().toUpperCase();
+    if (!code) {
+      showToast('Enter a coupon code', 'warn');
+      return;
+    }
+    const item = document.querySelector(`.coupon-item[data-code="${code}"]`);
+    if (item) {
+      item.click();
+      document.getElementById('couponInputField').value = '';
+    } else {
+      showToast(`Code "${code}" not valid`, 'danger');
+    }
+  });
+
+  // ── Other ──
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to Magnolia Bakery'));
+  document.getElementById('addressCard').addEventListener('click', () => showToast('→ Change delivery address'));
+  document.getElementById('checkoutBtn').addEventListener('click', () => {
+    if (document.getElementById('checkoutBtn').disabled) {
+      showToast('Min order not met for one or more stores', 'warn');
+      return;
+    }
+    showToast('→ Single checkout for 3 stores (Screen 32)', 'success');
+  });
+
+  // ── Scenarios ──
+  function reset() {
+    // Restore ITEMS to defaults
+    ITEMS['magnolia-redvelvet'] = { store: 'magnolia', name: 'Red Velvet Cake', unit: 735, qty: 1 };
+    ITEMS['magnolia-cookies']   = { store: 'magnolia', name: 'Choc Chip Cookies', unit: 240, qty: 2 };
+    ITEMS['glens-cappuccino']   = { store: 'glens', name: 'Cappuccino', unit: 180, qty: 1 };
+    ITEMS['sapna-bengaluru-book'] = { store: 'sapna', name: 'The Art of Bengaluru', unit: 399, qty: 1 };
+
+    appliedCoupon = null;
+    couponStrip.classList.remove('applied');
+    couponTitle.textContent = 'Apply a coupon';
+    couponSub.innerHTML = '<strong>NEIGHBOURHOOD20</strong> · 20% off up to ₹150 across stores';
+
+    closeCouponSheet();
+
+    // Restore DOM if items / store groups were removed (rebuild from scratch by restoring all groups)
+    // If any sg-* was removed in DOM, we need to restore. Simpler approach: rebuild from page reload-style restoration.
+    // Since we don't fully tear down, re-show fade-out groups
+    document.querySelectorAll('.store-group.fade-out').forEach(sg => {
+      sg.classList.remove('fade-out');
+    });
+
+    // Recreate any missing items (in case scenario removed them)
+    rebuildMissingItems();
+    bodyScroll.scrollTop = 0;
+    recalc();
+  }
+
+  function rebuildMissingItems() {
+    // Magnolia items
+    const magContainer = document.getElementById('items-magnolia');
+    if (!magContainer.querySelector('[data-item="redvelvet"]')) {
+      magContainer.insertAdjacentHTML('afterbegin', `
+        <div class="sg-item" data-item="redvelvet" data-price="735">
+          <div class="sg-item-thumb cake">🎂<div class="sg-item-veg"></div></div>
+          <div class="sg-item-info">
+            <div class="sg-item-name">Red Velvet Cake · 500g</div>
+            <div class="sg-item-mods">Eggless · Message: <strong>"Happy Birthday Mom 🎉"</strong></div>
+            <div class="sg-item-bottom-row">
+              <div class="sg-qty">
+                <button class="sg-qty-btn" data-store="magnolia" data-item="redvelvet" data-op="-">−</button>
+                <span class="sg-qty-num" id="qty-magnolia-redvelvet">1</span>
+                <button class="sg-qty-btn" data-store="magnolia" data-item="redvelvet" data-op="+">+</button>
+              </div>
+              <div class="sg-item-price" id="price-magnolia-redvelvet">₹735</div>
+            </div>
+          </div>
+        </div>`);
+      attachItemHandlers();
+    }
+    if (!magContainer.querySelector('[data-item="cookies"]')) {
+      magContainer.insertAdjacentHTML('beforeend', `
+        <div class="sg-item" data-item="cookies" data-price="240">
+          <div class="sg-item-thumb cookies">🍪<div class="sg-item-veg"></div></div>
+          <div class="sg-item-info">
+            <div class="sg-item-name">Choc Chip Cookies · 6 pcs</div>
+            <div class="sg-item-mods">No customisation</div>
+            <div class="sg-item-bottom-row">
+              <div class="sg-qty">
+                <button class="sg-qty-btn" data-store="magnolia" data-item="cookies" data-op="-">−</button>
+                <span class="sg-qty-num" id="qty-magnolia-cookies">2</span>
+                <button class="sg-qty-btn" data-store="magnolia" data-item="cookies" data-op="+">+</button>
+              </div>
+              <div class="sg-item-price" id="price-magnolia-cookies">₹480</div>
+            </div>
+          </div>
+        </div>`);
+      attachItemHandlers();
+    }
+    // Glen's
+    const glensContainer = document.getElementById('items-glens');
+    if (!glensContainer.querySelector('[data-item="cappuccino"]')) {
+      glensContainer.insertAdjacentHTML('beforeend', `
+        <div class="sg-item" data-item="cappuccino" data-price="180">
+          <div class="sg-item-thumb coffee">☕<div class="sg-item-veg"></div></div>
+          <div class="sg-item-info">
+            <div class="sg-item-name">Cappuccino · Large</div>
+            <div class="sg-item-mods">Almond milk · Extra shot</div>
+            <div class="sg-item-bottom-row">
+              <div class="sg-qty">
+                <button class="sg-qty-btn" data-store="glens" data-item="cappuccino" data-op="-">−</button>
+                <span class="sg-qty-num" id="qty-glens-cappuccino">1</span>
+                <button class="sg-qty-btn" data-store="glens" data-item="cappuccino" data-op="+">+</button>
+              </div>
+              <div class="sg-item-price" id="price-glens-cappuccino">₹180</div>
+            </div>
+          </div>
+        </div>`);
+      attachItemHandlers();
+    }
+    // Sapna
+    const sapnaContainer = document.getElementById('items-sapna');
+    if (!sapnaContainer.querySelector('[data-item="bengaluru-book"]')) {
+      sapnaContainer.insertAdjacentHTML('beforeend', `
+        <div class="sg-item" data-item="bengaluru-book" data-price="399">
+          <div class="sg-item-thumb fallback"><span>S</span></div>
+          <div class="sg-item-info">
+            <div class="sg-item-name">The Art of Bengaluru</div>
+            <div class="sg-item-mods">Paperback · Hardcover not selected</div>
+            <div class="sg-item-bottom-row">
+              <div class="sg-qty">
+                <button class="sg-qty-btn" data-store="sapna" data-item="bengaluru-book" data-op="-">−</button>
+                <span class="sg-qty-num" id="qty-sapna-bengaluru-book">1</span>
+                <button class="sg-qty-btn" data-store="sapna" data-item="bengaluru-book" data-op="+">+</button>
+              </div>
+              <div class="sg-item-price" id="price-sapna-bengaluru-book">₹399</div>
+            </div>
+          </div>
+        </div>`);
+      attachItemHandlers();
+    }
+  }
+
+  // Attach handlers to qty buttons (called after rebuilding)
+  function attachItemHandlers() {
+    document.querySelectorAll('.sg-qty-btn').forEach(btn => {
+      if (btn._bound) return;
+      btn._bound = true;
+      btn.addEventListener('click', () => {
+        const store = btn.getAttribute('data-store');
+        const item = btn.getAttribute('data-item');
+        const op = btn.getAttribute('data-op');
+        const id = `${store}-${item}`;
+        if (!ITEMS[id]) return;
+
+        if (op === '+') ITEMS[id].qty++;
+        else if (op === '-') {
+          ITEMS[id].qty--;
+          if (ITEMS[id].qty <= 0) {
+            const itemRow = btn.closest('.sg-item');
+            itemRow.style.transition = 'opacity 250ms, transform 250ms';
+            itemRow.style.opacity = '0';
+            itemRow.style.transform = 'translateX(-20px)';
+            setTimeout(() => {
+              itemRow.remove();
+              delete ITEMS[id];
+              const storeItems = Object.values(ITEMS).filter(it => it.store === store);
+              if (storeItems.length === 0) {
+                const sg = document.getElementById(`sg-${store}`);
+                if (sg) {
+                  sg.classList.add('fade-out');
+                  setTimeout(() => { /* keep for restore */ }, 320);
+                }
+                showToast(`${STORE_INFO[store].name} group removed`, 'warn');
+              }
+              recalc();
+            }, 250);
+            showToast(`${ITEMS[id].name} removed`);
+            return;
+          }
+        }
+        recalc();
+      });
+    });
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      // default state
+    }
+    else if (scenario === 'bill') {
+      setTimeout(() => {
+        document.getElementById('billCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('Per-store subtotals + delivery fees broken out', 'success');
+      }, 400);
+    }
+    else if (scenario === 'min-order') {
+      // Glen's already at ₹180 (under ₹200 min) — nothing to do, just highlight
+      setTimeout(() => {
+        document.getElementById('warn-glens').style.display = 'flex';
+        document.getElementById('sg-glens').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast("Glen's is ₹20 short of minimum · Checkout disabled", 'warn');
+        // Force checkout disabled state
+        document.getElementById('checkoutBtn').disabled = true;
+      }, 400);
+    }
+    else if (scenario === 'qty-update') {
+      setTimeout(() => {
+        const btn = document.querySelector('.sg-qty-btn[data-store="magnolia"][data-item="cookies"][data-op="+"]');
+        if (btn) btn.click();
+        const card = document.getElementById('sg-magnolia');
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 400);
+      setTimeout(() => {
+        const btn = document.querySelector('.sg-qty-btn[data-store="magnolia"][data-item="cookies"][data-op="+"]');
+        if (btn) btn.click();
+        showToast('All totals recalc live across stores', 'success');
+      }, 1100);
+    }
+    else if (scenario === 'remove-store') {
+      setTimeout(() => {
+        const btn = document.querySelector('.sg-qty-btn[data-store="glens"][data-item="cappuccino"][data-op="-"]');
+        if (btn) btn.click();
+        const sapnaCard = document.getElementById('sg-sapna');
+        sapnaCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 400);
+      setTimeout(() => {
+        showToast("Glen's removed → 2 stores remain · Total recalc'd", 'warn');
+      }, 1200);
+    }
+    else if (scenario === 'coupon') {
+      setTimeout(() => openCouponSheet(), 400);
+      setTimeout(() => {
+        const item = document.querySelector('.coupon-item[data-code="NEIGHBOURHOOD20"]');
+        if (item) item.click();
+      }, 1400);
+      setTimeout(() => {
+        document.getElementById('billCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 1900);
+    }
+    else if (scenario === 'etas') {
+      setTimeout(() => {
+        document.getElementById('sg-magnolia').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showToast('30 min · 25 min · 35 min — independent ETAs per store', 'success');
+      }, 400);
+    }
+    else if (scenario === 'add-store') {
+      setTimeout(() => {
+        document.getElementById('addStoreStrip').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('Browse 184 stores to add to your cart', 'success');
+      }, 400);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  attachItemHandlers();
+  runScenario('default');
+</script>
+
+</body>
+</html>

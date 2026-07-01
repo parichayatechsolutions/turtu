@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S03 — Product Detail</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* ── Top action overlay (over gallery) ── */
+  .top-actions {
+    position: absolute;
+    top: 47px; left: 0; right: 0;
+    padding: 8px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    z-index: 30;
+  }
+  .icon-btn-overlay {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(8px);
+    border: none;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    box-shadow: 0 4px 12px rgba(0,29,47,0.10);
+    transition: all 0.15s;
+    position: relative;
+  }
+  .icon-btn-overlay:active { transform: scale(0.94); }
+  .top-actions-right { display: flex; gap: 8px; }
+  .icon-cart-badge {
+    position: absolute;
+    top: -4px; right: -4px;
+    background: var(--ink);
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid white;
+  }
+
+  /* ── Body scroll ── */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding-bottom: 100px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── Image gallery ── */
+  .gallery {
+    position: relative;
+    height: 320px;
+    background: var(--paper);
+    overflow: hidden;
+  }
+  .gallery-track {
+    display: flex;
+    height: 100%;
+    transition: transform 320ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .gallery-slide {
+    flex-shrink: 0;
+    width: 100%;
+    height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 140px;
+    position: relative;
+  }
+  .gallery-slide.bg-1 { background: linear-gradient(135deg, #FFF8E1, #FFE082); }
+  .gallery-slide.bg-2 { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+  .gallery-slide.bg-3 { background: linear-gradient(135deg, #FFE9A8, #DE980D); }
+  .gallery-slide.bg-4 { background: linear-gradient(135deg, #DEF3DF, #92CAAF); }
+  .gallery-slide.bg-5 { background: linear-gradient(135deg, #E0F1FA, #B0CFE0); }
+
+  /* Gallery position dots */
+  .gallery-dots {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 6px;
+    z-index: 10;
+  }
+  .gallery-dot {
+    width: 6px; height: 6px;
+    border-radius: 100px;
+    background: rgba(255,255,255,0.5);
+    border: 1px solid rgba(0,29,47,0.2);
+    transition: all 0.3s;
+  }
+  .gallery-dot.active {
+    width: 24px;
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+
+  /* Gallery bottom thumbnail strip */
+  .gallery-thumbs {
+    position: absolute;
+    bottom: 12px; right: 14px;
+    display: flex;
+    gap: 4px;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(8px);
+    border-radius: 100px;
+    padding: 5px 10px;
+    font-size: 11px;
+    color: var(--ink);
+    font-weight: 700;
+    z-index: 10;
+  }
+  .gallery-thumbs svg { color: var(--slate); }
+
+  /* OOS overlay on gallery */
+  .gallery-oos {
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(2px);
+    display: none;
+    align-items: center; justify-content: center;
+    z-index: 8;
+  }
+  .gallery-oos.visible { display: flex; }
+  .gallery-oos-text {
+    background: white;
+    padding: 10px 18px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--danger);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border: 1px solid #fecaca;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.10);
+  }
+
+  /* ── Header card (overlaps gallery) ── */
+  .header-card {
+    position: relative;
+    margin: -20px 12px 0;
+    background: white;
+    border-radius: 20px;
+    padding: 16px 16px 14px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.06);
+    z-index: 5;
+  }
+  .head-brand-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 6px;
+    font-size: 11px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .head-brand-row strong { color: var(--ink); font-weight: 700; }
+  .head-row1 {
+    display: flex; align-items: flex-start; gap: 10px;
+    margin-bottom: 8px;
+  }
+  .head-veg-dot {
+    width: 16px; height: 16px;
+    border-radius: 4px;
+    border: 1.5px solid var(--forest);
+    background: white;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+  .head-veg-dot::after { content: ''; width: 7px; height: 7px; background: var(--forest); border-radius: 50%; }
+  .head-name {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+    flex: 1;
+    letter-spacing: -0.01em;
+  }
+  .head-weight {
+    font-size: 13px;
+    color: var(--slate);
+    margin-bottom: 10px;
+  }
+  .head-rating-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--mist);
+  }
+  .head-rating {
+    background: var(--frost);
+    color: var(--pine);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .head-rating svg { color: var(--forest); }
+  .head-rating-count {
+    font-size: 12px;
+    color: var(--slate);
+  }
+  .head-rating-count strong { color: var(--ink); font-weight: 600; }
+
+  .head-price-row {
+    display: flex; align-items: center; gap: 10px;
+    flex-wrap: wrap;
+  }
+  .head-price {
+    font-family: 'Fraunces', serif;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .head-old-price {
+    font-size: 14px;
+    color: var(--slate);
+    text-decoration: line-through;
+  }
+  .head-discount {
+    background: var(--frost);
+    color: var(--pine);
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .head-tax {
+    font-size: 10px;
+    color: var(--slate);
+    margin-left: auto;
+  }
+
+  /* ── Variant selector ── */
+  .variant-section {
+    margin-top: 12px;
+  }
+  .section-card {
+    background: white;
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin: 12px 12px 0;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .section-label {
+    font-size: 11px;
+    color: var(--slate);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .section-label-link {
+    color: var(--forest);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .variant-row {
+    display: flex; gap: 8px;
+    overflow-x: auto;
+  }
+  .variant-row::-webkit-scrollbar { display: none; }
+  .variant {
+    flex-shrink: 0;
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    padding: 10px 14px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+    min-width: 96px;
+    position: relative;
+  }
+  .variant:active { transform: scale(0.97); }
+  .variant:hover:not(.selected):not(.oos) { border-color: var(--slate); }
+  .variant.selected {
+    border-color: var(--forest);
+    background: var(--frost);
+  }
+  .variant.oos {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+  .variant-weight {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+  .variant.selected .variant-weight { color: var(--pine); }
+  .variant-price {
+    font-size: 11px;
+    color: var(--slate);
+    font-weight: 600;
+  }
+  .variant-stock {
+    font-size: 9px;
+    color: var(--gold);
+    font-weight: 700;
+    margin-top: 2px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .variant-stock.oos { color: var(--danger); }
+  .variant-best-tag {
+    position: absolute;
+    top: -7px; right: -2px;
+    background: var(--gold);
+    color: white;
+    font-size: 8px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* ── Info chips strip ── */
+  .info-chips {
+    display: flex; flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 12px;
+    margin-top: 12px;
+  }
+  .info-chip {
+    background: white;
+    border: 1px solid var(--mist);
+    border-radius: 100px;
+    padding: 6px 12px;
+    font-size: 11px;
+    color: var(--ink);
+    font-weight: 600;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .info-chip.fresh {
+    background: var(--frost);
+    border-color: var(--sage);
+    color: var(--pine);
+  }
+  .info-chip.cold {
+    background: #E0F1FA;
+    border-color: #B0CFE0;
+    color: var(--steel);
+  }
+  .info-chip.fssai {
+    background: #FFF8E1;
+    border-color: #FFE082;
+    color: var(--gold);
+  }
+  .info-chip svg { width: 12px; height: 12px; }
+
+  /* ── Limited stock urgency strip ── */
+  .urgency-strip {
+    margin: 12px 12px 0;
+    background: linear-gradient(90deg, #FFE082, #FFC01F);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 4px 12px rgba(255,192,31,0.20);
+  }
+  .urgency-strip.visible { display: flex; }
+  .urgency-icon {
+    width: 28px; height: 28px;
+    background: rgba(0,29,47,0.15);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .urgency-text {
+    flex: 1;
+    font-size: 12px;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  .urgency-text strong { font-weight: 700; }
+
+  /* ── OOS banner ── */
+  .oos-banner {
+    margin: 12px 12px 0;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: none;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .oos-banner.visible { display: flex; }
+  .oos-banner-icon {
+    width: 32px; height: 32px;
+    background: var(--danger);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    flex-shrink: 0;
+  }
+  .oos-banner-text { flex: 1; }
+  .oos-banner-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--danger);
+    margin-bottom: 2px;
+  }
+  .oos-banner-sub {
+    font-size: 11px;
+    color: var(--danger);
+    line-height: 1.4;
+  }
+
+  /* ── Highlights ── */
+  .highlights-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .highlight {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0;
+  }
+  .highlight-icon {
+    width: 32px; height: 32px;
+    background: var(--paper);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--steel);
+    flex-shrink: 0;
+  }
+  .highlight-text {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .highlight-label {
+    font-size: 10px;
+    color: var(--slate);
+    margin-bottom: 1px;
+  }
+  .highlight-value {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* ── Collapsible (about / nutrition / storage) ── */
+  .collapsible {
+    background: white;
+    border-radius: 16px;
+    margin: 12px 12px 0;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    overflow: hidden;
+  }
+  .collapsible-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .collapsible-header:hover { background: var(--paper); }
+  .collapsible-icon-wrap {
+    width: 32px; height: 32px;
+    background: var(--paper);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--steel);
+    flex-shrink: 0;
+  }
+  .collapsible-title {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .collapsible-chevron {
+    color: var(--slate);
+    transition: transform 0.25s;
+  }
+  .collapsible.open .collapsible-chevron {
+    transform: rotate(180deg);
+  }
+  .collapsible-body {
+    display: none;
+    padding: 0 16px 16px;
+    border-top: 1px dashed var(--mist);
+    margin: 0 16px;
+    padding-top: 12px;
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.6;
+  }
+  .collapsible.open .collapsible-body { display: block; }
+  .collapsible-body p {
+    margin-bottom: 8px;
+  }
+  .collapsible-body p:last-child { margin-bottom: 0; }
+  .collapsible-body strong { color: var(--ink); font-weight: 600; }
+
+  /* Nutrition table */
+  .nutri-table {
+    background: var(--paper);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .nutri-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--mist);
+    font-size: 12px;
+  }
+  .nutri-row:last-child { border-bottom: none; }
+  .nutri-row.header {
+    background: white;
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .nutri-name { color: var(--ink); font-weight: 500; }
+  .nutri-value { color: var(--ink); font-weight: 700; font-family: 'DM Sans', monospace; }
+
+  /* ── Reviews ── */
+  .reviews-card {
+    margin: 12px 12px 0;
+  }
+  .reviews-summary-row {
+    display: flex; align-items: center; gap: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--mist);
+  }
+  .reviews-big {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 2px;
+    min-width: 64px;
+  }
+  .reviews-big-num {
+    font-family: 'Fraunces', serif;
+    font-size: 30px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .reviews-big-stars {
+    color: var(--gold);
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+  .reviews-big-count {
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .reviews-bars {
+    flex: 1;
+  }
+  .review-bar-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px;
+    color: var(--slate);
+    margin-bottom: 3px;
+  }
+  .review-bar-track {
+    flex: 1;
+    height: 5px;
+    background: var(--paper);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+  .review-bar-fill {
+    height: 100%;
+    background: var(--forest);
+    border-radius: 100px;
+  }
+  .review-bar-fill.amber { background: var(--gold); }
+  .review-bar-fill.red { background: var(--danger); }
+
+  .review-item {
+    padding: 12px 0;
+    border-bottom: 1px dashed var(--mist);
+  }
+  .review-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .review-row1 {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 4px;
+  }
+  .review-avatar {
+    width: 28px; height: 28px;
+    background: var(--frost);
+    color: var(--pine);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .review-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .review-time {
+    font-size: 10px;
+    color: var(--slate);
+    margin-left: auto;
+  }
+  .review-rating-pill {
+    background: var(--frost);
+    color: var(--pine);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    display: inline-flex; align-items: center; gap: 2px;
+  }
+  .review-text {
+    font-size: 12px;
+    color: var(--ink);
+    line-height: 1.5;
+    margin-bottom: 6px;
+  }
+  .review-helpful {
+    font-size: 10px;
+    color: var(--slate);
+    display: flex; align-items: center; gap: 4px;
+  }
+  .review-photos {
+    display: flex; gap: 4px;
+    margin-top: 6px;
+    margin-bottom: 6px;
+  }
+  .review-photo {
+    width: 50px; height: 50px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #FFE082, #DE980D);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+
+  /* ── Similar products ── */
+  .similar-scroll {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 0 12px;
+  }
+  .similar-scroll::-webkit-scrollbar { display: none; }
+  .similar-card {
+    flex-shrink: 0;
+    width: 110px;
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    transition: transform 0.15s;
+    position: relative;
+  }
+  .similar-card:active { transform: scale(0.97); }
+  .similar-img {
+    width: 100%;
+    height: 80px;
+    background: linear-gradient(135deg, #FFF8E1, #FFE082);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+    position: relative;
+  }
+  .similar-img.bakery { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+  .similar-img.veg { background: linear-gradient(135deg, #DEF3DF, #92CAAF); }
+  .similar-img.dairy2 { background: linear-gradient(135deg, #E0F1FA, #B0CFE0); }
+  .similar-add {
+    position: absolute;
+    bottom: 4px; right: 4px;
+    width: 24px; height: 24px;
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--forest);
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,29,47,0.10);
+  }
+  .similar-add:active { transform: scale(0.92); }
+  .similar-add svg { stroke-width: 3; }
+  .similar-body {
+    padding: 6px 8px 8px;
+  }
+  .similar-name {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 2px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    min-height: 28px;
+  }
+  .similar-weight {
+    font-size: 9px;
+    color: var(--slate);
+    margin-bottom: 4px;
+  }
+  .similar-price {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* ── Sticky bottom action bar ── */
+  .action-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    padding: 12px 16px 24px;
+    border-top: 1px solid var(--mist);
+    box-shadow: 0 -8px 24px rgba(0,29,47,0.06);
+    z-index: 20;
+  }
+  .action-bar-row {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .action-savings-strip {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--frost);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    font-size: 11px;
+    color: var(--pine);
+    font-weight: 600;
+  }
+  .action-savings-strip.visible { display: flex; }
+  .action-savings-strip strong { font-weight: 700; }
+
+  .action-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .action-info-line1 {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .action-info-line2 {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+  .action-info-line3 {
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 1px;
+  }
+  .action-info-line3 strong { color: var(--ink); font-weight: 600; }
+
+  /* Add to cart button */
+  .add-cart-btn {
+    flex: 1.4;
+    height: 52px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.20);
+    transition: all 0.18s;
+  }
+  .add-cart-btn:active:not(:disabled) { transform: scale(0.98); }
+  .add-cart-btn:disabled {
+    background: var(--mist);
+    color: var(--slate);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* Notify-me button (replaces add when OOS) */
+  .notify-cart-btn {
+    flex: 1.4;
+    height: 52px;
+    background: var(--steel);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(51,97,126,0.20);
+  }
+  .notify-cart-btn:active { transform: scale(0.98); }
+
+  /* Quantity stepper (large, in action bar) */
+  .qty-stepper-large {
+    flex: 1.4;
+    height: 52px;
+    background: white;
+    border: 2px solid var(--forest);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+  .qty-stepper-large button {
+    width: 52px; height: 100%;
+    background: white;
+    border: none;
+    color: var(--forest);
+    font-size: 22px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .qty-stepper-large button:active { background: var(--frost); }
+  .qty-stepper-large .qty-val {
+    flex: 1;
+    text-align: center;
+    color: var(--forest);
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 110px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Product Detail</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 3 · Screen 15 of 20 · Grocery Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.4.1 · 9.4.2</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">🛒 Default (500g)</button>
+    <button class="scenario-btn" data-scenario="variant">🔄 Variant 1kg</button>
+    <button class="scenario-btn" data-scenario="fresh">❄️ Fresh Today</button>
+    <button class="scenario-btn warn" data-scenario="low-stock">📦 Limited Stock</button>
+    <button class="scenario-btn" data-scenario="in-cart">➕ In Cart (qty 3)</button>
+    <button class="scenario-btn danger" data-scenario="oos">🚫 Out of Stock</button>
+    <button class="scenario-btn" data-scenario="reviews">📋 Reviews Expanded</button>
+    <button class="scenario-btn" data-scenario="gallery">🖼 Gallery (Index 3)</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top action overlay -->
+      <div class="top-actions">
+        <button class="icon-btn-overlay" id="backBtn" title="Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <div class="top-actions-right">
+          <button class="icon-btn-overlay" id="shareBtn" title="Share">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+          </button>
+          <button class="icon-btn-overlay" id="favBtn" title="Favourite">
+            <svg id="favIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+            </svg>
+          </button>
+          <button class="icon-btn-overlay" id="cartBtn" title="Cart">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="21" r="1"/>
+              <circle cx="20" cy="21" r="1"/>
+              <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
+            </svg>
+            <span class="icon-cart-badge" id="cartBadge" style="display:none;">3</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Body scroll -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Image gallery -->
+        <div class="gallery">
+          <div class="gallery-track" id="galleryTrack">
+            <div class="gallery-slide bg-1">🧈</div>
+            <div class="gallery-slide bg-2">📦</div>
+            <div class="gallery-slide bg-3">🍞</div>
+            <div class="gallery-slide bg-4">🥪</div>
+            <div class="gallery-slide bg-5">📋</div>
+          </div>
+          <div class="gallery-dots" id="galleryDots">
+            <div class="gallery-dot active"></div>
+            <div class="gallery-dot"></div>
+            <div class="gallery-dot"></div>
+            <div class="gallery-dot"></div>
+            <div class="gallery-dot"></div>
+          </div>
+          <div class="gallery-thumbs" id="galleryThumbs">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+            <span><span id="galleryIndex">1</span> / 5</span>
+          </div>
+          <div class="gallery-oos" id="galleryOos">
+            <div class="gallery-oos-text">Out of stock</div>
+          </div>
+        </div>
+
+        <!-- Header card -->
+        <div class="header-card">
+          <div class="head-brand-row">
+            By <strong id="headBrand">Amul</strong>
+            <span style="color:var(--mist);">·</span>
+            <span id="headCategory">Butter & Cream</span>
+          </div>
+          <div class="head-row1">
+            <div class="head-veg-dot"></div>
+            <div class="head-name" id="headName">Amul Butter Salted</div>
+          </div>
+          <div class="head-weight"><span id="headWeight">500 g</span> · Pasteurized</div>
+          <div class="head-rating-row">
+            <div class="head-rating">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+              4.6
+            </div>
+            <div class="head-rating-count"><strong>12.4k</strong> reviews</div>
+            <div style="margin-left:auto; font-size:11px; color:var(--slate);">★ Bestseller</div>
+          </div>
+          <div class="head-price-row">
+            <div class="head-price" id="headPrice">₹245</div>
+            <div class="head-old-price" id="headOldPrice">₹260</div>
+            <div class="head-discount" id="headDiscount">8% OFF</div>
+            <div class="head-tax">Incl. all taxes</div>
+          </div>
+        </div>
+
+        <!-- Variant selector -->
+        <div class="section-card variant-section">
+          <div class="section-label">Choose pack size</div>
+          <div class="variant-row" id="variantRow">
+            <div class="variant" data-variant="100g" data-price="52" data-old="" data-discount="">
+              <div class="variant-weight">100 g</div>
+              <div class="variant-price">₹52</div>
+            </div>
+            <div class="variant" data-variant="200g" data-price="98" data-old="" data-discount="">
+              <div class="variant-weight">200 g</div>
+              <div class="variant-price">₹98</div>
+            </div>
+            <div class="variant selected" data-variant="500g" data-price="245" data-old="260" data-discount="8">
+              <div class="variant-best-tag">Best</div>
+              <div class="variant-weight">500 g</div>
+              <div class="variant-price">₹245</div>
+            </div>
+            <div class="variant" data-variant="1kg" data-price="468" data-old="520" data-discount="10">
+              <div class="variant-weight">1 kg</div>
+              <div class="variant-price">₹468</div>
+              <div class="variant-stock">Only 4 left</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Info chips -->
+        <div class="info-chips">
+          <div class="info-chip cold">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="2" x2="12" y2="22"/>
+              <line x1="2" y1="12" x2="22" y2="12"/>
+              <line x1="5" y1="5" x2="19" y2="19"/>
+              <line x1="19" y1="5" x2="5" y2="19"/>
+            </svg>
+            Cold-chain delivery
+          </div>
+          <div class="info-chip fresh" id="freshChip" style="display:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            Fresh today
+          </div>
+          <div class="info-chip fssai">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 12l2 2 4-4"/>
+              <path d="M21 12c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+            </svg>
+            FSSAI Verified
+          </div>
+        </div>
+
+        <!-- Limited stock urgency strip -->
+        <div class="urgency-strip" id="urgencyStrip">
+          <div class="urgency-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+          </div>
+          <div class="urgency-text">
+            <strong>Only 3 left</strong> · Order soon, this item is moving fast in your area
+          </div>
+        </div>
+
+        <!-- OOS banner -->
+        <div class="oos-banner" id="oosBanner">
+          <div class="oos-banner-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="15" y1="9" x2="9" y2="15"/>
+              <line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+          </div>
+          <div class="oos-banner-text">
+            <div class="oos-banner-title">Currently unavailable</div>
+            <div class="oos-banner-sub">Get notified the moment we restock or browse similar items below.</div>
+          </div>
+        </div>
+
+        <!-- Highlights -->
+        <div class="section-card">
+          <div class="section-label">Highlights</div>
+          <div class="highlights-grid">
+            <div class="highlight">
+              <div class="highlight-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                  <circle cx="12" cy="10" r="3"/>
+                </svg>
+              </div>
+              <div class="highlight-text">
+                <div class="highlight-label">Source</div>
+                <div class="highlight-value">Anand, Gujarat</div>
+              </div>
+            </div>
+            <div class="highlight">
+              <div class="highlight-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="2" x2="12" y2="22"/>
+                  <line x1="17" y1="5" x2="9.5" y2="8.5"/>
+                  <line x1="17" y1="11" x2="9.5" y2="14.5"/>
+                  <line x1="17" y1="17" x2="9.5" y2="20.5"/>
+                </svg>
+              </div>
+              <div class="highlight-text">
+                <div class="highlight-label">Salt content</div>
+                <div class="highlight-value">2.5%</div>
+              </div>
+            </div>
+            <div class="highlight">
+              <div class="highlight-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polyline points="12 6 12 12 16 14"/>
+                </svg>
+              </div>
+              <div class="highlight-text">
+                <div class="highlight-label">Shelf life</div>
+                <div class="highlight-value">6 months</div>
+              </div>
+            </div>
+            <div class="highlight">
+              <div class="highlight-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+                </svg>
+              </div>
+              <div class="highlight-text">
+                <div class="highlight-label">Type</div>
+                <div class="highlight-value">Pasteurized</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- About this product -->
+        <div class="collapsible open" data-coll="about">
+          <div class="collapsible-header">
+            <div class="collapsible-icon-wrap">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="16" x2="12" y2="12"/>
+                <line x1="12" y1="8" x2="12.01" y2="8"/>
+              </svg>
+            </div>
+            <div class="collapsible-title">About this product</div>
+            <svg class="collapsible-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+          <div class="collapsible-body">
+            <p>
+              <strong>Amul Butter Salted</strong> is made from creamy fresh milk, churned to perfection in Gujarat's iconic Anand cooperative. Spread it on hot toast, melt it into rotis, or use it for baking — its rich flavour and creamy texture lift every dish.
+            </p>
+            <p>
+              The pack stays good for <strong>6 months unopened</strong> when refrigerated. Once opened, finish within 4 weeks for best taste and quality.
+            </p>
+            <p>
+              <strong>Country of origin:</strong> India · <strong>Manufacturer:</strong> Gujarat Cooperative Milk Marketing Federation Ltd.
+            </p>
+          </div>
+        </div>
+
+        <!-- Nutrition info -->
+        <div class="collapsible" data-coll="nutrition">
+          <div class="collapsible-header">
+            <div class="collapsible-icon-wrap">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.5 4.5 0 017.952 5.498L18 5v8"/>
+              </svg>
+            </div>
+            <div class="collapsible-title">Nutritional information</div>
+            <svg class="collapsible-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+          <div class="collapsible-body">
+            <div class="nutri-table">
+              <div class="nutri-row header">
+                <div>Per 100 g</div>
+                <div>Amount</div>
+              </div>
+              <div class="nutri-row">
+                <div class="nutri-name">Energy</div>
+                <div class="nutri-value">717 kcal</div>
+              </div>
+              <div class="nutri-row">
+                <div class="nutri-name">Total Fat</div>
+                <div class="nutri-value">80 g</div>
+              </div>
+              <div class="nutri-row">
+                <div class="nutri-name">Saturated Fat</div>
+                <div class="nutri-value">51 g</div>
+              </div>
+              <div class="nutri-row">
+                <div class="nutri-name">Cholesterol</div>
+                <div class="nutri-value">215 mg</div>
+              </div>
+              <div class="nutri-row">
+                <div class="nutri-name">Sodium</div>
+                <div class="nutri-value">643 mg</div>
+              </div>
+              <div class="nutri-row">
+                <div class="nutri-name">Carbohydrates</div>
+                <div class="nutri-value">0.06 g</div>
+              </div>
+              <div class="nutri-row">
+                <div class="nutri-name">Protein</div>
+                <div class="nutri-value">0.85 g</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Storage & usage -->
+        <div class="collapsible" data-coll="storage">
+          <div class="collapsible-header">
+            <div class="collapsible-icon-wrap">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                <line x1="12" y1="22.08" x2="12" y2="12"/>
+              </svg>
+            </div>
+            <div class="collapsible-title">Storage & usage</div>
+            <svg class="collapsible-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+          <div class="collapsible-body">
+            <p><strong>Storage:</strong> Refrigerate between 4–8°C. Keep tightly sealed.</p>
+            <p><strong>After opening:</strong> Use within 4 weeks. Always use a clean dry knife.</p>
+            <p><strong>Usage ideas:</strong> Spread on toast or rotis · For baking · Tadka for dal · Garnish hot biryanis · Cook paneer butter masala.</p>
+          </div>
+        </div>
+
+        <!-- Reviews -->
+        <div class="section-card reviews-card" id="reviewsCard">
+          <div class="section-label">
+            <span>Customer reviews</span>
+            <span class="section-label-link">See all 12.4k →</span>
+          </div>
+          <div class="reviews-summary-row">
+            <div class="reviews-big">
+              <div class="reviews-big-num">4.6</div>
+              <div class="reviews-big-stars">★★★★★</div>
+              <div class="reviews-big-count">12,400 ratings</div>
+            </div>
+            <div class="reviews-bars">
+              <div class="review-bar-row">
+                <span style="min-width:10px;font-weight:700;color:var(--ink);">5</span>
+                <div class="review-bar-track"><div class="review-bar-fill" style="width:72%;"></div></div>
+                <span style="min-width:30px;text-align:right;">72%</span>
+              </div>
+              <div class="review-bar-row">
+                <span style="min-width:10px;font-weight:700;color:var(--ink);">4</span>
+                <div class="review-bar-track"><div class="review-bar-fill" style="width:18%;"></div></div>
+                <span style="min-width:30px;text-align:right;">18%</span>
+              </div>
+              <div class="review-bar-row">
+                <span style="min-width:10px;font-weight:700;color:var(--ink);">3</span>
+                <div class="review-bar-track"><div class="review-bar-fill amber" style="width:6%;"></div></div>
+                <span style="min-width:30px;text-align:right;">6%</span>
+              </div>
+              <div class="review-bar-row">
+                <span style="min-width:10px;font-weight:700;color:var(--ink);">2</span>
+                <div class="review-bar-track"><div class="review-bar-fill amber" style="width:2%;"></div></div>
+                <span style="min-width:30px;text-align:right;">2%</span>
+              </div>
+              <div class="review-bar-row">
+                <span style="min-width:10px;font-weight:700;color:var(--ink);">1</span>
+                <div class="review-bar-track"><div class="review-bar-fill red" style="width:2%;"></div></div>
+                <span style="min-width:30px;text-align:right;">2%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="review-item">
+            <div class="review-row1">
+              <div class="review-avatar">P</div>
+              <div class="review-name">Priya M.</div>
+              <span class="review-rating-pill">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" style="color:var(--gold);"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                5
+              </span>
+              <span class="review-time">3 days ago</span>
+            </div>
+            <div class="review-text">Best butter for Indian cooking. Always fresh on LocalBites — was at my door in 22 min!</div>
+            <div class="review-helpful">👍 24 found this helpful</div>
+          </div>
+
+          <div class="review-item">
+            <div class="review-row1">
+              <div class="review-avatar">A</div>
+              <div class="review-name">Arjun S.</div>
+              <span class="review-rating-pill">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" style="color:var(--gold);"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                5
+              </span>
+              <span class="review-time">1 week ago</span>
+            </div>
+            <div class="review-text">Reliable, fresh, never an off batch. Cold-chain delivery actually works — pack was still cool when it arrived in Koramangala.</div>
+            <div class="review-photos" id="reviewPhotos" style="display:none;">
+              <div class="review-photo">🧈</div>
+              <div class="review-photo">🥪</div>
+            </div>
+            <div class="review-helpful">👍 18 found this helpful</div>
+          </div>
+
+          <div class="review-item" id="thirdReview" style="display:none;">
+            <div class="review-row1">
+              <div class="review-avatar">R</div>
+              <div class="review-name">Rohan K.</div>
+              <span class="review-rating-pill">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" style="color:var(--gold);"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                4
+              </span>
+              <span class="review-time">2 weeks ago</span>
+            </div>
+            <div class="review-text">Good butter, classic Amul taste. Family of 4 — the 1 kg pack lasts about 3 weeks. Wish there was an unsalted variant on instant delivery.</div>
+            <div class="review-helpful">👍 9 found this helpful</div>
+          </div>
+        </div>
+
+        <!-- Similar products -->
+        <div class="section-card">
+          <div class="section-label">
+            <span>You might also like</span>
+            <span class="section-label-link">View all →</span>
+          </div>
+        </div>
+        <div class="similar-scroll">
+          <div class="similar-card">
+            <div class="similar-img">
+              🧈
+              <button class="similar-add">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+            <div class="similar-body">
+              <div class="similar-name">Amul Unsalted Butter</div>
+              <div class="similar-weight">500 g</div>
+              <div class="similar-price">₹250</div>
+            </div>
+          </div>
+          <div class="similar-card">
+            <div class="similar-img dairy2">
+              🥛
+              <button class="similar-add">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+            <div class="similar-body">
+              <div class="similar-name">Mother Dairy Yellow Butter</div>
+              <div class="similar-weight">500 g</div>
+              <div class="similar-price">₹240</div>
+            </div>
+          </div>
+          <div class="similar-card">
+            <div class="similar-img bakery">
+              🧀
+              <button class="similar-add">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+            <div class="similar-body">
+              <div class="similar-name">Amul Cheese Slices</div>
+              <div class="similar-weight">100 g · 5 pcs</div>
+              <div class="similar-price">₹105</div>
+            </div>
+          </div>
+          <div class="similar-card">
+            <div class="similar-img">
+              🥄
+              <button class="similar-add">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+            <div class="similar-body">
+              <div class="similar-name">Mother Dairy Cow Ghee</div>
+              <div class="similar-weight">500 ml</div>
+              <div class="similar-price">₹360</div>
+            </div>
+          </div>
+          <div class="similar-card">
+            <div class="similar-img veg">
+              🧴
+              <button class="similar-add">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+            <div class="similar-body">
+              <div class="similar-name">Saffola Olive Oil</div>
+              <div class="similar-weight">1 L</div>
+              <div class="similar-price">₹980</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="height: 24px;"></div>
+
+      </div>
+
+      <!-- Sticky bottom action bar -->
+      <div class="action-bar">
+        <div class="action-savings-strip" id="savingsStrip">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--forest);">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+          <span>You save <strong id="savingsAmount">₹15</strong> on this pack</span>
+        </div>
+        <div class="action-bar-row">
+          <div class="action-info">
+            <div class="action-info-line1">Total</div>
+            <div class="action-info-line2" id="actionTotal">₹245</div>
+            <div class="action-info-line3" id="actionLine3"><strong>500 g</strong> · 1 unit</div>
+          </div>
+          <div id="actionRight">
+            <button class="add-cart-btn" id="addCartBtn">
+              ADD TO CART
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M13 5l7 7-7 7"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.4.1 + 9.4.2 alignment:</strong>
+  <strong>Image gallery</strong> with position dots + counter · <strong>Variant selector</strong> (100g/200g/500g/1kg) · price + stock per variant · <strong>Freshness label on perishables</strong> · "Only X left" limited stock badge · <strong>Quantity max 10 per item</strong> · OOS state with Notify Me · Cold-chain delivery + FSSAI verified · Nutritional info · Customer reviews with rating breakdown · Similar products carousel
+</div>
+
+<script>
+  // ── Variant data ──
+  const variants = {
+    '100g': { weight: '100 g', price: 52, oldPrice: null, discount: 0, stock: 'available' },
+    '200g': { weight: '200 g', price: 98, oldPrice: null, discount: 0, stock: 'available' },
+    '500g': { weight: '500 g', price: 245, oldPrice: 260, discount: 8, stock: 'available' },
+    '1kg':  { weight: '1 kg',  price: 468, oldPrice: 520, discount: 10, stock: 'lowstock', stockLeft: 4 },
+  };
+
+  // ── State ──
+  let activeScenario = 'default';
+  let selectedVariant = '500g';
+  let cartQty = 0;
+  let galleryIndex = 0;
+
+  // ── Refs ──
+  const headPrice = document.getElementById('headPrice');
+  const headOldPrice = document.getElementById('headOldPrice');
+  const headDiscount = document.getElementById('headDiscount');
+  const headWeight = document.getElementById('headWeight');
+  const headName = document.getElementById('headName');
+  const headBrand = document.getElementById('headBrand');
+  const headCategory = document.getElementById('headCategory');
+  const variantRow = document.getElementById('variantRow');
+  const freshChip = document.getElementById('freshChip');
+  const urgencyStrip = document.getElementById('urgencyStrip');
+  const oosBanner = document.getElementById('oosBanner');
+  const galleryOos = document.getElementById('galleryOos');
+  const galleryTrack = document.getElementById('galleryTrack');
+  const galleryDots = document.getElementById('galleryDots');
+  const galleryIndexEl = document.getElementById('galleryIndex');
+  const reviewPhotos = document.getElementById('reviewPhotos');
+  const thirdReview = document.getElementById('thirdReview');
+  const reviewsCard = document.getElementById('reviewsCard');
+  const actionTotal = document.getElementById('actionTotal');
+  const actionLine3 = document.getElementById('actionLine3');
+  const actionRight = document.getElementById('actionRight');
+  const savingsStrip = document.getElementById('savingsStrip');
+  const savingsAmount = document.getElementById('savingsAmount');
+  const cartBadge = document.getElementById('cartBadge');
+  const favBtn = document.getElementById('favBtn');
+  const favIcon = document.getElementById('favIcon');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Variant selection ──
+  function selectVariant(variantId) {
+    selectedVariant = variantId;
+    document.querySelectorAll('.variant').forEach(v => v.classList.remove('selected'));
+    const el = document.querySelector(`[data-variant="${variantId}"]`);
+    if (el) el.classList.add('selected');
+
+    const v = variants[variantId];
+    headPrice.textContent = `₹${v.price}`;
+    headWeight.textContent = v.weight;
+
+    if (v.oldPrice) {
+      headOldPrice.textContent = `₹${v.oldPrice}`;
+      headOldPrice.style.display = '';
+      headDiscount.textContent = `${v.discount}% OFF`;
+      headDiscount.style.display = '';
+    } else {
+      headOldPrice.style.display = 'none';
+      headDiscount.style.display = 'none';
+    }
+
+    updateActionBar();
+  }
+
+  variantRow.addEventListener('click', (e) => {
+    const v = e.target.closest('.variant');
+    if (!v || v.classList.contains('oos')) return;
+    selectVariant(v.getAttribute('data-variant'));
+  });
+
+  // ── Action bar update ──
+  function updateActionBar() {
+    const v = variants[selectedVariant];
+    const total = v.price * Math.max(cartQty, 1);
+    const qty = cartQty || 1;
+
+    actionTotal.textContent = `₹${total.toLocaleString('en-IN')}`;
+    actionLine3.innerHTML = `<strong>${v.weight}</strong> · ${qty} unit${qty === 1 ? '' : 's'}`;
+
+    if (v.oldPrice) {
+      const savings = (v.oldPrice - v.price) * qty;
+      savingsAmount.textContent = `₹${savings}`;
+      savingsStrip.classList.add('visible');
+    } else {
+      savingsStrip.classList.remove('visible');
+    }
+
+    // Update right side: ADD button vs Stepper vs Notify
+    if (activeScenario === 'oos') {
+      actionRight.innerHTML = `
+        <button class="notify-cart-btn" id="notifyBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 01-3.46 0"/>
+          </svg>
+          NOTIFY ME
+        </button>
+      `;
+      document.getElementById('notifyBtn').addEventListener('click', () => {
+        showToast(`We'll notify you when this is back in stock`, 'success');
+      });
+    } else if (cartQty > 0) {
+      actionRight.innerHTML = `
+        <div class="qty-stepper-large">
+          <button data-qty-action="dec">−</button>
+          <span class="qty-val">${cartQty}</span>
+          <button data-qty-action="inc">+</button>
+        </div>
+      `;
+      document.querySelectorAll('[data-qty-action]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const action = btn.getAttribute('data-qty-action');
+          if (action === 'inc') {
+            if (cartQty < 10) {
+              cartQty++;
+              updateActionBar();
+              updateCartBadge();
+            } else showToast('Maximum 10 per item', 'warn');
+          } else {
+            cartQty--;
+            if (cartQty < 0) cartQty = 0;
+            updateActionBar();
+            updateCartBadge();
+          }
+        });
+      });
+    } else {
+      actionRight.innerHTML = `
+        <button class="add-cart-btn" id="addCartBtn">
+          ADD TO CART
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 5l7 7-7 7"/>
+          </svg>
+        </button>
+      `;
+      document.getElementById('addCartBtn').addEventListener('click', () => {
+        cartQty = 1;
+        updateActionBar();
+        updateCartBadge();
+        showToast(`Added to cart`, 'success');
+      });
+    }
+  }
+
+  function updateCartBadge() {
+    if (cartQty > 0) {
+      cartBadge.textContent = cartQty;
+      cartBadge.style.display = '';
+    } else {
+      cartBadge.style.display = 'none';
+    }
+  }
+
+  // ── Gallery ──
+  function setGalleryIndex(idx) {
+    galleryIndex = idx;
+    galleryTrack.style.transform = `translateX(-${idx * 100}%)`;
+    document.querySelectorAll('.gallery-dot').forEach((dot, i) => {
+      dot.classList.toggle('active', i === idx);
+    });
+    galleryIndexEl.textContent = idx + 1;
+  }
+
+  // Click on dots
+  galleryDots.addEventListener('click', (e) => {
+    const idx = Array.from(galleryDots.children).indexOf(e.target);
+    if (idx >= 0) setGalleryIndex(idx);
+  });
+
+  // Swipe-style: tap left/right halves
+  galleryTrack.addEventListener('click', (e) => {
+    const rect = galleryTrack.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    if (x < rect.width / 2) {
+      if (galleryIndex > 0) setGalleryIndex(galleryIndex - 1);
+    } else {
+      if (galleryIndex < 4) setGalleryIndex(galleryIndex + 1);
+    }
+  });
+
+  // ── Collapsibles ──
+  document.querySelectorAll('.collapsible-header').forEach(header => {
+    header.addEventListener('click', () => {
+      header.parentElement.classList.toggle('open');
+    });
+  });
+
+  // ── Top buttons ──
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to listing'));
+  document.getElementById('shareBtn').addEventListener('click', () => showToast('Share sheet opens here'));
+  document.getElementById('cartBtn').addEventListener('click', () => showToast('→ Grocery cart (Screen 16)'));
+  favBtn.addEventListener('click', () => {
+    const isActive = favBtn.classList.toggle('active-fav');
+    if (isActive) {
+      favBtn.style.color = 'var(--danger)';
+      favIcon.setAttribute('fill', 'currentColor');
+      showToast('Saved to favourites', 'success');
+    } else {
+      favBtn.style.color = '';
+      favIcon.setAttribute('fill', 'none');
+      showToast('Removed from favourites');
+    }
+  });
+
+  // ── Similar product cards ──
+  document.querySelectorAll('.similar-card').forEach(card => {
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('.similar-add')) return;
+      const name = card.querySelector('.similar-name').textContent;
+      showToast(`→ ${name} detail`);
+    });
+  });
+  document.querySelectorAll('.similar-add').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const name = btn.closest('.similar-card').querySelector('.similar-name').textContent;
+      showToast(`${name} added`, 'success');
+    });
+  });
+
+  document.querySelectorAll('.section-label-link').forEach(link => {
+    link.addEventListener('click', () => showToast('→ Full list'));
+  });
+
+  // ── Scenarios ──
+  function reset() {
+    activeScenario = 'default';
+    cartQty = 0;
+    galleryIndex = 0;
+    setGalleryIndex(0);
+    selectVariant('500g');
+    updateCartBadge();
+    freshChip.style.display = 'none';
+    urgencyStrip.classList.remove('visible');
+    oosBanner.classList.remove('visible');
+    galleryOos.classList.remove('visible');
+    reviewPhotos.style.display = 'none';
+    thirdReview.style.display = 'none';
+    favBtn.classList.remove('active-fav');
+    favBtn.style.color = '';
+    favIcon.setAttribute('fill', 'none');
+    bodyScroll.scrollTop = 0;
+
+    // Reset variants visuals
+    document.querySelectorAll('.variant').forEach(v => v.classList.remove('oos'));
+
+    // Reset header content to Amul Butter
+    headBrand.textContent = 'Amul';
+    headCategory.textContent = 'Butter & Cream';
+    headName.textContent = 'Amul Butter Salted';
+  }
+
+  function runScenario(scenario) {
+    reset();
+    activeScenario = scenario;
+
+    if (scenario === 'default') {
+      // Just default
+    }
+    else if (scenario === 'variant') {
+      setTimeout(() => {
+        selectVariant('1kg');
+        showToast('Switched to 1 kg pack — better value', 'success');
+      }, 400);
+    }
+    else if (scenario === 'fresh') {
+      // Switch product context: Britannia Curd
+      headBrand.textContent = 'Britannia';
+      headCategory.textContent = 'Curd';
+      headName.textContent = 'Britannia Fresh Curd';
+      freshChip.style.display = 'inline-flex';
+      setTimeout(() => showToast('Made today · Best before today + 3 days', 'success'), 400);
+    }
+    else if (scenario === 'low-stock') {
+      urgencyStrip.classList.add('visible');
+      // Force select 1kg (low stock)
+      setTimeout(() => {
+        selectVariant('1kg');
+        showToast('Only 4 left — order soon!', 'warn');
+      }, 400);
+    }
+    else if (scenario === 'in-cart') {
+      cartQty = 3;
+      updateActionBar();
+      updateCartBadge();
+      setTimeout(() => showToast('3 units in cart · You save ₹45', 'success'), 200);
+    }
+    else if (scenario === 'oos') {
+      oosBanner.classList.add('visible');
+      galleryOos.classList.add('visible');
+      // Mark all variants as OOS visually
+      document.querySelectorAll('.variant').forEach(v => v.classList.add('oos'));
+      updateActionBar();
+      bodyScroll.scrollTop = 0;
+      setTimeout(() => showToast('Currently unavailable — try similar items below'), 200);
+    }
+    else if (scenario === 'reviews') {
+      reviewPhotos.style.display = 'flex';
+      thirdReview.style.display = 'block';
+      setTimeout(() => {
+        reviewsCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 200);
+    }
+    else if (scenario === 'gallery') {
+      // Auto-cycle the gallery to index 3
+      let i = 0;
+      const interval = setInterval(() => {
+        i++;
+        if (i > 3) {
+          clearInterval(interval);
+          return;
+        }
+        setGalleryIndex(i);
+      }, 600);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('default');
+</script>
+
+</body>
+</html>

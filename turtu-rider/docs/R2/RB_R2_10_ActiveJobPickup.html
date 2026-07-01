@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turtu Rider — R2 — Active Job · Navigate to Pickup</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight:'#001D2F', forest:'#008D67', pine:'#306B30', steel:'#33617E',
+    slate:'#5C8198', amber:'#FFC01F', gold:'#DE980D', sage:'#92CAAF',
+    frost:'#DEF3DF', mist:'#E1E4EC', paper:'#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E; --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF; --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ font-family:'DM Sans',sans-serif; background:#15181B; min-height:100vh; padding:32px 16px 80px; color:white; }
+  .toolbar{ max-width:1100px; margin:0 auto 28px; background:#25282B; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px 22px; }
+  .toolbar-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .toolbar-title{ font-family:'Fraunces',serif; font-size:19px; font-weight:500; color:white; }
+  .toolbar-meta{ font-size:11px; color:rgba(255,255,255,0.45); margin-left:auto; }
+  .toolbar-meta span{ color:var(--amber); font-weight:600; }
+  .toolbar-section{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.06); }
+  .toolbar-label{ font-size:10px; font-weight:700; color:rgba(255,255,255,0.4); letter-spacing:0.1em; text-transform:uppercase; margin-right:6px; }
+  .scenario-btn{ background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:500; font-family:'DM Sans',sans-serif; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .scenario-btn:hover{ background:rgba(255,255,255,0.09); color:white; border-color:rgba(255,255,255,0.18); }
+  .scenario-btn.active{ background:var(--forest); color:white; border-color:var(--forest); box-shadow:0 2px 12px rgba(0,141,103,0.35); }
+  .scenario-btn.warn.active{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+  .scenario-btn.danger.active{ background:var(--danger); border-color:var(--danger); }
+  .replay-btn{ background:rgba(255,192,31,0.12); color:var(--amber); border:1px solid rgba(255,192,31,0.3); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:600; font-family:'DM Sans',sans-serif; cursor:pointer; margin-left:auto; }
+  .phone-wrap{ display:flex; justify-content:center; perspective:1200px; }
+  .phone{ width:390px; height:844px; background:var(--paper); border-radius:50px; border:11px solid #0a0c0e; overflow:hidden; position:relative; box-shadow:inset 0 0 0 2px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.6), 0 60px 120px rgba(0,0,0,0.4); }
+  .phone::before{ content:''; position:absolute; top:11px; left:50%; transform:translateX(-50%); width:122px; height:32px; background:#0a0c0e; border-radius:0 0 18px 18px; z-index:100; }
+  .status-bar{ position:absolute; top:0; left:0; right:0; height:47px; display:flex; align-items:center; justify-content:space-between; padding:0 32px; z-index:50; font-size:14px; font-weight:600; color:var(--ink); }
+  .status-bar-icons{ display:flex; align-items:center; gap:5px; }
+  .screen{ position:absolute; inset:0; background:var(--paper); overflow:hidden; display:flex; flex-direction:column; }
+
+  /* MAP area (placeholder) */
+  .map{ position:absolute; inset:0; background:linear-gradient(135deg, #E8F0E5 0%, #DCE8D9 100%); overflow:hidden; }
+  .map-grid{ position:absolute; inset:0; background-image:linear-gradient(0deg, rgba(0,29,47,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(0,29,47,0.05) 1px, transparent 1px); background-size:30px 30px; }
+  /* fake roads */
+  .road{ position:absolute; background:#fff; opacity:0.85; }
+  .road.h1{ top:30%; left:0; right:0; height:14px; }
+  .road.h2{ top:62%; left:0; right:0; height:20px; }
+  .road.v1{ left:24%; top:0; bottom:0; width:16px; }
+  .road.v2{ left:68%; top:0; bottom:0; width:12px; }
+  .road.diag{ top:40%; left:-10%; width:130%; height:11px; transform:rotate(18deg); }
+  .park{ position:absolute; top:68%; left:30%; width:120px; height:90px; background:#C9E3C4; border-radius:14px; opacity:0.8; }
+
+  /* route line you -> pickup */
+  .route-svg{ position:absolute; inset:0; z-index:2; pointer-events:none; }
+  .route-path{ fill:none; stroke:var(--forest); stroke-width:5; stroke-linecap:round; stroke-dasharray:8 9; animation:dash 1s linear infinite; }
+  @keyframes dash{ to{ stroke-dashoffset:-34; } }
+  .route-glow{ fill:none; stroke:rgba(0,141,103,0.25); stroke-width:12; stroke-linecap:round; }
+
+  .pin{ position:absolute; transform:translate(-50%,-100%); z-index:3; display:flex; flex-direction:column; align-items:center; }
+  .pin-bubble{ padding:5px 11px; border-radius:999px; font-size:11px; font-weight:700; color:white; white-space:nowrap; box-shadow:0 4px 12px rgba(0,0,0,0.2); }
+  .pin-tip{ width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid; margin-top:-1px; }
+  .pin.you{ left:50%; top:78%; }
+  .pin.you .pin-bubble{ background:var(--slate); } .pin.you .pin-tip{ border-top-color:var(--slate); }
+  .pin.pickup{ left:33%; top:30%; }
+  .pin.pickup .pin-bubble{ background:var(--amber); color:var(--ink); } .pin.pickup .pin-tip{ border-top-color:var(--amber); }
+  .you-dot{ position:absolute; left:50%; top:78%; transform:translate(-50%,-50%); width:18px; height:18px; z-index:3; }
+  .you-dot::before{ content:''; position:absolute; inset:0; border-radius:50%; background:var(--steel); border:3px solid white; box-shadow:0 2px 6px rgba(0,0,0,0.3); }
+  .you-dot::after{ content:''; position:absolute; inset:-8px; border-radius:50%; background:rgba(51,97,126,0.25); animation:ripple 2s ease-out infinite; }
+  @keyframes ripple{ 0%{transform:scale(0.6);opacity:0.8;} 100%{transform:scale(1.6);opacity:0;} }
+
+  /* top bar over map */
+  .map-top{ position:absolute; top:47px; left:0; right:0; padding:10px 14px; display:flex; align-items:center; gap:10px; z-index:20; }
+  .map-back{ width:42px; height:42px; border-radius:13px; background:white; box-shadow:0 4px 14px rgba(0,0,0,0.12); display:flex; align-items:center; justify-content:center; color:var(--ink); cursor:pointer; flex-shrink:0; }
+  .map-back:active{ transform:scale(0.94); }
+  .nav-banner{ flex:1; background:var(--ink); color:white; border-radius:14px; padding:10px 14px; box-shadow:0 6px 18px rgba(0,0,0,0.2); display:flex; align-items:center; gap:11px; }
+  .nav-turn{ width:34px; height:34px; border-radius:10px; background:var(--forest); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .nav-instr{ font-size:13.5px; font-weight:700; line-height:1.2; }
+  .nav-dist{ font-size:11px; color:rgba(255,255,255,0.6); margin-top:1px; font-family:'JetBrains Mono',monospace; }
+
+  /* location-delayed chip */
+  .delay-chip{ position:absolute; top:108px; left:50%; transform:translateX(-50%); z-index:20; display:none; align-items:center; gap:7px; background:var(--gold); color:var(--ink); font-size:11.5px; font-weight:700; padding:7px 13px; border-radius:999px; box-shadow:0 6px 18px rgba(0,0,0,0.18); }
+  .delay-chip.show{ display:flex; }
+
+  /* ===== FLOATING STATUS BAR (collapsed) — the Req 2 centrepiece ===== */
+  .float-bar{ position:absolute; left:12px; right:12px; bottom:14px; z-index:30; background:white; border-radius:18px; box-shadow:0 12px 36px rgba(0,0,0,0.22); cursor:pointer; overflow:hidden; transition:all 0.3s cubic-bezier(0.34,1.2,0.64,1); }
+  .float-collapsed{ display:flex; align-items:center; gap:12px; padding:13px 15px; }
+  .fc-ico{ width:44px; height:44px; border-radius:13px; background:var(--frost); color:var(--forest); display:flex; align-items:center; justify-content:center; flex-shrink:0; position:relative; }
+  .fc-ico .live-dot{ position:absolute; top:-2px; right:-2px; width:11px; height:11px; border-radius:50%; background:var(--forest); border:2px solid white; }
+  .fc-ico .live-dot::after{ content:''; position:absolute; inset:-3px; border-radius:50%; background:rgba(0,141,103,0.4); animation:pulse2 1.4s ease-out infinite; }
+  @keyframes pulse2{ 0%{transform:scale(0.7);opacity:0.8;} 100%{transform:scale(1.7);opacity:0;} }
+  .fc-info{ flex:1; min-width:0; }
+  .fc-status{ font-size:10px; font-weight:700; color:var(--forest); letter-spacing:0.06em; text-transform:uppercase; }
+  .fc-title{ font-size:14.5px; font-weight:700; color:var(--ink); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fc-eta{ text-align:right; flex-shrink:0; }
+  .fc-eta-num{ font-family:'Fraunces',serif; font-size:18px; font-weight:600; color:var(--ink); line-height:1; }
+  .fc-eta-lbl{ font-size:9.5px; color:var(--slate); margin-top:2px; }
+  .fc-chevron{ flex-shrink:0; color:var(--slate); transition:transform 0.3s; }
+  .float-bar.expanded .fc-chevron{ transform:rotate(180deg); }
+
+  /* expanded panel */
+  .float-expanded{ max-height:0; opacity:0; transition:max-height 0.35s ease, opacity 0.25s; overflow:hidden; }
+  .float-bar.expanded .float-expanded{ max-height:460px; opacity:1; }
+  .fe-inner{ padding:0 15px 15px; }
+  .fe-divider{ height:1px; background:var(--mist); margin:4px 0 14px; }
+
+  /* vendor card */
+  .vendor{ display:flex; align-items:center; gap:12px; }
+  .vendor-logo{ width:50px; height:50px; border-radius:13px; background:linear-gradient(135deg,#E8612C,#C94A1B); color:white; display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-size:18px; font-weight:600; flex-shrink:0; }
+  .vendor-info{ flex:1; min-width:0; }
+  .vendor-name{ font-size:15px; font-weight:700; color:var(--ink); }
+  .vendor-addr{ font-size:11.5px; color:var(--slate); margin-top:2px; line-height:1.35; }
+  .vendor-meta{ display:flex; gap:10px; margin-top:5px; }
+  .vm{ font-size:10.5px; color:var(--steel); font-family:'JetBrains Mono',monospace; }
+  .vm strong{ color:var(--ink); }
+  .call-btn{ width:46px; height:46px; border-radius:13px; background:var(--forest); color:white; display:flex; align-items:center; justify-content:center; flex-shrink:0; cursor:pointer; border:none; }
+  .call-btn:active{ transform:scale(0.94); }
+
+  /* order summary mini */
+  .order-mini{ background:var(--paper); border-radius:13px; padding:12px 13px; margin-top:13px; }
+  .om-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:9px; }
+  .om-id{ font-size:11px; font-weight:700; color:var(--ink); font-family:'JetBrains Mono',monospace; }
+  .om-earn{ font-size:12px; font-weight:700; color:var(--forest); }
+  .om-line{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--steel); padding:3px 0; }
+  .om-line .q{ font-family:'JetBrains Mono',monospace; font-weight:700; color:var(--ink); }
+
+  /* full route legs mini */
+  .fe-legs{ margin-top:13px; }
+  .fl{ display:flex; gap:10px; }
+  .fl-rail{ display:flex; flex-direction:column; align-items:center; flex-shrink:0; padding-top:2px; }
+  .fl-dot{ width:11px; height:11px; border-radius:50%; }
+  .fl-dot.you{ background:var(--slate); } .fl-dot.pickup{ background:var(--amber); } .fl-dot.drop{ background:var(--forest); }
+  .fl-line{ width:2px; flex:1; min-height:18px; background:repeating-linear-gradient(var(--mist) 0 3px, transparent 3px 6px); margin:2px 0; }
+  .fl-body{ flex:1; padding-bottom:8px; }
+  .fl-role{ font-size:10px; font-weight:700; color:var(--slate); text-transform:uppercase; }
+  .fl-name{ font-size:12.5px; font-weight:600; color:var(--ink); }
+
+  /* primary action inside expanded */
+  .fe-cta{ width:100%; height:52px; border:none; border-radius:14px; background:var(--forest); color:white; font-size:15px; font-weight:700; cursor:pointer; margin-top:14px; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .fe-cta:active{ transform:scale(0.98); }
+  .fe-cta.arrived{ background:var(--amber); color:var(--ink); }
+
+  .toast{ position:absolute; left:50%; bottom:200px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:white; padding:11px 18px; border-radius:12px; font-size:13px; font-weight:500; z-index:80; opacity:0; transition:all 0.3s; box-shadow:0 10px 30px rgba(0,0,0,0.3); white-space:nowrap; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.warn{ background:var(--gold); color:var(--ink); }
+  .toast.success{ background:var(--forest); }
+
+  .prd-card{ max-width:1100px; margin:26px auto 0; background:#1d2024; border:1px solid rgba(255,255,255,0.08); border-left:3px solid var(--amber); border-radius:10px; padding:16px 20px; font-size:12.5px; line-height:1.7; color:rgba(255,255,255,0.7); }
+  .prd-card strong{ color:var(--amber); font-weight:600; }
+</style>
+</head>
+<body>
+
+<!-- DEV TOOLBAR -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Rider · Active Job · Navigate to Pickup</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint R2 · Screen 10 of 19 · Duty &amp; Job Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>Flow R2 · Req 2</span> · 6 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="collapsed">📍 En route (collapsed bar)</button>
+    <button class="scenario-btn" data-scenario="expanded">⬆️ Bar expanded</button>
+    <button class="scenario-btn" data-scenario="approaching">🛵 Approaching</button>
+    <button class="scenario-btn" data-scenario="arrived">✅ Arrived at pickup</button>
+    <button class="scenario-btn warn" data-scenario="delayed">📡 Location delayed</button>
+    <button class="scenario-btn" data-scenario="proceed">➡️ Confirm pickup</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<div class="phone-wrap">
+  <div class="phone">
+    <div class="status-bar">
+      <span>9:43</span>
+      <div class="status-bar-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="#001D2F"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="4" width="3" height="8" rx="1"/><rect x="9" y="2" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="#001D2F"><path d="M8 2.5c2.1 0 4 .8 5.4 2.1l1.3-1.3C13 1.4 10.6.5 8 .5S3 1.4 1.3 3.3l1.3 1.3C4 3.3 5.9 2.5 8 2.5z" opacity="0.9"/><path d="M8 6c1.1 0 2.1.4 2.8 1.2l1.3-1.3C11 4.7 9.6 4 8 4s-3 .7-4.1 1.9l1.3 1.3C5.9 6.4 6.9 6 8 6z"/><circle cx="8" cy="10" r="1.6"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="1" y="1" width="21" height="10" rx="2.5" stroke="#001D2F" stroke-opacity="0.5"/><rect x="2.5" y="2.5" width="16" height="7" rx="1.5" fill="#001D2F"/><rect x="23" y="4" width="1.5" height="4" rx="0.75" fill="#001D2F" fill-opacity="0.6"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+      <!-- MAP -->
+      <div class="map">
+        <div class="map-grid"></div>
+        <div class="road v1"></div><div class="road v2"></div>
+        <div class="road h1"></div><div class="road h2"></div>
+        <div class="road diag"></div>
+        <div class="park"></div>
+        <svg class="route-svg" viewBox="0 0 390 700" preserveAspectRatio="none">
+          <path class="route-glow" d="M195 545 C 150 470, 170 360, 130 210"/>
+          <path class="route-path" d="M195 545 C 150 470, 170 360, 130 210"/>
+        </svg>
+        <div class="you-dot"></div>
+        <div class="pin you"><div class="pin-bubble">You</div><div class="pin-tip"></div></div>
+        <div class="pin pickup"><div class="pin-bubble">Meghana Foods</div><div class="pin-tip"></div></div>
+      </div>
+
+      <!-- top nav banner -->
+      <div class="map-top">
+        <div class="map-back">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="nav-banner">
+          <div class="nav-turn" id="navTurn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 20V9a3 3 0 0 1 3-3h6M18 6l-3-3M18 6l-3 3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div class="nav-instr" id="navInstr">Turn right onto 80ft Road</div>
+            <div class="nav-dist" id="navDist">in 300 m · to Meghana Foods</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- location delayed chip -->
+      <div class="delay-chip" id="delayChip">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 8v4M12 16v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/></svg>
+        GPS update delayed · showing last location
+      </div>
+
+      <!-- ===== FLOATING STATUS BAR ===== -->
+      <div class="float-bar" id="floatBar">
+        <!-- collapsed strip -->
+        <div class="float-collapsed" id="floatCollapsed">
+          <div class="fc-ico">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" id="fcIcoSvg"><path d="M5 3v8a3 3 0 0 0 6 0V3M8 3v18M16 3c-1.5 0-2 2-2 5s.5 4 2 4 2-1 2-4-.5-5-2-5zM16 16v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="live-dot"></span>
+          </div>
+          <div class="fc-info">
+            <div class="fc-status" id="fcStatus">Go to pickup</div>
+            <div class="fc-title" id="fcTitle">Meghana Foods · #LB28A4F71</div>
+          </div>
+          <div class="fc-eta">
+            <div class="fc-eta-num" id="fcEtaNum">4 min</div>
+            <div class="fc-eta-lbl">to pickup</div>
+          </div>
+          <div class="fc-chevron">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M7 14l5-5 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </div>
+
+        <!-- expanded panel -->
+        <div class="float-expanded" id="floatExpanded">
+          <div class="fe-inner">
+            <div class="fe-divider"></div>
+
+            <div class="vendor">
+              <div class="vendor-logo">M</div>
+              <div class="vendor-info">
+                <div class="vendor-name">Meghana Foods</div>
+                <div class="vendor-addr">Koramangala 5th Block, 80ft Road</div>
+                <div class="vendor-meta"><span class="vm">FSSAI <strong>12345</strong></span><span class="vm"><strong>1.4 km</strong> away</span></div>
+              </div>
+              <button class="call-btn" id="callVendor">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 4h3l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+
+            <div class="order-mini">
+              <div class="om-head"><span class="om-id">Order #LB28A4F71</span><span class="om-earn">You earn ₹68</span></div>
+              <div class="om-line"><span class="q">1×</span> Chicken Biryani (Boneless)</div>
+              <div class="om-line"><span class="q">2×</span> Butter Naan</div>
+              <div class="om-line"><span class="q">1×</span> Paneer Tikka</div>
+            </div>
+
+            <div class="fe-legs">
+              <div class="fl">
+                <div class="fl-rail"><div class="fl-dot you"></div><div class="fl-line"></div></div>
+                <div class="fl-body"><div class="fl-role">You → Pickup · 1.4 km</div><div class="fl-name">Meghana Foods</div></div>
+              </div>
+              <div class="fl">
+                <div class="fl-rail"><div class="fl-dot drop"></div></div>
+                <div class="fl-body"><div class="fl-role">Pickup → Drop · 2.8 km</div><div class="fl-name">Arjun Sharma · Koramangala 1st Block</div></div>
+              </div>
+            </div>
+
+            <button class="fe-cta" id="feCta">I've reached the restaurant</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<div class="prd-card">
+  <strong>Rider Active Job · Navigate to Pickup — alignment:</strong>
+  Map placeholder with live <strong>you→pickup route</strong>, turn banner and rider dot. The Req 2 centrepiece: a <strong>collapsible floating status bar</strong> — collapsed strip (status + vendor + ETA) that <strong>taps to expand the full job</strong> (vendor card with call button, order summary, both-leg route, action CTA). States: en route · approaching · <strong>arrived at pickup</strong> (CTA → confirm) · <strong>GPS-delayed</strong> note. PRD Flow R2.
+</div>
+
+<script>
+  const el=id=>document.getElementById(id);
+  const floatBar=el('floatBar'), floatCollapsed=el('floatCollapsed');
+  const fcStatus=el('fcStatus'), fcTitle=el('fcTitle'), fcEtaNum=el('fcEtaNum');
+  const navInstr=el('navInstr'), navDist=el('navDist'), delayChip=el('delayChip');
+  const feCta=el('feCta'), toast=el('toast');
+  const scenarioBtns=document.querySelectorAll('.scenario-btn'); const replayBtn=el('replayBtn');
+  let seq=[], toastTimer=null;
+
+  function showToast(msg,type='default'){ toast.textContent=msg; toast.className='toast '+(type==='default'?'':type); void toast.offsetWidth; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2400); }
+  function clearSeq(){ seq.forEach(t=>{clearTimeout(t);clearInterval(t);}); seq=[]; }
+  function expand(on){ floatBar.classList.toggle('expanded',on); }
+
+  function setArrived(arrived){
+    if(arrived){
+      fcStatus.textContent='Arrived at pickup'; fcEtaNum.textContent='Now'; 
+      el('navInstr').textContent="You've arrived at Meghana Foods"; el('navDist').textContent='Collect the order and confirm pickup';
+      feCta.textContent="Confirm pickup"; feCta.classList.add('arrived');
+    } else {
+      fcStatus.textContent='Go to pickup'; feCta.textContent="I've reached the restaurant"; feCta.classList.remove('arrived');
+    }
+  }
+
+  function reset(){
+    clearSeq(); expand(false); delayChip.classList.remove('show');
+    fcStatus.textContent='Go to pickup'; fcTitle.textContent='Meghana Foods · #LB28A4F71'; fcEtaNum.textContent='4 min';
+    navInstr.textContent='Turn right onto 80ft Road'; navDist.textContent='in 300 m · to Meghana Foods';
+    setArrived(false);
+  }
+
+  function runScenario(s){
+    reset();
+    if(s==='collapsed'){ /* default en route, collapsed */ }
+    else if(s==='expanded'){ seq.push(setTimeout(()=>{ expand(true); showToast('Tap the bar to collapse'); },400)); }
+    else if(s==='approaching'){
+      fcEtaNum.textContent='1 min'; navInstr.textContent='Restaurant is ahead on your left'; navDist.textContent='in 120 m · Meghana Foods';
+      seq.push(setTimeout(()=>showToast('Almost at the restaurant'),400));
+    }
+    else if(s==='arrived'){
+      setArrived(true);
+      seq.push(setTimeout(()=>{ expand(true); showToast('You\u2019ve arrived — collect the order','success'); },400));
+    }
+    else if(s==='delayed'){
+      seq.push(setTimeout(()=>{ delayChip.classList.add('show'); fcEtaNum.textContent='~4 min'; showToast('GPS update delayed','warn'); },400));
+    }
+    else if(s==='proceed'){
+      setArrived(true);
+      seq.push(setTimeout(()=>expand(true),300));
+      seq.push(setTimeout(()=>{ feCta.textContent='Confirming…'; },1000));
+      seq.push(setTimeout(()=>{ feCta.innerHTML='Opening pickup confirmation <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; showToast('Next: pickup confirmation (Screen 11)','success'); },1800));
+    }
+  }
+
+  // interactions
+  floatCollapsed.addEventListener('click',()=>expand(!floatBar.classList.contains('expanded')));
+  el('callVendor').addEventListener('click',(e)=>{ e.stopPropagation(); showToast('Calling Meghana Foods…','success'); });
+  feCta.addEventListener('click',(e)=>{ e.stopPropagation();
+    if(feCta.classList.contains('arrived')){ showToast('Opening pickup confirmation (Screen 11)','success'); }
+    else { setArrived(true); showToast('Marked as arrived','success'); }
+  });
+
+  scenarioBtns.forEach(btn=>btn.addEventListener('click',()=>{ scenarioBtns.forEach(b=>b.classList.remove('active')); btn.classList.add('active'); runScenario(btn.dataset.scenario); }));
+  replayBtn.addEventListener('click',()=>{ const a=document.querySelector('.scenario-btn.active'); runScenario(a.dataset.scenario); });
+
+  runScenario('collapsed');
+</script>
+</body>
+</html>

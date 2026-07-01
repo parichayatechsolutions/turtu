@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S02 — Order Confirmed</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: white;
+  }
+  .status-bar.dark { color: var(--ink); }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* ── Hero (top half) ── */
+  .hero {
+    position: relative;
+    padding: 56px 24px 40px;
+    background: linear-gradient(180deg, var(--forest) 0%, var(--pine) 100%);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  /* Decorative atmospheric layer */
+  .hero-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(40px);
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .blob-1 {
+    width: 240px; height: 240px;
+    background: rgba(146,202,175,0.6);
+    top: -60px; right: -40px;
+    animation: blobFloat1 8s ease-in-out infinite;
+  }
+  .blob-2 {
+    width: 180px; height: 180px;
+    background: rgba(255,192,31,0.3);
+    bottom: -40px; left: -30px;
+    animation: blobFloat2 10s ease-in-out infinite;
+  }
+  @keyframes blobFloat1 {
+    0%,100% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(-20px,30px) scale(1.05); }
+  }
+  @keyframes blobFloat2 {
+    0%,100% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(20px,-15px) scale(1.08); }
+  }
+
+  /* Confetti dots */
+  .confetti {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .confetti-dot {
+    position: absolute;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    opacity: 0;
+    animation: confettiFall 2s ease-out forwards;
+  }
+  .confetti-dot:nth-child(1) { background: var(--amber); top: 0; left: 15%; animation-delay: 0.2s; }
+  .confetti-dot:nth-child(2) { background: white; top: 0; left: 35%; animation-delay: 0.4s; }
+  .confetti-dot:nth-child(3) { background: var(--sage); top: 0; left: 55%; animation-delay: 0.1s; width: 6px; height: 6px; }
+  .confetti-dot:nth-child(4) { background: var(--amber); top: 0; left: 75%; animation-delay: 0.3s; }
+  .confetti-dot:nth-child(5) { background: white; top: 0; left: 25%; animation-delay: 0.5s; width: 6px; height: 6px; }
+  .confetti-dot:nth-child(6) { background: var(--sage); top: 0; left: 85%; animation-delay: 0.6s; }
+  .confetti-dot:nth-child(7) { background: var(--amber); top: 0; left: 45%; animation-delay: 0.8s; }
+  .confetti-dot:nth-child(8) { background: white; top: 0; left: 65%; animation-delay: 0.7s; }
+  @keyframes confettiFall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity: 0; }
+    20% { opacity: 1; }
+    100% { transform: translateY(160px) rotate(360deg); opacity: 0; }
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 5;
+    text-align: center;
+  }
+
+  /* ── Animated checkmark ── */
+  .check-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 18px;
+  }
+  .check-circle {
+    width: 110px; height: 110px;
+    background: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow:
+      0 0 0 10px rgba(255,255,255,0.15),
+      0 0 0 20px rgba(255,255,255,0.06),
+      0 12px 30px rgba(0,141,103,0.4);
+    animation: checkPop 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  @keyframes checkPop {
+    0% { transform: scale(0); opacity: 0; }
+    50% { transform: scale(1.1); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+
+  .check-svg {
+    width: 56px; height: 56px;
+    color: var(--forest);
+  }
+  .check-svg path {
+    stroke-dasharray: 50;
+    stroke-dashoffset: 50;
+    animation: checkDraw 500ms ease-out 350ms forwards;
+  }
+  @keyframes checkDraw {
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* Pulse rings around checkmark */
+  .check-circle::before, .check-circle::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-radius: 50%;
+    animation: pulseRing 2s ease-out infinite;
+  }
+  .check-circle::after { animation-delay: 1s; }
+  @keyframes pulseRing {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+
+  /* Hero text */
+  .hero-title {
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 500;
+    color: white;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    margin-bottom: 6px;
+    animation: textIn 500ms ease-out 200ms both;
+  }
+  .hero-title em { font-style: italic; color: var(--amber); }
+  .hero-sub {
+    font-size: 14px;
+    color: rgba(255,255,255,0.85);
+    line-height: 1.5;
+    margin-bottom: 18px;
+    animation: textIn 500ms ease-out 300ms both;
+  }
+  @keyframes textIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Order ID */
+  .order-id {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: white;
+    padding: 6px 12px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: all 0.15s;
+    animation: textIn 500ms ease-out 400ms both;
+  }
+  .order-id:hover { background: rgba(255,255,255,0.22); }
+  .order-id:active { transform: scale(0.97); }
+  .order-id strong { font-weight: 700; }
+
+  /* ── Body scroll ── */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 0 16px 220px;
+    position: relative;
+    z-index: 2;
+    margin-top: -28px;
+    border-radius: 28px 28px 0 0;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── ETA hero card (overlapping hero) ── */
+  .eta-card {
+    background: white;
+    border-radius: 20px;
+    padding: 18px 18px 16px;
+    margin: 16px 0 0;
+    box-shadow: 0 12px 32px rgba(0,29,47,0.08);
+    border: 1px solid var(--mist);
+    position: relative;
+    overflow: hidden;
+    animation: cardIn 500ms ease-out 500ms both;
+  }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .eta-card::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle, rgba(0,141,103,0.06), transparent 70%);
+    pointer-events: none;
+  }
+  .eta-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 14px;
+    position: relative;
+    z-index: 2;
+  }
+  .eta-icon {
+    width: 48px; height: 48px;
+    background: var(--frost);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--forest);
+    flex-shrink: 0;
+    position: relative;
+  }
+  .eta-icon-pulse {
+    position: absolute;
+    inset: 0;
+    background: var(--forest);
+    border-radius: 14px;
+    opacity: 0.2;
+    animation: etaPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes etaPulse {
+    0%,100% { transform: scale(1); opacity: 0.2; }
+    50% { transform: scale(1.15); opacity: 0; }
+  }
+  .eta-text { flex: 1; min-width: 0; }
+  .eta-label {
+    font-size: 11px;
+    color: var(--slate);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .eta-value {
+    font-family: 'Fraunces', serif;
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+  .eta-value-small {
+    font-size: 14px;
+    color: var(--slate);
+    margin-top: 2px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+  }
+  .eta-value-small strong { color: var(--forest); font-weight: 700; }
+
+  /* Status pill / preparing */
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    background: var(--forest);
+    border-radius: 50%;
+    flex-shrink: 0;
+    animation: pulseDot 1.4s ease-in-out infinite;
+  }
+  @keyframes pulseDot {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.7); }
+  }
+  .status-pill .typing-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: 4px;
+  }
+  .typing-dot {
+    width: 4px; height: 4px;
+    background: var(--slate);
+    border-radius: 50%;
+    animation: typingBounce 1.4s ease-in-out infinite;
+  }
+  .typing-dot:nth-child(1) { animation-delay: 0s; }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typingBounce {
+    0%,80%,100% { transform: translateY(0); opacity: 0.3; }
+    40% { transform: translateY(-3px); opacity: 1; }
+  }
+
+  /* ── Section card ── */
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    margin-top: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    animation: cardIn 500ms ease-out both;
+  }
+  .card:nth-of-type(2) { animation-delay: 600ms; }
+  .card:nth-of-type(3) { animation-delay: 700ms; }
+  .card:nth-of-type(4) { animation-delay: 800ms; }
+
+  .card-section-label {
+    font-size: 11px;
+    color: var(--slate);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+
+  /* Restaurant + items mini */
+  .order-mini {
+    display: flex; align-items: center; gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--mist);
+    margin-bottom: 12px;
+  }
+  .order-mini-img {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, #FFE9A8, #DE980D);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .order-mini-text { flex: 1; min-width: 0; }
+  .order-mini-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 2px;
+  }
+  .order-mini-sub {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.4;
+  }
+  .order-mini-total {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .order-items-list {
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.5;
+  }
+  .order-items-list strong { color: var(--ink); font-weight: 600; }
+  .order-items-list .item-line {
+    display: flex; justify-content: space-between;
+    padding: 2px 0;
+  }
+
+  /* Address card */
+  .addr-row {
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .addr-icon {
+    width: 36px; height: 36px;
+    background: var(--frost);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--forest);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .addr-text { flex: 1; }
+  .addr-label-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 3px;
+  }
+  .addr-label {
+    background: var(--frost);
+    color: var(--pine);
+    border-radius: 5px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  .addr-text-line {
+    font-size: 12px;
+    color: var(--ink);
+    line-height: 1.4;
+    margin-bottom: 4px;
+  }
+  .addr-text-line strong { font-weight: 600; }
+  .addr-extras {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 6px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .addr-extras .dot { width: 3px; height: 3px; background: var(--mist); border-radius: 50%; }
+
+  /* Contactless badge */
+  .contactless-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #E0F1FA;
+    color: var(--steel);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* Payment row */
+  .pay-summary {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .pay-summary-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #C2B5F4, #6E5BC5);
+    color: white;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .pay-summary-icon.cod {
+    background: linear-gradient(135deg, #FCE4D6, #B85450);
+  }
+  .pay-summary-text { flex: 1; }
+  .pay-summary-label {
+    font-size: 11px;
+    color: var(--slate);
+    margin-bottom: 1px;
+  }
+  .pay-summary-value {
+    font-size: 13px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .pay-summary-value strong { font-weight: 700; }
+  .pay-summary-amount {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .pay-summary-amount.pending {
+    color: var(--gold);
+  }
+  .pay-cod-callout {
+    background: #FFF8E1;
+    border: 1px solid #FFE082;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px;
+    color: #92400E;
+    line-height: 1.4;
+  }
+  .pay-cod-callout svg { color: var(--gold); flex-shrink: 0; }
+  .pay-cod-callout strong { font-weight: 700; }
+
+  /* ── Cashback celebration card (first order bonus) ── */
+  .cashback-card {
+    background: linear-gradient(135deg, #FFC01F, #DE980D);
+    color: var(--ink);
+    border-radius: 16px;
+    padding: 16px;
+    margin-top: 12px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(255,192,31,0.30);
+    display: none;
+    animation: cardIn 500ms ease-out 600ms both;
+  }
+  .cashback-card.visible { display: block; }
+  .cashback-card::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 110px; height: 110px;
+    background: rgba(255,255,255,0.20);
+    border-radius: 50%;
+  }
+  .cashback-card::after {
+    content: '';
+    position: absolute;
+    bottom: -20px; left: -20px;
+    width: 80px; height: 80px;
+    background: rgba(0,29,47,0.05);
+    border-radius: 50%;
+  }
+  .cashback-row {
+    display: flex; align-items: center; gap: 14px;
+    position: relative; z-index: 2;
+  }
+  .cashback-icon {
+    width: 56px; height: 56px;
+    background: rgba(0,29,47,0.15);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+    flex-shrink: 0;
+  }
+  .cashback-text { flex: 1; }
+  .cashback-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+  .cashback-sub {
+    font-size: 12px;
+    line-height: 1.4;
+    opacity: 0.85;
+  }
+  .cashback-sub strong { font-weight: 700; }
+  .cashback-amount {
+    font-family: 'Fraunces', serif;
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+
+  /* ── Slow / waiting state ── */
+  .slow-card {
+    background: #FFF8E1;
+    border: 1px solid #FFE082;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-top: 12px;
+    display: none;
+    align-items: flex-start; gap: 10px;
+    animation: cardIn 500ms ease-out 800ms both;
+  }
+  .slow-card.visible { display: flex; }
+  .slow-icon {
+    width: 32px; height: 32px;
+    background: var(--gold);
+    color: white;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .slow-text { flex: 1; }
+  .slow-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #92400E;
+    margin-bottom: 2px;
+  }
+  .slow-sub {
+    font-size: 11px;
+    color: #92400E;
+    line-height: 1.5;
+  }
+  .slow-sub strong { font-weight: 700; }
+  .slow-action {
+    background: var(--gold);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    margin-top: 8px;
+  }
+
+  /* ── Restaurant rejected error ── */
+  .rejected-card {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 14px;
+    padding: 14px;
+    margin-top: 12px;
+    display: none;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .rejected-card.visible { display: flex; }
+  .rejected-icon {
+    width: 36px; height: 36px;
+    background: var(--danger);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    flex-shrink: 0;
+  }
+  .rejected-text { flex: 1; }
+  .rejected-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--danger);
+    margin-bottom: 4px;
+  }
+  .rejected-sub {
+    font-size: 12px;
+    color: var(--danger);
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+  .rejected-actions {
+    display: flex; gap: 8px;
+  }
+  .rejected-btn {
+    background: var(--danger);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .rejected-btn-secondary {
+    background: white;
+    color: var(--danger);
+    border: 1px solid #fecaca;
+  }
+
+  /* Override hero for waiting state */
+  .hero.waiting {
+    background: linear-gradient(180deg, var(--gold) 0%, #B57500 100%);
+  }
+  .hero.waiting .check-circle {
+    background: white;
+  }
+  .hero.waiting .check-svg { display: none; }
+
+  .waiting-spinner {
+    width: 56px; height: 56px;
+    border: 5px solid rgba(0,0,0,0.1);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .hero.waiting .hero-title { color: white; }
+  .hero.waiting .hero-sub { color: rgba(255,255,255,0.9); }
+
+  /* Override hero for rejected state */
+  .hero.rejected {
+    background: linear-gradient(180deg, var(--danger) 0%, #991b1b 100%);
+  }
+  .hero.rejected .check-circle {
+    background: white;
+  }
+  .hero.rejected .check-svg { display: none; }
+  .reject-x {
+    width: 56px; height: 56px;
+    color: var(--danger);
+  }
+
+  /* Sticky action bar */
+  .action-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    padding: 12px 16px 24px;
+    border-top: 1px solid var(--mist);
+    box-shadow: 0 -8px 24px rgba(0,29,47,0.06);
+    z-index: 10;
+    animation: cardIn 500ms ease-out 900ms both;
+  }
+  .action-bar-row {
+    display: flex; gap: 8px;
+  }
+  .action-secondary {
+    flex: 1;
+    height: 52px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1.5px solid var(--mist);
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px;
+    transition: all 0.18s;
+  }
+  .action-secondary:active { transform: scale(0.98); }
+  .action-secondary:hover { border-color: var(--slate); }
+
+  .action-primary {
+    flex: 1.4;
+    height: 52px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.20);
+    transition: all 0.18s;
+  }
+  .action-primary:active { transform: scale(0.98); }
+  .action-primary svg { transition: transform 0.2s; }
+  .action-primary:hover svg { transform: translateX(3px); }
+
+  .action-primary.warning {
+    background: var(--gold);
+    box-shadow: 0 8px 20px rgba(222,152,13,0.30);
+  }
+  .action-primary.danger {
+    background: var(--danger);
+    box-shadow: 0 8px 20px rgba(220,38,38,0.30);
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 110px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 60;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible {
+    display: flex;
+    animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Order Confirmed (Peak-End Rule)</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 2 · Screen 11 of 12 · Food Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.3.7</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="confirmed">🎉 Confirmed (Default)</button>
+    <button class="scenario-btn warn" data-scenario="waiting">⏳ Waiting for Restaurant</button>
+    <button class="scenario-btn" data-scenario="scheduled">⏰ Scheduled Delivery</button>
+    <button class="scenario-btn" data-scenario="cod">💰 COD Order</button>
+    <button class="scenario-btn danger" data-scenario="rejected">❌ Restaurant Rejected</button>
+    <button class="scenario-btn" data-scenario="cashback">🎁 First Order Bonus</button>
+    <button class="scenario-btn warn" data-scenario="slow">📞 Order Slow (8 min)</button>
+    <button class="scenario-btn" data-scenario="contactless">🤝 Contactless</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar" id="statusBar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- HERO -->
+      <div class="hero" id="hero">
+        <div class="hero-blob blob-1"></div>
+        <div class="hero-blob blob-2"></div>
+        <div class="confetti" id="confetti">
+          <div class="confetti-dot"></div>
+          <div class="confetti-dot"></div>
+          <div class="confetti-dot"></div>
+          <div class="confetti-dot"></div>
+          <div class="confetti-dot"></div>
+          <div class="confetti-dot"></div>
+          <div class="confetti-dot"></div>
+          <div class="confetti-dot"></div>
+        </div>
+
+        <div class="hero-content">
+          <div class="check-wrap">
+            <div class="check-circle" id="checkCircle">
+              <svg class="check-svg" id="checkSvg" viewBox="0 0 56 56" fill="none">
+                <path d="M14 28L24 38L42 18" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+
+          <h1 class="hero-title" id="heroTitle">
+            Order placed!
+          </h1>
+          <p class="hero-sub" id="heroSub">
+            Thanks Arjun! Meghana's is preparing your biryani.
+          </p>
+
+          <div class="order-id" id="orderId">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2"/>
+              <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+            </svg>
+            Order ID · <strong>#LB28A4F71</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- BODY -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- ETA card -->
+        <div class="eta-card">
+          <div class="eta-row">
+            <div class="eta-icon">
+              <div class="eta-icon-pulse"></div>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="position:relative;z-index:2;">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </div>
+            <div class="eta-text">
+              <div class="eta-label" id="etaLabel">Arriving in</div>
+              <div class="eta-value" id="etaValue">28 min</div>
+              <div class="eta-value-small" id="etaSub">By <strong>10:09 AM</strong></div>
+            </div>
+          </div>
+          <div class="status-pill" id="statusPill">
+            <span class="status-dot"></span>
+            <span id="statusText">Restaurant is preparing your order</span>
+            <span class="typing-dots" id="typingDots">
+              <span class="typing-dot"></span>
+              <span class="typing-dot"></span>
+              <span class="typing-dot"></span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Slow / Restaurant rejected (toggleable) -->
+        <div class="slow-card" id="slowCard">
+          <div class="slow-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+          </div>
+          <div class="slow-text">
+            <div class="slow-title">Restaurant taking longer than usual</div>
+            <div class="slow-sub" id="slowSub">It's been <strong>8 minutes</strong>. We'll auto-cancel and refund in <strong>2 minutes</strong> if there's no response.</div>
+            <button class="slow-action">Contact Support</button>
+          </div>
+        </div>
+
+        <div class="rejected-card" id="rejectedCard">
+          <div class="rejected-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="15" y1="9" x2="9" y2="15"/>
+              <line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+          </div>
+          <div class="rejected-text">
+            <div class="rejected-title">Order cancelled by restaurant</div>
+            <div class="rejected-sub">Sorry, Meghana Foods couldn't accept your order. Your <strong>refund of ₹1,430</strong> has been initiated and will reflect in 5–7 business days.</div>
+            <div class="rejected-actions">
+              <button class="rejected-btn">Choose Alternative</button>
+              <button class="rejected-btn rejected-btn-secondary">View Refund</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cashback bonus (first order) -->
+        <div class="cashback-card" id="cashbackCard">
+          <div class="cashback-row">
+            <div class="cashback-icon">🎁</div>
+            <div class="cashback-text">
+              <div class="cashback-title">₹50 cashback unlocked!</div>
+              <div class="cashback-sub">First order bonus added to your <strong>LocalBites Wallet</strong>. Use it on your next order.</div>
+            </div>
+            <div class="cashback-amount">+₹50</div>
+          </div>
+        </div>
+
+        <!-- Order summary card -->
+        <div class="card">
+          <div class="card-section-label">Your order</div>
+          <div class="order-mini">
+            <div class="order-mini-img">🍛</div>
+            <div class="order-mini-text">
+              <div class="order-mini-name">Meghana Foods</div>
+              <div class="order-mini-sub">Andhra · Koramangala 4th Block</div>
+            </div>
+            <div class="order-mini-total">₹1,430</div>
+          </div>
+          <div class="order-items-list">
+            <div class="item-line">
+              <div>2 × Chicken Biryani <strong>(Full · raita · egg)</strong></div>
+              <div>₹1,220</div>
+            </div>
+            <div class="item-line">
+              <div>1 × Chicken 65</div>
+              <div>₹240</div>
+            </div>
+            <div class="item-line">
+              <div>2 × Butter Naan</div>
+              <div>₹100</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Address card -->
+        <div class="card">
+          <div class="card-section-label">Delivering to</div>
+          <div class="addr-row">
+            <div class="addr-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+              </svg>
+            </div>
+            <div class="addr-text">
+              <div class="addr-label-row">
+                <div class="addr-label">HOME</div>
+                <span class="contactless-badge" id="contactlessBadge" style="display:none;">
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12h6"/>
+                    <path d="M22 12h-6"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  Contactless
+                </span>
+              </div>
+              <div class="addr-text-line"><strong>Koramangala 1st Block</strong>, 5th Cross, Bengaluru 560034</div>
+              <div class="addr-extras">
+                <span>Arjun · +91 9876543210</span>
+              </div>
+              <div id="contactlessNote" style="display:none; margin-top: 6px; font-size: 11px; color: var(--steel); line-height: 1.4;">
+                <strong>Note for partner:</strong> Please leave at door, on shoe rack
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payment summary card -->
+        <div class="card">
+          <div class="card-section-label">Payment</div>
+          <div class="pay-summary" id="paySummary">
+            <div class="pay-summary-icon" id="paySummaryIcon">UPI</div>
+            <div class="pay-summary-text">
+              <div class="pay-summary-label" id="paySummaryLabel">Paid via UPI</div>
+              <div class="pay-summary-value" id="paySummaryValue"><strong>9876543210@paytm</strong></div>
+            </div>
+            <div class="pay-summary-amount" id="paySummaryAmount">₹1,430</div>
+          </div>
+          <div class="pay-cod-callout" id="codCallout" style="display:none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="1" x2="12" y2="23"/>
+              <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+            </svg>
+            <div><strong>Pay ₹1,430 in cash</strong> when your order arrives. Keep exact change ready if possible.</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sticky bottom action -->
+      <div class="action-bar" id="actionBar">
+        <div class="action-bar-row">
+          <button class="action-secondary" id="homeBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+              <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+            <span id="homeLabel">Back to Home</span>
+          </button>
+          <button class="action-primary" id="trackBtn">
+            <span id="trackLabel">Track Order</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.3.7 alignment:</strong>
+  <strong>Animated checkmark</strong> · warm green · Order ID · <strong>ETA prominent</strong> · <strong>Track Order</strong> + <strong>Back to Home</strong> CTAs · Restaurant slow → <strong>waiting state with 10-min auto-cancel</strong> + refund message · App closed before confirmed → active order banner on home reopen (handled in Home Sprint 1) · Order cancelled by restaurant → in-app alert + <strong>refund initiated</strong>
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'confirmed';
+
+  // ── Refs ──
+  const hero = document.getElementById('hero');
+  const checkCircle = document.getElementById('checkCircle');
+  const checkSvg = document.getElementById('checkSvg');
+  const confetti = document.getElementById('confetti');
+  const heroTitle = document.getElementById('heroTitle');
+  const heroSub = document.getElementById('heroSub');
+  const orderId = document.getElementById('orderId');
+  const etaLabel = document.getElementById('etaLabel');
+  const etaValue = document.getElementById('etaValue');
+  const etaSub = document.getElementById('etaSub');
+  const statusPill = document.getElementById('statusPill');
+  const statusText = document.getElementById('statusText');
+  const typingDots = document.getElementById('typingDots');
+  const slowCard = document.getElementById('slowCard');
+  const rejectedCard = document.getElementById('rejectedCard');
+  const cashbackCard = document.getElementById('cashbackCard');
+  const contactlessBadge = document.getElementById('contactlessBadge');
+  const contactlessNote = document.getElementById('contactlessNote');
+  const paySummary = document.getElementById('paySummary');
+  const paySummaryIcon = document.getElementById('paySummaryIcon');
+  const paySummaryLabel = document.getElementById('paySummaryLabel');
+  const paySummaryValue = document.getElementById('paySummaryValue');
+  const paySummaryAmount = document.getElementById('paySummaryAmount');
+  const codCallout = document.getElementById('codCallout');
+  const trackBtn = document.getElementById('trackBtn');
+  const homeBtn = document.getElementById('homeBtn');
+  const trackLabel = document.getElementById('trackLabel');
+  const homeLabel = document.getElementById('homeLabel');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const statusBar = document.getElementById('statusBar');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Replay confetti ──
+  function replayConfetti() {
+    const dots = confetti.querySelectorAll('.confetti-dot');
+    dots.forEach(d => {
+      d.style.animation = 'none';
+      void d.offsetWidth;
+      d.style.animation = '';
+    });
+  }
+
+  // ── Reset hero variations ──
+  function resetHero() {
+    hero.classList.remove('waiting', 'rejected');
+    statusBar.classList.remove('dark');
+    checkSvg.style.display = '';
+    // Clear any inserted spinner/x
+    const existing = checkCircle.querySelector('.waiting-spinner, .reject-x');
+    if (existing) existing.remove();
+  }
+
+  // ── Track button ──
+  trackBtn.addEventListener('click', () => {
+    if (trackBtn.disabled) return;
+    showToast('→ Live Order Tracking (Screen 12)', 'success');
+  });
+  homeBtn.addEventListener('click', () => {
+    showToast('← Back to Home', 'default');
+  });
+
+  // ── Order ID copy ──
+  orderId.addEventListener('click', () => {
+    showToast('Order ID copied to clipboard', 'success');
+  });
+
+  // ── Slow action ──
+  document.querySelector('.slow-action').addEventListener('click', () => {
+    showToast('→ Support chat opens here');
+  });
+
+  // ── Rejected actions ──
+  document.querySelectorAll('.rejected-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const isView = btn.classList.contains('rejected-btn-secondary');
+      showToast(isView ? '→ Refund details screen' : '→ Restaurant List with alternatives');
+    });
+  });
+
+  // ── Replay animations ──
+  function replayAnimations() {
+    [checkCircle, hero.querySelector('.hero-title'),
+     hero.querySelector('.hero-sub'), orderId,
+     ...document.querySelectorAll('.eta-card, .card, .cashback-card, .slow-card')].forEach(el => {
+      if (!el) return;
+      el.style.animation = 'none';
+      void el.offsetWidth;
+      el.style.animation = '';
+    });
+    replayConfetti();
+  }
+
+  // ── Scenarios ──
+  function reset() {
+    resetHero();
+    cashbackCard.classList.remove('visible');
+    slowCard.classList.remove('visible');
+    rejectedCard.classList.remove('visible');
+    contactlessBadge.style.display = 'none';
+    contactlessNote.style.display = 'none';
+    codCallout.style.display = 'none';
+    trackBtn.disabled = false;
+    trackBtn.classList.remove('warning', 'danger');
+
+    // Reset payment to UPI
+    paySummaryIcon.classList.remove('cod');
+    paySummaryIcon.textContent = 'UPI';
+    paySummaryLabel.textContent = 'Paid via UPI';
+    paySummaryValue.innerHTML = '<strong>9876543210@paytm</strong>';
+    paySummaryAmount.textContent = '₹1,430';
+    paySummaryAmount.classList.remove('pending');
+
+    // Reset ETA
+    etaLabel.textContent = 'Arriving in';
+    etaValue.textContent = '28 min';
+    etaSub.innerHTML = 'By <strong>10:09 AM</strong>';
+    statusText.textContent = 'Restaurant is preparing your order';
+    typingDots.style.display = '';
+
+    // Reset hero text
+    heroTitle.innerHTML = 'Order placed!';
+    heroSub.textContent = "Thanks Arjun! Meghana's is preparing your biryani.";
+
+    // Reset CTAs
+    trackLabel.textContent = 'Track Order';
+    homeLabel.textContent = 'Back to Home';
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'confirmed') {
+      // Default — no extras
+      replayAnimations();
+    }
+    else if (scenario === 'waiting') {
+      hero.classList.add('waiting');
+      checkSvg.style.display = 'none';
+      const existing = checkCircle.querySelector('.waiting-spinner');
+      if (!existing) {
+        const spinner = document.createElement('div');
+        spinner.className = 'waiting-spinner';
+        checkCircle.appendChild(spinner);
+      }
+      heroTitle.innerHTML = 'Confirming your order<span style="color:var(--amber);">...</span>';
+      heroSub.textContent = "We're waiting for Meghana's to accept your order.";
+      etaLabel.textContent = 'Estimated';
+      etaValue.textContent = '–';
+      etaSub.innerHTML = 'ETA available after confirmation';
+      statusText.textContent = 'Waiting for restaurant';
+      paySummaryAmount.classList.add('pending');
+      replayAnimations();
+    }
+    else if (scenario === 'scheduled') {
+      heroTitle.innerHTML = 'Scheduled for tomorrow!';
+      heroSub.textContent = "Meghana's will start preparing on time.";
+      etaLabel.textContent = 'Scheduled for';
+      etaValue.textContent = 'Tomorrow';
+      etaSub.innerHTML = '<strong>11:30 AM – 12:00 PM</strong>';
+      statusText.textContent = 'Order will be prepared on time';
+      typingDots.style.display = 'none';
+      replayAnimations();
+    }
+    else if (scenario === 'cod') {
+      paySummaryIcon.classList.add('cod');
+      paySummaryIcon.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>';
+      paySummaryLabel.textContent = 'Pay on delivery';
+      paySummaryValue.innerHTML = 'Cash · <strong>₹1,430 due</strong>';
+      paySummaryAmount.classList.add('pending');
+      codCallout.style.display = 'flex';
+      replayAnimations();
+    }
+    else if (scenario === 'rejected') {
+      hero.classList.add('rejected');
+      checkSvg.style.display = 'none';
+      const existing = checkCircle.querySelector('.reject-x');
+      if (!existing) {
+        const x = document.createElement('div');
+        x.className = 'reject-x';
+        x.innerHTML = '<svg width="56" height="56" viewBox="0 0 56 56" fill="none"><line x1="14" y1="14" x2="42" y2="42" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><line x1="42" y1="14" x2="14" y2="42" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>';
+        checkCircle.appendChild(x);
+      }
+      heroTitle.innerHTML = "We're sorry";
+      heroSub.textContent = "Your order has been cancelled by the restaurant.";
+      etaLabel.textContent = 'Status';
+      etaValue.textContent = 'Cancelled';
+      etaSub.innerHTML = 'Refund <strong>initiated</strong>';
+      statusText.textContent = 'Refund processing — 5 to 7 business days';
+      typingDots.style.display = 'none';
+      paySummaryAmount.classList.add('pending');
+      rejectedCard.classList.add('visible');
+      // Disable track
+      trackBtn.classList.add('danger');
+      trackLabel.textContent = 'Choose Alternative';
+      replayAnimations();
+    }
+    else if (scenario === 'cashback') {
+      cashbackCard.classList.add('visible');
+      heroSub.textContent = "Your first order on LocalBites — and a little welcome gift inside.";
+      replayAnimations();
+    }
+    else if (scenario === 'slow') {
+      slowCard.classList.add('visible');
+      etaSub.innerHTML = 'Slightly delayed';
+      statusText.textContent = 'Restaurant is taking longer than usual';
+      replayAnimations();
+    }
+    else if (scenario === 'contactless') {
+      contactlessBadge.style.display = 'inline-flex';
+      contactlessNote.style.display = '';
+      heroSub.textContent = "Contactless delivery confirmed. Partner will leave at your door.";
+      replayAnimations();
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('confirmed');
+</script>
+
+</body>
+</html>

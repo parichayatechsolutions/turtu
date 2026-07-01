@@ -1,0 +1,2067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S04 — Parcel Tracking</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Top nav */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 12px;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 6;
+  }
+  .top-nav-row {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .top-nav-text { flex: 1; min-width: 0; }
+  .top-nav-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.15;
+    letter-spacing: 0.04em;
+  }
+  .top-nav-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .live-dot {
+    width: 6px; height: 6px;
+    background: var(--danger);
+    border-radius: 50%;
+    animation: livePulse 1.5s ease-in-out infinite;
+  }
+  @keyframes livePulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+  }
+
+  /* Body scroll */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 0 0 100px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── Hero ETA ── */
+  .hero-eta {
+    background: linear-gradient(180deg, var(--forest) 0%, var(--pine) 100%);
+    padding: 22px 18px 24px;
+    color: white;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-eta::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -30px;
+    width: 160px; height: 160px;
+    background: rgba(146,202,175,0.4);
+    border-radius: 50%;
+    filter: blur(40px);
+  }
+  .hero-eta::after {
+    content: '';
+    position: absolute;
+    bottom: -30px; left: -20px;
+    width: 120px; height: 120px;
+    background: rgba(255,192,31,0.28);
+    border-radius: 50%;
+    filter: blur(40px);
+  }
+  .hero-eta.warn {
+    background: linear-gradient(180deg, var(--gold) 0%, #B85F0D 100%);
+  }
+  .hero-eta.warn::before, .hero-eta.warn::after { display: none; }
+  .hero-eta.danger {
+    background: linear-gradient(180deg, var(--danger) 0%, #991B1B 100%);
+  }
+  .hero-eta.danger::before, .hero-eta.danger::after { display: none; }
+
+  .hero-eta-row {
+    display: flex; align-items: center; gap: 14px;
+    position: relative;
+    z-index: 2;
+  }
+  .hero-bolt {
+    width: 60px; height: 60px;
+    background: var(--amber);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink);
+    flex-shrink: 0;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.30);
+    position: relative;
+  }
+  .hero-bolt::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border: 2px solid rgba(255,192,31,0.35);
+    border-radius: 20px;
+    animation: ringExpand 2s ease-out infinite;
+  }
+  .hero-eta.warn .hero-bolt { background: var(--ink); color: var(--amber); }
+  .hero-eta.warn .hero-bolt::after { border-color: rgba(0,29,47,0.30); }
+  .hero-eta.danger .hero-bolt { background: white; color: var(--danger); }
+  .hero-eta.danger .hero-bolt::after { display: none; }
+  @keyframes ringExpand {
+    0% { transform: scale(1); opacity: 0.7; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+
+  .hero-eta-text { flex: 1; min-width: 0; position: relative; z-index: 2; }
+  .hero-eta-label {
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .hero-eta.warn .hero-eta-label { color: rgba(0,29,47,0.7); }
+  .hero-eta.danger .hero-eta-label { color: rgba(255,255,255,0.85); }
+  .hero-eta-value {
+    font-family: 'Fraunces', serif;
+    font-size: 26px;
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+  .hero-eta.warn .hero-eta-value { color: var(--ink); }
+  .hero-eta-value strong { color: var(--amber); font-weight: 600; }
+  .hero-eta.warn .hero-eta-value strong { color: var(--ink); }
+  .hero-eta.danger .hero-eta-value strong { color: white; }
+  .hero-eta-sub {
+    font-size: 12px;
+    color: rgba(255,255,255,0.85);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+  .hero-eta.warn .hero-eta-sub { color: rgba(0,29,47,0.85); }
+  .hero-eta-sub strong { color: white; font-weight: 600; }
+  .hero-eta.warn .hero-eta-sub strong { color: var(--ink); }
+
+  /* Delivered hero variant */
+  .hero-delivered-text {
+    text-align: center;
+    padding: 8px 0;
+    position: relative;
+    z-index: 2;
+  }
+  .delivered-check {
+    width: 64px; height: 64px;
+    background: var(--amber);
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    color: var(--ink);
+    margin-bottom: 10px;
+    animation: deliveredScale 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    box-shadow: 0 12px 28px rgba(0,29,47,0.30);
+  }
+  @keyframes deliveredScale {
+    from { transform: scale(0); }
+    to { transform: scale(1); }
+  }
+  .delivered-title {
+    font-family: 'Fraunces', serif;
+    font-size: 24px;
+    font-weight: 500;
+    color: white;
+    margin-bottom: 4px;
+    letter-spacing: -0.01em;
+  }
+  .delivered-sub {
+    font-size: 12px;
+    color: rgba(255,255,255,0.85);
+  }
+  .delivered-sub strong { color: white; font-weight: 600; }
+
+  /* ── Map ── */
+  .map-card {
+    margin: 12px 12px 0;
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    position: relative;
+    height: 170px;
+  }
+  .map-bg {
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, #E8F0E5 0%, #D8E5D6 100%);
+  }
+  .map-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(0deg, rgba(0,29,47,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,29,47,0.04) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .map-route {
+    position: absolute;
+    top: 50%; left: 0;
+    width: 100%;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .map-pin {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    z-index: 3;
+    display: flex; flex-direction: column;
+    align-items: center;
+  }
+  .pin-pickup { left: 18%; top: 65%; }
+  .pin-drop { left: 78%; top: 65%; }
+  .pin-icon {
+    width: 32px; height: 32px;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px rgba(0,29,47,0.25);
+  }
+  .pin-icon > * {
+    transform: rotate(45deg);
+  }
+  .pin-pickup .pin-icon {
+    background: var(--forest);
+    color: white;
+  }
+  .pin-drop .pin-icon {
+    background: var(--danger);
+    color: white;
+  }
+  .pin-label {
+    background: white;
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-top: 6px;
+    box-shadow: 0 2px 6px rgba(0,29,47,0.15);
+    letter-spacing: 0.04em;
+  }
+
+  .map-partner {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    z-index: 4;
+    transition: left 0.5s ease, top 0.5s ease;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .partner-bubble {
+    background: var(--amber);
+    color: var(--ink);
+    border-radius: 100px;
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    margin-bottom: 2px;
+    box-shadow: 0 4px 10px rgba(0,29,47,0.20);
+    white-space: nowrap;
+  }
+  .partner-icon {
+    width: 30px; height: 30px;
+    background: var(--ink);
+    color: white;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px rgba(0,29,47,0.30);
+    border: 2px solid white;
+  }
+  .map-distance {
+    position: absolute;
+    bottom: 8px; right: 8px;
+    background: white;
+    border-radius: 100px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+    box-shadow: 0 4px 10px rgba(0,29,47,0.10);
+    z-index: 5;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .map-distance svg { color: var(--forest); }
+
+  .map-card.disabled .map-partner { display: none; }
+  .map-card.disabled::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: rgba(255,255,255,0.45);
+    z-index: 6;
+  }
+  .map-card .map-overlay {
+    display: none;
+  }
+  .map-card.disabled .map-overlay {
+    position: absolute; inset: 0;
+    z-index: 7;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--slate);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    padding: 0 20px;
+  }
+
+  /* ── State action card ── */
+  .action-card {
+    margin: 12px 12px 0;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    background: white;
+  }
+  .action-card.otp-mode {
+    background: linear-gradient(135deg, var(--ink), #0a3349);
+    color: white;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.30);
+  }
+  .action-card.warn {
+    background: linear-gradient(135deg, #FFF8E1, #FFE082);
+    border: 2px solid var(--gold);
+  }
+  .action-card.danger {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+  }
+  .action-card.success {
+    background: linear-gradient(135deg, var(--frost), #B8DBC9);
+    border: 1px solid var(--sage);
+  }
+
+  .action-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    margin-bottom: 10px;
+  }
+  .action-icon {
+    width: 40px; height: 40px;
+    background: var(--paper);
+    color: var(--steel);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .action-card.otp-mode .action-icon {
+    background: rgba(255,192,31,0.18);
+    color: var(--amber);
+  }
+  .action-card.warn .action-icon {
+    background: var(--ink);
+    color: var(--amber);
+  }
+  .action-card.danger .action-icon {
+    background: var(--danger);
+    color: white;
+  }
+  .action-card.success .action-icon {
+    background: var(--forest);
+    color: white;
+  }
+  .action-text { flex: 1; min-width: 0; }
+  .action-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+  .action-card.otp-mode .action-title { color: white; }
+  .action-card.warn .action-title { color: var(--ink); }
+  .action-card.danger .action-title { color: var(--danger); }
+  .action-card.success .action-title { color: var(--pine); }
+  .action-desc {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 4px;
+    line-height: 1.5;
+  }
+  .action-card.otp-mode .action-desc { color: rgba(255,255,255,0.75); }
+  .action-card.warn .action-desc { color: var(--ink); opacity: 0.82; }
+  .action-card.danger .action-desc { color: var(--danger); opacity: 0.85; }
+  .action-card.success .action-desc { color: var(--pine); opacity: 0.85; }
+  .action-desc strong { font-weight: 700; }
+
+  /* OTP digits inside action card */
+  .otp-display {
+    display: flex; justify-content: center;
+    gap: 8px;
+    margin: 14px 0 12px;
+  }
+  .otp-digit {
+    width: 50px; height: 60px;
+    background: rgba(255,255,255,0.10);
+    border: 1.5px solid rgba(255,255,255,0.18);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 28px;
+    font-weight: 700;
+    color: white;
+    transition: all 0.18s;
+  }
+  .otp-digit.empty {
+    background: rgba(255,255,255,0.04);
+    color: rgba(255,255,255,0.30);
+  }
+  .otp-digit.filling {
+    background: rgba(255,192,31,0.25);
+    border-color: var(--amber);
+    color: var(--amber);
+    transform: scale(1.05);
+  }
+  .otp-digit.filled {
+    background: rgba(255,192,31,0.18);
+    border-color: rgba(255,192,31,0.50);
+    color: var(--amber);
+  }
+  .otp-digit.success {
+    background: var(--forest);
+    border-color: var(--forest);
+    color: white;
+  }
+
+  .otp-status-line {
+    text-align: center;
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 12px;
+  }
+  .otp-status-line.confirmed {
+    color: var(--sage);
+    font-weight: 700;
+  }
+
+  /* Wait countdown */
+  .wait-counter {
+    display: flex; align-items: center; justify-content: center;
+    gap: 12px;
+    background: rgba(0,29,47,0.10);
+    border-radius: 12px;
+    padding: 12px;
+    margin: 12px 0;
+  }
+  .wait-counter-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: 0.06em;
+  }
+  .wait-counter-label {
+    font-size: 11px;
+    color: var(--ink);
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  /* Action buttons row */
+  .action-btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .action-btn {
+    flex: 1;
+    height: 44px;
+    border: none;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .action-btn:active { transform: scale(0.97); }
+  .action-btn-primary {
+    background: var(--ink);
+    color: white;
+  }
+  .action-card.otp-mode .action-btn-primary {
+    background: var(--amber);
+    color: var(--ink);
+  }
+  .action-card.warn .action-btn-primary {
+    background: var(--ink);
+    color: white;
+  }
+  .action-card.danger .action-btn-primary {
+    background: var(--danger);
+    color: white;
+  }
+  .action-btn-secondary {
+    background: white;
+    color: var(--ink);
+    border: 1.5px solid var(--mist);
+  }
+  .action-card.otp-mode .action-btn-secondary {
+    background: rgba(255,255,255,0.10);
+    color: white;
+    border-color: rgba(255,255,255,0.20);
+  }
+  .action-card.warn .action-btn-secondary {
+    background: white;
+    color: var(--ink);
+    border-color: var(--ink);
+  }
+
+  /* ── Photo proof card ── */
+  .photo-proof-img {
+    width: 100%;
+    height: 180px;
+    background:
+      linear-gradient(135deg, rgba(0,141,103,0.15), rgba(0,29,47,0.20)),
+      linear-gradient(45deg, #d4d4d4 25%, transparent 25%),
+      linear-gradient(-45deg, #d4d4d4 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #d4d4d4 75%),
+      linear-gradient(-45deg, transparent 75%, #d4d4d4 75%);
+    background-color: #e8e8e8;
+    background-size: 100% 100%, 16px 16px, 16px 16px, 16px 16px, 16px 16px;
+    background-position: 0 0, 0 0, 0 8px, 8px -8px, -8px 0;
+    border-radius: 12px;
+    margin: 12px 0 10px;
+    position: relative;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .photo-proof-img:hover {
+    box-shadow: 0 4px 16px rgba(0,29,47,0.18);
+  }
+  .photo-proof-img:active { transform: scale(0.99); }
+  .photo-proof-illus {
+    text-align: center;
+    color: rgba(0,29,47,0.55);
+  }
+  .photo-proof-illus svg {
+    margin-bottom: 6px;
+  }
+  .photo-proof-illus-text {
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(0,29,47,0.55);
+  }
+  .photo-proof-corner {
+    position: absolute;
+    top: 8px; left: 8px;
+    background: rgba(0,29,47,0.85);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .photo-proof-corner-time {
+    position: absolute;
+    bottom: 8px; right: 8px;
+    background: rgba(0,29,47,0.85);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .photo-proof-meta {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.5;
+  }
+  .photo-proof-meta strong { color: var(--ink); font-weight: 700; }
+
+  /* ── Multi-stop list ── */
+  .multi-stop-card {
+    margin: 12px 12px 0;
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    display: none;
+  }
+  .multi-stop-card.visible { display: block; }
+  .multi-stop-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .multi-stop-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .multi-stop-progress {
+    background: var(--frost);
+    color: var(--pine);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 100px;
+    letter-spacing: 0.04em;
+  }
+  .ms-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--mist);
+  }
+  .ms-row:last-child { border-bottom: none; }
+  .ms-pin {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .ms-pin.done { background: var(--forest); }
+  .ms-pin.active { background: var(--ink); }
+  .ms-pin.active::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    opacity: 0.3;
+    animation: ringExpand 1.8s ease-out infinite;
+  }
+  .ms-pin.done {
+    color: white;
+  }
+  .ms-pin.pending { background: var(--mist); color: var(--slate); }
+
+  .ms-content { flex: 1; min-width: 0; }
+  .ms-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .ms-place {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 1px;
+  }
+  .ms-status {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+  .ms-status.done { color: var(--forest); }
+  .ms-status.active { color: var(--ink); }
+  .ms-status.pending { color: var(--slate); }
+
+  .ms-otp {
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: 0.10em;
+    flex-shrink: 0;
+  }
+  .ms-otp.done {
+    background: var(--frost);
+    border-color: var(--sage);
+    color: var(--pine);
+  }
+  .ms-otp.pending { opacity: 0.45; }
+
+  /* Card */
+  .card {
+    margin: 12px 12px 0;
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .card-action {
+    background: transparent;
+    border: none;
+    color: var(--forest);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    padding: 4px 6px;
+    border-radius: 6px;
+  }
+
+  /* Partner card */
+  .partner-card { display: none; }
+  .partner-card.visible { display: block; }
+  .partner-row {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .partner-avatar {
+    width: 50px; height: 50px;
+    background: linear-gradient(135deg, var(--forest), var(--pine));
+    color: white;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 600;
+    flex-shrink: 0;
+    border: 3px solid var(--frost);
+  }
+  .partner-info { flex: 1; min-width: 0; }
+  .partner-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 1px;
+  }
+  .partner-vehicle {
+    font-size: 11px;
+    color: var(--slate);
+  }
+  .partner-vehicle strong { color: var(--ink); font-weight: 600; }
+  .partner-rating {
+    background: var(--frost);
+    color: var(--pine);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    display: inline-flex; align-items: center; gap: 3px;
+    margin-top: 4px;
+  }
+  .partner-rating svg { color: var(--gold); }
+  .partner-actions {
+    display: flex; gap: 8px;
+    margin-top: 12px;
+  }
+  .partner-action-btn {
+    flex: 1;
+    height: 40px;
+    background: white;
+    border: 1.5px solid var(--mist);
+    color: var(--ink);
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px;
+  }
+  .partner-action-btn:active { transform: scale(0.98); }
+  .partner-action-btn.primary {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+
+  /* Timeline */
+  .timeline-card { }
+  .timeline-step {
+    display: flex; gap: 12px;
+    position: relative;
+  }
+  .timeline-step:not(:last-child) {
+    padding-bottom: 14px;
+  }
+  .timeline-step:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 13px;
+    top: 28px;
+    bottom: 4px;
+    width: 2px;
+    background: var(--mist);
+  }
+  .timeline-step.complete::before,
+  .timeline-step.active::before {
+    background: var(--forest);
+  }
+  .timeline-dot {
+    width: 28px; height: 28px;
+    background: white;
+    border: 2px solid var(--mist);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--slate);
+    flex-shrink: 0;
+    z-index: 1;
+    position: relative;
+  }
+  .timeline-step.complete .timeline-dot {
+    background: var(--forest);
+    border-color: var(--forest);
+    color: white;
+  }
+  .timeline-step.active .timeline-dot {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: white;
+  }
+  .timeline-step.active .timeline-dot::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    opacity: 0.3;
+    animation: ringExpand 1.8s ease-out infinite;
+  }
+  .timeline-content { flex: 1; padding-top: 2px; }
+  .timeline-step-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--slate);
+  }
+  .timeline-step.complete .timeline-step-title,
+  .timeline-step.active .timeline-step-title {
+    color: var(--ink);
+  }
+  .timeline-step-time {
+    font-size: 10px;
+    color: var(--slate);
+    font-weight: 600;
+    margin-top: 1px;
+  }
+  .timeline-step.active .timeline-step-time { color: var(--forest); font-weight: 700; }
+
+  /* Share + Help cards */
+  .share-strip {
+    margin: 12px 12px 0;
+    background: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    cursor: pointer;
+  }
+  .share-strip:hover { background: var(--paper); }
+  .share-strip:active { transform: scale(0.99); }
+  .share-strip-icon {
+    width: 32px; height: 32px;
+    background: var(--frost);
+    color: var(--forest);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .share-strip-text { flex: 1; }
+  .share-strip-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .share-strip-sub { font-size: 10px; color: var(--slate); margin-top: 1px; }
+  .share-strip-sub strong { color: var(--ink); font-weight: 700; }
+  .share-strip-arrow { color: var(--slate); }
+
+  .help-card {
+    margin: 12px 12px 0;
+    background: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .help-card:hover { background: var(--paper); }
+  .help-card:active { transform: scale(0.99); }
+  .help-icon {
+    width: 32px; height: 32px;
+    background: var(--paper);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--steel);
+    flex-shrink: 0;
+  }
+  .help-text { flex: 1; }
+  .help-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .help-sub { font-size: 10px; color: var(--slate); margin-top: 1px; }
+  .help-arrow { color: var(--slate); }
+
+  /* Sticky bottom */
+  .action-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    padding: 12px 16px 24px;
+    border-top: 1px solid var(--mist);
+    box-shadow: 0 -8px 24px rgba(0,29,47,0.06);
+    z-index: 10;
+    display: flex; gap: 8px;
+  }
+  .secondary-btn {
+    flex: 1;
+    height: 48px;
+    background: white;
+    color: var(--ink);
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .secondary-btn:active { transform: scale(0.98); }
+  .secondary-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .primary-btn {
+    flex: 1.4;
+    height: 48px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.20);
+  }
+  .primary-btn:active { transform: scale(0.98); }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 110px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Parcel Tracking</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 4 · Screen 26 of 26 · Sprint 4 Complete!</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.5.2 · 9.5.3</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="assigned">🔍 Partner Assigned</button>
+    <button class="scenario-btn" data-scenario="picked-up">📦 Picked Up</button>
+    <button class="scenario-btn" data-scenario="in-transit">🚚 In Transit</button>
+    <button class="scenario-btn" data-scenario="otp-entry">🔢 OTP Entry</button>
+    <button class="scenario-btn warn" data-scenario="waiting">⏱ Waiting 5min</button>
+    <button class="scenario-btn" data-scenario="delivered">🎉 Delivered + Photo</button>
+    <button class="scenario-btn" data-scenario="multi-stop">🛒 Multi-Stop</button>
+    <button class="scenario-btn danger" data-scenario="failed-pickup">⚠️ Failed Pickup</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="icon-btn" id="backBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </div>
+          <div class="top-nav-text">
+            <div class="top-nav-title">Parcel #LBP47K2N9</div>
+            <div class="top-nav-sub">
+              <span class="live-dot" id="liveDot"></span>
+              <span id="liveSubText">LIVE · Updated just now</span>
+            </div>
+          </div>
+          <div class="icon-btn" id="shareIconBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"/>
+              <circle cx="6" cy="12" r="3"/>
+              <circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Hero ETA -->
+        <div class="hero-eta" id="heroEta">
+          <div class="hero-eta-row" id="heroEtaRow">
+            <div class="hero-bolt" id="heroBolt">
+              <svg id="heroBoltIcon" width="30" height="30" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+            </div>
+            <div class="hero-eta-text">
+              <div class="hero-eta-label" id="heroEtaLabel">PARTNER EN ROUTE TO PICKUP</div>
+              <div class="hero-eta-value" id="heroEtaValue"><strong>Vinay R. is on his way</strong></div>
+              <div class="hero-eta-sub" id="heroEtaSub">Arriving at <strong>Koramangala</strong> in 8 min</div>
+            </div>
+          </div>
+
+          <div class="hero-delivered-text" id="heroDelivered" style="display:none;">
+            <div class="delivered-check">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <div class="delivered-title">Delivered!</div>
+            <div class="delivered-sub">Handed over to <strong>Priya Sharma</strong> at 10:18 AM</div>
+          </div>
+        </div>
+
+        <!-- Map -->
+        <div class="map-card" id="mapCard">
+          <div class="map-bg"></div>
+          <div class="map-grid"></div>
+
+          <svg class="map-route" viewBox="0 0 100 30" preserveAspectRatio="none">
+            <path d="M 18 22 Q 35 5, 50 18 T 78 22" stroke="var(--forest)" stroke-width="0.8" fill="none" stroke-linecap="round" stroke-dasharray="2 1.5"/>
+          </svg>
+
+          <div class="map-pin pin-pickup">
+            <div class="pin-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+              </svg>
+            </div>
+            <div class="pin-label">PICKUP</div>
+          </div>
+
+          <div class="map-pin pin-drop">
+            <div class="pin-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+            </div>
+            <div class="pin-label">DROP</div>
+          </div>
+
+          <div class="map-partner" id="mapPartner" style="left: 28%; top: 40%;">
+            <div class="partner-bubble">Vinay R.</div>
+            <div class="partner-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="1" y="3" width="15" height="13" rx="2"/>
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+                <circle cx="5.5" cy="18.5" r="2.5"/>
+                <circle cx="18.5" cy="18.5" r="2.5"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="map-distance">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+            <span id="mapDistanceText">2.1 km away</span>
+          </div>
+
+          <div class="map-overlay" id="mapOverlay">🛡 Delivery completed at 10:18 AM</div>
+        </div>
+
+        <!-- ═════ State Action Card (changes per scenario) ═════ -->
+        <div class="action-card" id="actionCard">
+          <!-- content swapped by JS -->
+        </div>
+
+        <!-- Multi-stop list -->
+        <div class="multi-stop-card" id="multiStopCard">
+          <div class="multi-stop-header">
+            <div class="multi-stop-title">Stops & OTPs</div>
+            <div class="multi-stop-progress" id="multiStopProgress">1 OF 3 DELIVERED</div>
+          </div>
+          <div id="multiStopList"></div>
+        </div>
+
+        <!-- Partner card -->
+        <div class="card partner-card visible" id="partnerCard">
+          <div class="partner-row">
+            <div class="partner-avatar">V</div>
+            <div class="partner-info">
+              <div class="partner-name" id="partnerName">Vinay R.</div>
+              <div class="partner-vehicle">Honda Activa · <strong>KA-03-MR-7842</strong></div>
+              <div class="partner-rating">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                4.8 · 1,840 deliveries
+              </div>
+            </div>
+          </div>
+          <div class="partner-actions">
+            <button class="partner-action-btn" id="messageBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+              </svg>
+              Message
+            </button>
+            <button class="partner-action-btn primary" id="callBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+              </svg>
+              Call partner
+            </button>
+          </div>
+        </div>
+
+        <!-- Timeline -->
+        <div class="card timeline-card" id="timelineCard">
+          <div class="card-header" style="margin-bottom:14px;">
+            <div class="card-title">Booking timeline</div>
+          </div>
+
+          <div class="timeline-step" id="tStep1">
+            <div class="timeline-dot">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-step-title">Booking confirmed</div>
+              <div class="timeline-step-time">9:41 AM · Booking #LBP47K2N9</div>
+            </div>
+          </div>
+
+          <div class="timeline-step" id="tStep2">
+            <div class="timeline-dot">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/>
+                <circle cx="17" cy="11" r="3"/>
+              </svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-step-title">Partner assigned</div>
+              <div class="timeline-step-time" id="tStep2Time">Pending</div>
+            </div>
+          </div>
+
+          <div class="timeline-step" id="tStep3">
+            <div class="timeline-dot">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+              </svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-step-title">Picked up</div>
+              <div class="timeline-step-time" id="tStep3Time">Pending</div>
+            </div>
+          </div>
+
+          <div class="timeline-step" id="tStep4">
+            <div class="timeline-dot">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="1" y="3" width="15" height="13" rx="2"/>
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+                <circle cx="5.5" cy="18.5" r="2.5"/>
+                <circle cx="18.5" cy="18.5" r="2.5"/>
+              </svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-step-title">Out for delivery</div>
+              <div class="timeline-step-time" id="tStep4Time">Pending</div>
+            </div>
+          </div>
+
+          <div class="timeline-step" id="tStep5">
+            <div class="timeline-dot">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 12l2 2 4-4"/>
+                <path d="M21 12c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+              </svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-step-title">Delivered (OTP confirmed)</div>
+              <div class="timeline-step-time" id="tStep5Time">Pending</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Share tracking -->
+        <div class="share-strip" id="shareStrip">
+          <div class="share-strip-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/>
+              <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>
+            </svg>
+          </div>
+          <div class="share-strip-text">
+            <div class="share-strip-title">Share live tracking with Priya</div>
+            <div class="share-strip-sub" id="shareStripSub">Active <strong>until 2 hr after delivery</strong></div>
+          </div>
+          <svg class="share-strip-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+        <!-- Help/dispute -->
+        <div class="help-card" id="helpCard">
+          <div class="help-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+          </div>
+          <div class="help-text">
+            <div class="help-title" id="helpTitle">Need help with this booking?</div>
+            <div class="help-sub" id="helpSub">Cancel · Update receiver · Contact support</div>
+          </div>
+          <svg class="help-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+      </div>
+
+      <!-- Sticky bottom -->
+      <div class="action-bar">
+        <button class="secondary-btn" id="cancelBtn">Cancel</button>
+        <button class="primary-btn" id="primaryBtn">
+          <span id="primaryLabel">Track Live</span>
+        </button>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.5.2 + 9.5.3 alignment:</strong>
+  Live partner location with map · 5-state timeline (Confirmed → Assigned → Picked Up → In Transit → Delivered) · <strong>4-digit OTP at delivery</strong> · <strong>Photo proof</strong> stored & accessible · <strong>Receiver wait 5 min</strong> with countdown · <strong>Return at 50% fee</strong> if unavailable · <strong>Multi-stop status + OTP per stop</strong> · <strong>Failed pickup reschedule</strong> (free once · ₹20 second time) · <strong>Cancel ladder</strong> (free / ₹20 / not allowed) · <strong>Share link active until 2hr post-delivery</strong> · 24hr dispute window for OTP/non-delivery
+</div>
+
+<script>
+  // ── Mock data ──
+  const PARTNER = { name: 'Vinay R.', vehicle: 'KA-03-MR-7842', rating: '4.8' };
+  const RECEIVER = { name: 'Priya Sharma', phone: '+91 9876543220', place: 'Manyata Tech Park' };
+  const OTP = '4827';
+
+  // ── State ──
+  let activeScenario = 'assigned';
+  let waitTimerSec = 300; // 5:00
+  let waitInterval = null;
+  let mapTickInterval = null;
+  let otpEntryInterval = null;
+
+  // ── Refs ──
+  const heroEta = document.getElementById('heroEta');
+  const heroEtaRow = document.getElementById('heroEtaRow');
+  const heroEtaLabel = document.getElementById('heroEtaLabel');
+  const heroEtaValue = document.getElementById('heroEtaValue');
+  const heroEtaSub = document.getElementById('heroEtaSub');
+  const heroDelivered = document.getElementById('heroDelivered');
+  const heroBolt = document.getElementById('heroBolt');
+  const liveSubText = document.getElementById('liveSubText');
+  const liveDot = document.getElementById('liveDot');
+  const mapCard = document.getElementById('mapCard');
+  const mapPartner = document.getElementById('mapPartner');
+  const mapDistanceText = document.getElementById('mapDistanceText');
+  const mapOverlay = document.getElementById('mapOverlay');
+  const actionCard = document.getElementById('actionCard');
+  const multiStopCard = document.getElementById('multiStopCard');
+  const multiStopList = document.getElementById('multiStopList');
+  const multiStopProgress = document.getElementById('multiStopProgress');
+  const partnerCard = document.getElementById('partnerCard');
+  const tStep2 = document.getElementById('tStep2');
+  const tStep3 = document.getElementById('tStep3');
+  const tStep4 = document.getElementById('tStep4');
+  const tStep5 = document.getElementById('tStep5');
+  const tStep2Time = document.getElementById('tStep2Time');
+  const tStep3Time = document.getElementById('tStep3Time');
+  const tStep4Time = document.getElementById('tStep4Time');
+  const tStep5Time = document.getElementById('tStep5Time');
+  const shareStrip = document.getElementById('shareStrip');
+  const shareStripSub = document.getElementById('shareStripSub');
+  const helpTitle = document.getElementById('helpTitle');
+  const helpSub = document.getElementById('helpSub');
+  const cancelBtn = document.getElementById('cancelBtn');
+  const primaryBtn = document.getElementById('primaryBtn');
+  const primaryLabel = document.getElementById('primaryLabel');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Set timeline state ──
+  function setTimelineStep(step) {
+    [tStep2, tStep3, tStep4, tStep5].forEach((el, i) => {
+      el.classList.remove('complete', 'active');
+      if (i < step) el.classList.add('complete');
+      else if (i === step) el.classList.add('active');
+    });
+  }
+
+  // ── Map partner animation ──
+  function startMapAnimation(positions) {
+    if (mapTickInterval) clearInterval(mapTickInterval);
+    let i = 0;
+    if (positions.length === 0) return;
+    mapPartner.style.left = positions[0].left;
+    mapPartner.style.top = positions[0].top;
+    mapDistanceText.textContent = positions[0].dist;
+    mapTickInterval = setInterval(() => {
+      i++;
+      if (i >= positions.length) {
+        clearInterval(mapTickInterval);
+        return;
+      }
+      mapPartner.style.left = positions[i].left;
+      mapPartner.style.top = positions[i].top;
+      mapDistanceText.textContent = positions[i].dist;
+    }, 1400);
+  }
+
+  // ── Wait timer (5 min) ──
+  function startWaitTimer() {
+    waitTimerSec = 300;
+    updateWaitDisplay();
+    if (waitInterval) clearInterval(waitInterval);
+    waitInterval = setInterval(() => {
+      waitTimerSec--;
+      if (waitTimerSec <= 0) {
+        clearInterval(waitInterval);
+        showToast('Wait window expired · Returning to sender at 50% fee', 'danger');
+        return;
+      }
+      updateWaitDisplay();
+    }, 1000);
+  }
+  function updateWaitDisplay() {
+    const m = Math.floor(waitTimerSec / 60);
+    const s = waitTimerSec % 60;
+    const el = document.getElementById('waitTime');
+    if (el) el.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+  }
+
+  // ── OTP entry animation ──
+  function startOtpEntry() {
+    const digits = OTP.split('');
+    if (otpEntryInterval) clearInterval(otpEntryInterval);
+    let i = 0;
+    otpEntryInterval = setInterval(() => {
+      const cells = actionCard.querySelectorAll('.otp-digit');
+      if (i >= digits.length || cells.length === 0) {
+        clearInterval(otpEntryInterval);
+        if (cells.length > 0) {
+          cells.forEach(c => c.classList.add('success'));
+          // Update status line
+          const statusLine = actionCard.querySelector('.otp-status-line');
+          if (statusLine) {
+            statusLine.classList.add('confirmed');
+            statusLine.innerHTML = '✓ OTP verified · Confirming delivery...';
+          }
+          setTimeout(() => showToast('OTP verified · Delivery confirmed', 'success'), 200);
+        }
+        return;
+      }
+      // Mark previous cell as filled, current as filling
+      cells.forEach((c, idx) => {
+        c.classList.remove('filling');
+        if (idx < i) {
+          c.classList.add('filled');
+          c.classList.remove('empty');
+          c.textContent = digits[idx];
+        } else if (idx === i) {
+          c.classList.add('filling');
+          c.classList.remove('empty');
+          c.textContent = digits[idx];
+        }
+      });
+      i++;
+    }, 700);
+  }
+
+  // ── Build action card content per state ──
+  function setActionCard(state) {
+    actionCard.className = 'action-card';
+
+    if (state === 'assigned') {
+      actionCard.innerHTML = `
+        <div class="action-row">
+          <div class="action-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/>
+              <circle cx="17" cy="11" r="3"/>
+            </svg>
+          </div>
+          <div class="action-text">
+            <div class="action-title">Vinay R. assigned · Heading to pickup</div>
+            <div class="action-desc">Partner reaches <strong>Koramangala 1st Block</strong> in approx 8 min. Please have the parcel ready.</div>
+          </div>
+        </div>
+      `;
+    }
+    else if (state === 'picked-up') {
+      actionCard.className = 'action-card success';
+      actionCard.innerHTML = `
+        <div class="action-row">
+          <div class="action-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <div class="action-text">
+            <div class="action-title">Picked up successfully</div>
+            <div class="action-desc">Partner has your parcel · Heading to <strong>${RECEIVER.place}</strong>. ETA <strong>20-25 min</strong>.</div>
+          </div>
+        </div>
+      `;
+    }
+    else if (state === 'in-transit') {
+      actionCard.innerHTML = `
+        <div class="action-row">
+          <div class="action-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="1" y="3" width="15" height="13" rx="2"/>
+              <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+              <circle cx="5.5" cy="18.5" r="2.5"/>
+              <circle cx="18.5" cy="18.5" r="2.5"/>
+            </svg>
+          </div>
+          <div class="action-text">
+            <div class="action-title">Out for delivery · ETA 12-15 min</div>
+            <div class="action-desc">Parcel is en route. <strong>OTP ${OTP}</strong> already sent to Priya via SMS for delivery confirmation.</div>
+          </div>
+        </div>
+      `;
+    }
+    else if (state === 'otp-entry') {
+      actionCard.className = 'action-card otp-mode';
+      actionCard.innerHTML = `
+        <div class="action-row">
+          <div class="action-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L4 6v6c0 5 3.5 9 8 10 4.5-1 8-5 8-10V6l-8-4z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+          </div>
+          <div class="action-text">
+            <div class="action-title">Receiver entering OTP...</div>
+            <div class="action-desc">Priya is at the door entering the 4-digit code</div>
+          </div>
+        </div>
+        <div class="otp-display">
+          <div class="otp-digit empty">•</div>
+          <div class="otp-digit empty">•</div>
+          <div class="otp-digit empty">•</div>
+          <div class="otp-digit empty">•</div>
+        </div>
+        <div class="otp-status-line">Waiting for OTP · Auto-syncs from receiver's app</div>
+      `;
+    }
+    else if (state === 'waiting') {
+      actionCard.className = 'action-card warn';
+      actionCard.innerHTML = `
+        <div class="action-row">
+          <div class="action-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+          </div>
+          <div class="action-text">
+            <div class="action-title">Partner is waiting for Priya</div>
+            <div class="action-desc">Receiver hasn't responded. Partner waits up to 5 min · After that, parcel returns to sender at <strong>50% fee</strong>.</div>
+          </div>
+        </div>
+        <div class="wait-counter">
+          <div>
+            <div class="wait-counter-time" id="waitTime">5:00</div>
+          </div>
+          <div class="wait-counter-label">Time<br/>remaining</div>
+        </div>
+        <div class="action-btn-row">
+          <button class="action-btn action-btn-secondary" id="callReceiverBtn">Call Priya</button>
+          <button class="action-btn action-btn-primary" id="extendWaitBtn">Extend wait</button>
+        </div>
+      `;
+    }
+    else if (state === 'delivered') {
+      actionCard.className = 'action-card success';
+      actionCard.innerHTML = `
+        <div class="action-row">
+          <div class="action-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <div class="action-text">
+            <div class="action-title">Parcel delivered with photo proof</div>
+            <div class="action-desc">OTP <strong>${OTP}</strong> verified · Handed over to Priya at the door. Photo stored with this booking.</div>
+          </div>
+        </div>
+        <div class="photo-proof-img" id="photoProofImg">
+          <div class="photo-proof-illus">
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <div class="photo-proof-illus-text">📦 Parcel handed over</div>
+          </div>
+          <div class="photo-proof-corner">
+            <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+            Manyata Tech Park
+          </div>
+          <div class="photo-proof-corner-time">10:18 AM</div>
+        </div>
+        <div class="photo-proof-meta">
+          <strong>Photo proof</strong> stored with booking · Tap to view full size · Available in order detail anytime
+        </div>
+      `;
+    }
+    else if (state === 'failed-pickup') {
+      actionCard.className = 'action-card danger';
+      actionCard.innerHTML = `
+        <div class="action-row">
+          <div class="action-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+          </div>
+          <div class="action-text">
+            <div class="action-title">Couldn't reach pickup point</div>
+            <div class="action-desc">Partner waited at Koramangala for 5 min · No one was available. Reschedule <strong>free this once</strong> · Second reschedule has a ₹20 fee.</div>
+          </div>
+        </div>
+        <div class="action-btn-row">
+          <button class="action-btn action-btn-secondary" id="cancelFailedBtn">Cancel & refund</button>
+          <button class="action-btn action-btn-primary" id="rescheduleFreeBtn">Reschedule (free)</button>
+        </div>
+      `;
+    }
+  }
+
+  // ── Build multi-stop list ──
+  function buildMultiStopList(stage) {
+    // stage: 0=heading to drop 1, 1=drop 1 done, 2=drop 2 done, 3=all done
+    const stops = [
+      { num: 1, name: 'Priya Sharma', place: 'Manyata Tech Park, Hebbal', otp: '4827', phone: '+91 9876543220' },
+      { num: 2, name: 'Sunita Sharma', place: 'Indiranagar 12th Main', otp: '7301', phone: '+91 9876543230' },
+      { num: 3, name: 'Rohan Mehta', place: 'JP Nagar 7th Phase', otp: '9658', phone: '+91 9876543240' },
+    ];
+
+    multiStopList.innerHTML = stops.map((s, i) => {
+      let pinClass, statusClass, statusText, otpClass;
+      if (i < stage) {
+        pinClass = 'done'; statusClass = 'done'; statusText = '✓ Delivered'; otpClass = 'done';
+      } else if (i === stage) {
+        pinClass = 'active'; statusClass = 'active'; statusText = '⚡ In transit'; otpClass = '';
+      } else {
+        pinClass = 'pending'; statusClass = 'pending'; statusText = 'Pending'; otpClass = 'pending';
+      }
+      const checkSvg = pinClass === 'done'
+        ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+        : s.num;
+      return `
+        <div class="ms-row">
+          <div class="ms-pin ${pinClass}" style="${pinClass === 'active' ? 'position:relative;' : ''}">${checkSvg}</div>
+          <div class="ms-content">
+            <div class="ms-name">${s.name}</div>
+            <div class="ms-place">${s.place}</div>
+            <div class="ms-status ${statusClass}">${statusText}</div>
+          </div>
+          <div class="ms-otp ${otpClass}">${s.otp}</div>
+        </div>
+      `;
+    }).join('');
+
+    multiStopProgress.textContent = `${stage} OF 3 DELIVERED`;
+  }
+
+  // ── Reset ──
+  function reset() {
+    if (waitInterval) { clearInterval(waitInterval); waitInterval = null; }
+    if (mapTickInterval) { clearInterval(mapTickInterval); mapTickInterval = null; }
+    if (otpEntryInterval) { clearInterval(otpEntryInterval); otpEntryInterval = null; }
+
+    heroEta.classList.remove('warn', 'danger');
+    heroEtaRow.style.display = 'flex';
+    heroDelivered.style.display = 'none';
+    multiStopCard.classList.remove('visible');
+    mapCard.classList.remove('disabled');
+    liveDot.style.background = 'var(--danger)';
+
+    cancelBtn.disabled = false;
+    cancelBtn.textContent = 'Cancel · ₹20';
+
+    bodyScroll.scrollTop = 0;
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'assigned') {
+      heroEtaLabel.textContent = 'PARTNER EN ROUTE TO PICKUP';
+      heroEtaValue.innerHTML = '<strong>Vinay R. is on his way</strong>';
+      heroEtaSub.innerHTML = 'Arriving at <strong>Koramangala</strong> in 8 min';
+      liveSubText.textContent = 'LIVE · 8 min away';
+
+      mapDistanceText.textContent = '2.1 km from pickup';
+      mapPartner.style.left = '28%'; mapPartner.style.top = '40%';
+
+      setTimelineStep(1);  // partner assigned active
+      tStep2Time.textContent = '9:43 AM';
+
+      setActionCard('assigned');
+      cancelBtn.textContent = 'Cancel · ₹20';
+      primaryLabel.textContent = 'Track Live';
+      helpTitle.textContent = 'Need help with this booking?';
+      helpSub.textContent = 'Cancel · Update receiver · Contact support';
+
+      // Animate partner toward pickup
+      const positions = [
+        { left: '28%', top: '40%', dist: '2.1 km from pickup' },
+        { left: '23%', top: '52%', dist: '1.4 km from pickup' },
+        { left: '20%', top: '62%', dist: '0.6 km from pickup' },
+      ];
+      startMapAnimation(positions);
+    }
+    else if (scenario === 'picked-up') {
+      heroEtaLabel.textContent = 'PICKED UP · HEADING TO DROP';
+      heroEtaValue.innerHTML = '<strong>Arriving in 20-25 min</strong>';
+      heroEtaSub.innerHTML = 'En route to <strong>Manyata Tech Park</strong>';
+      liveSubText.textContent = 'LIVE · 22 min to drop';
+
+      setTimelineStep(2);
+      tStep2Time.textContent = '9:43 AM';
+      tStep3Time.textContent = '9:54 AM';
+
+      setActionCard('picked-up');
+      mapPartner.style.left = '22%'; mapPartner.style.top = '60%';
+      mapDistanceText.textContent = '7.2 km to drop';
+      cancelBtn.disabled = true;
+      cancelBtn.textContent = 'Cancel not allowed';
+      setTimeout(() => showToast('Picked up · Cancellation no longer available', 'success'), 300);
+    }
+    else if (scenario === 'in-transit') {
+      heroEtaLabel.textContent = 'OUT FOR DELIVERY';
+      heroEtaValue.innerHTML = '<strong>Arriving in 12-15 min</strong>';
+      heroEtaSub.innerHTML = 'On the way to <strong>Manyata Tech Park</strong>';
+      liveSubText.textContent = 'LIVE · 12 min to drop';
+
+      setTimelineStep(3);
+      tStep2Time.textContent = '9:43 AM';
+      tStep3Time.textContent = '9:54 AM';
+      tStep4Time.textContent = '10:01 AM';
+
+      setActionCard('in-transit');
+      cancelBtn.disabled = true;
+      cancelBtn.textContent = 'Cancel not allowed';
+
+      const positions = [
+        { left: '40%', top: '35%', dist: '4.2 km away' },
+        { left: '55%', top: '20%', dist: '2.8 km away' },
+        { left: '68%', top: '40%', dist: '1.5 km away' },
+      ];
+      startMapAnimation(positions);
+    }
+    else if (scenario === 'otp-entry') {
+      heroEtaLabel.textContent = 'AT DROP · OTP REQUIRED';
+      heroEtaValue.innerHTML = '<strong>Partner at Manyata Tech Park</strong>';
+      heroEtaSub.innerHTML = 'Receiver entering <strong>4-digit OTP</strong>';
+      liveSubText.textContent = 'LIVE · OTP entry in progress';
+
+      setTimelineStep(3);
+      tStep2Time.textContent = '9:43 AM';
+      tStep3Time.textContent = '9:54 AM';
+      tStep4Time.textContent = '10:01 AM';
+
+      mapPartner.style.left = '78%'; mapPartner.style.top = '60%';
+      mapDistanceText.textContent = 'At drop point';
+
+      setActionCard('otp-entry');
+      cancelBtn.disabled = true;
+      cancelBtn.textContent = 'Cancel not allowed';
+
+      // Trigger entry animation
+      setTimeout(() => startOtpEntry(), 600);
+    }
+    else if (scenario === 'waiting') {
+      heroEta.classList.add('warn');
+      heroEtaLabel.textContent = 'WAITING FOR RECEIVER';
+      heroEtaValue.innerHTML = '<strong>Partner at the door</strong>';
+      heroEtaSub.innerHTML = 'Priya not responding · 5-min wait window';
+      liveSubText.textContent = 'WAITING · Action needed';
+
+      setTimelineStep(3);
+      tStep2Time.textContent = '9:43 AM';
+      tStep3Time.textContent = '9:54 AM';
+      tStep4Time.textContent = '10:01 AM';
+
+      mapPartner.style.left = '78%'; mapPartner.style.top = '60%';
+      mapDistanceText.textContent = 'At drop point';
+
+      setActionCard('waiting');
+      cancelBtn.disabled = true;
+      cancelBtn.textContent = 'Cancel not allowed';
+
+      setTimeout(() => {
+        // wire up scenario-specific buttons
+        const callBtn = document.getElementById('callReceiverBtn');
+        const extendBtn = document.getElementById('extendWaitBtn');
+        if (callBtn) callBtn.addEventListener('click', () => showToast('📞 Calling Priya...'));
+        if (extendBtn) extendBtn.addEventListener('click', () => {
+          waitTimerSec = Math.min(waitTimerSec + 60, 300);
+          updateWaitDisplay();
+          showToast('Extended wait by 1 minute', 'warn');
+        });
+        startWaitTimer();
+      }, 200);
+    }
+    else if (scenario === 'delivered') {
+      heroEtaRow.style.display = 'none';
+      heroDelivered.style.display = '';
+      liveSubText.textContent = 'COMPLETED · 12 min ago';
+      liveDot.style.background = 'var(--forest)';
+
+      setTimelineStep(4);
+      tStep2Time.textContent = '9:43 AM';
+      tStep3Time.textContent = '9:54 AM';
+      tStep4Time.textContent = '10:01 AM';
+      tStep5Time.textContent = '10:18 AM · OTP 4827 ✓';
+
+      mapCard.classList.add('disabled');
+      setActionCard('delivered');
+
+      cancelBtn.disabled = true;
+      cancelBtn.textContent = 'Booking complete';
+      primaryLabel.textContent = 'Send another parcel';
+      helpTitle.textContent = 'Issue with this delivery?';
+      helpSub.textContent = 'Report dispute · 24 hr investigation window';
+
+      shareStripSub.innerHTML = 'Active for <strong>2 hr after delivery</strong> · expires at 12:18 PM';
+
+      setTimeout(() => {
+        const proofImg = document.getElementById('photoProofImg');
+        if (proofImg) proofImg.addEventListener('click', () => showToast('→ Full-size photo proof'));
+        showToast('🎉 Delivered to Priya · Photo + OTP confirmed', 'success');
+      }, 300);
+    }
+    else if (scenario === 'multi-stop') {
+      heroEtaLabel.textContent = 'STOP 2 OF 3 · IN TRANSIT';
+      heroEtaValue.innerHTML = '<strong>Heading to Indiranagar</strong>';
+      heroEtaSub.innerHTML = 'Drop 1 done · 2 stops remaining';
+      liveSubText.textContent = 'LIVE · 8 min to next drop';
+
+      setTimelineStep(3);
+      tStep2Time.textContent = '9:43 AM';
+      tStep3Time.textContent = '9:54 AM';
+      tStep4Time.textContent = '10:01 AM';
+
+      mapPartner.style.left = '52%'; mapPartner.style.top = '38%';
+      mapDistanceText.textContent = '3.2 km to Drop 2';
+
+      setActionCard('in-transit');
+      multiStopCard.classList.add('visible');
+      buildMultiStopList(1); // drop 1 done, drop 2 active
+
+      cancelBtn.disabled = true;
+      cancelBtn.textContent = 'Cancel not allowed';
+
+      setTimeout(() => {
+        multiStopCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('Drop 1 delivered · OTP 4827 ✓', 'success');
+      }, 600);
+    }
+    else if (scenario === 'failed-pickup') {
+      heroEta.classList.add('danger');
+      heroEtaLabel.textContent = 'PICKUP FAILED';
+      heroEtaValue.innerHTML = '<strong>Couldn\'t reach pickup</strong>';
+      heroEtaSub.innerHTML = 'Partner waited 5 min · No one available';
+      liveSubText.textContent = 'PICKUP FAILED · Action needed';
+      liveDot.style.background = 'var(--danger)';
+
+      setTimelineStep(1);
+      tStep2Time.textContent = '9:43 AM · partner assigned';
+
+      mapPartner.style.left = '20%'; mapPartner.style.top = '62%';
+      mapDistanceText.textContent = 'At pickup point';
+
+      setActionCard('failed-pickup');
+      cancelBtn.disabled = false;
+      cancelBtn.textContent = 'Cancel & refund';
+      primaryLabel.textContent = 'Track Live';
+      helpTitle.textContent = 'Reschedule or cancel';
+      helpSub.textContent = 'Free reschedule once · ₹20 fee on second';
+
+      setTimeout(() => {
+        const cancelFailedBtn = document.getElementById('cancelFailedBtn');
+        const rescheduleFreeBtn = document.getElementById('rescheduleFreeBtn');
+        if (cancelFailedBtn) cancelFailedBtn.addEventListener('click', () => showToast('Cancel & refund · ₹148 refund initiated', 'warn'));
+        if (rescheduleFreeBtn) rescheduleFreeBtn.addEventListener('click', () => showToast('Rescheduled (free) · Partner being reassigned', 'success'));
+      }, 200);
+    }
+  }
+
+  // ── Static actions ──
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to home'));
+  document.getElementById('shareIconBtn').addEventListener('click', () => showToast('→ Share tracking link'));
+  shareStrip.addEventListener('click', () => showToast('→ Open share sheet (WhatsApp / SMS / Copy)'));
+  document.getElementById('helpCard').addEventListener('click', () => {
+    if (activeScenario === 'delivered') {
+      showToast('→ Open dispute · 24 hr investigation window');
+    } else {
+      showToast('→ Help · Cancel · Update receiver');
+    }
+  });
+  document.getElementById('messageBtn').addEventListener('click', () => showToast('→ Chat with Vinay R.'));
+  document.getElementById('callBtn').addEventListener('click', () => showToast('📞 Calling Vinay R...'));
+  cancelBtn.addEventListener('click', () => {
+    if (cancelBtn.disabled) return;
+    if (activeScenario === 'failed-pickup') {
+      showToast('Cancel & refund · ₹148 refund initiated', 'warn');
+    } else {
+      showToast('Cancel after partner assigned · ₹20 fee · ₹128 refund', 'warn');
+    }
+  });
+  primaryBtn.addEventListener('click', () => {
+    if (activeScenario === 'delivered') {
+      showToast('→ Send another parcel (Screen 21)', 'success');
+    } else {
+      showToast('Live tracking is already active');
+    }
+  });
+
+  // ── Bind scenarios ──
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('assigned');
+</script>
+
+</body>
+</html>

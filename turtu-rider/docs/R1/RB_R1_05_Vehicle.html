@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turtu Rider — R1 — Onboarding · Vehicle</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight:'#001D2F', forest:'#008D67', pine:'#306B30', steel:'#33617E',
+    slate:'#5C8198', amber:'#FFC01F', gold:'#DE980D', sage:'#92CAAF',
+    frost:'#DEF3DF', mist:'#E1E4EC', paper:'#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E; --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF; --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ font-family:'DM Sans',sans-serif; background:#15181B; min-height:100vh; padding:32px 16px 80px; color:white; }
+  .toolbar{ max-width:1100px; margin:0 auto 28px; background:#25282B; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px 22px; }
+  .toolbar-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .toolbar-title{ font-family:'Fraunces',serif; font-size:19px; font-weight:500; color:white; }
+  .toolbar-meta{ font-size:11px; color:rgba(255,255,255,0.45); margin-left:auto; }
+  .toolbar-meta span{ color:var(--amber); font-weight:600; }
+  .toolbar-section{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.06); }
+  .toolbar-label{ font-size:10px; font-weight:700; color:rgba(255,255,255,0.4); letter-spacing:0.1em; text-transform:uppercase; margin-right:6px; }
+  .scenario-btn{ background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:500; font-family:'DM Sans',sans-serif; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .scenario-btn:hover{ background:rgba(255,255,255,0.09); color:white; border-color:rgba(255,255,255,0.18); }
+  .scenario-btn.active{ background:var(--forest); color:white; border-color:var(--forest); box-shadow:0 2px 12px rgba(0,141,103,0.35); }
+  .scenario-btn.warn.active{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+  .scenario-btn.danger.active{ background:var(--danger); border-color:var(--danger); }
+  .replay-btn{ background:rgba(255,192,31,0.12); color:var(--amber); border:1px solid rgba(255,192,31,0.3); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:600; font-family:'DM Sans',sans-serif; cursor:pointer; margin-left:auto; }
+  .phone-wrap{ display:flex; justify-content:center; perspective:1200px; }
+  .phone{ width:390px; height:844px; background:var(--paper); border-radius:50px; border:11px solid #0a0c0e; overflow:hidden; position:relative; box-shadow:inset 0 0 0 2px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.6), 0 60px 120px rgba(0,0,0,0.4); }
+  .phone::before{ content:''; position:absolute; top:11px; left:50%; transform:translateX(-50%); width:122px; height:32px; background:#0a0c0e; border-radius:0 0 18px 18px; z-index:100; }
+  .status-bar{ position:absolute; top:0; left:0; right:0; height:47px; display:flex; align-items:center; justify-content:space-between; padding:0 32px; z-index:50; font-size:14px; font-weight:600; color:var(--ink); }
+  .status-bar-icons{ display:flex; align-items:center; gap:5px; }
+  .screen{ position:absolute; inset:0; background:var(--paper); overflow:hidden; display:flex; flex-direction:column; }
+
+  .top-nav{ background:white; padding:55px 16px 14px; border-bottom:1px solid var(--mist); flex-shrink:0; z-index:6; }
+  .top-nav-row{ display:flex; align-items:center; gap:12px; }
+  .icon-btn{ width:38px; height:38px; background:var(--paper); border:1px solid var(--mist); border-radius:12px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--ink); flex-shrink:0; }
+  .icon-btn:active{ transform:scale(0.94); }
+  .nav-title{ font-size:16px; font-weight:700; color:var(--ink); }
+  .nav-sub{ font-size:11.5px; color:var(--slate); margin-top:1px; }
+  .step-track{ display:flex; gap:6px; margin-top:14px; }
+  .step-seg{ flex:1; height:5px; border-radius:999px; background:var(--mist); }
+  .step-seg.done{ background:var(--forest); }
+  .step-seg.active{ background:var(--amber); }
+
+  .body-scroll{ flex:1; overflow-y:auto; padding:22px 20px 120px; }
+  .body-scroll::-webkit-scrollbar{ display:none; }
+
+  .sect-title{ font-family:'Fraunces',serif; font-size:21px; font-weight:500; color:var(--ink); letter-spacing:-0.01em; }
+  .sect-sub{ font-size:12.5px; color:var(--slate); margin-top:4px; line-height:1.5; }
+
+  .group-label{ font-size:12px; font-weight:700; color:var(--ink); margin:22px 0 10px; }
+  .group-label .req{ color:var(--danger); }
+
+  /* vehicle type tiles */
+  .type-grid{ display:grid; grid-template-columns:1fr 1fr; gap:11px; }
+  .type-tile{ background:white; border:1.5px solid var(--mist); border-radius:15px; padding:16px 13px; cursor:pointer; transition:all 0.15s; position:relative; }
+  .type-tile:active{ transform:scale(0.98); }
+  .type-tile.sel{ border-color:var(--forest); background:var(--frost); }
+  .type-ico{ width:44px; height:44px; border-radius:12px; background:var(--paper); color:var(--steel); display:flex; align-items:center; justify-content:center; margin-bottom:10px; transition:all 0.15s; }
+  .type-tile.sel .type-ico{ background:var(--forest); color:white; }
+  .type-name{ font-size:14px; font-weight:700; color:var(--ink); }
+  .type-desc{ font-size:11px; color:var(--slate); margin-top:2px; }
+  .type-check{ position:absolute; top:11px; right:11px; width:22px; height:22px; border-radius:50%; background:var(--forest); display:none; align-items:center; justify-content:center; }
+  .type-tile.sel .type-check{ display:flex; }
+
+  .field{ margin-top:6px; }
+  .field-label{ font-size:12px; font-weight:600; color:var(--ink); margin-bottom:7px; display:block; }
+  .field-label .req{ color:var(--danger); }
+  .input{ width:100%; height:52px; background:white; border:1.5px solid var(--mist); border-radius:13px; padding:0 14px; font-size:15px; font-weight:500; color:var(--ink); font-family:'DM Sans',sans-serif; outline:none; transition:border-color 0.18s; }
+  .input::placeholder{ color:var(--slate); font-weight:400; }
+  .input:focus{ border-color:var(--forest); }
+  .input.error{ border-color:var(--danger); }
+  .input.mono{ font-family:'JetBrains Mono',monospace; letter-spacing:0.12em; text-transform:uppercase; font-weight:700; font-size:16px; }
+  .input.mono::placeholder{ font-family:'DM Sans',sans-serif; letter-spacing:0; text-transform:none; font-weight:400; font-size:15px; }
+  .helper{ font-size:11.5px; color:var(--slate); margin-top:6px; }
+  .err{ font-size:11.5px; color:var(--danger); font-weight:500; margin-top:6px; display:flex; align-items:center; gap:5px; }
+  .two-col{ display:grid; grid-template-columns:1fr 1fr; gap:11px; }
+
+  .approve-note{ display:flex; gap:9px; background:#FEF7E6; border:1px solid #F6DFA0; border-radius:12px; padding:12px; margin-top:22px; }
+  .approve-ico{ color:var(--gold); flex-shrink:0; margin-top:1px; }
+  .approve-txt{ font-size:11.5px; color:#7A5A05; line-height:1.5; }
+  .approve-txt strong{ color:var(--gold); }
+
+  .bottom-cta{ position:absolute; left:0; right:0; bottom:0; padding:14px 20px 24px; background:linear-gradient(to top, var(--paper) 70%, transparent); }
+  .cta{ width:100%; height:54px; border:none; border-radius:14px; background:var(--forest); color:white; font-family:'DM Sans',sans-serif; font-size:15.5px; font-weight:700; cursor:pointer; transition:all 0.15s; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .cta:active{ transform:scale(0.97); }
+  .cta:disabled{ background:var(--mist); color:var(--slate); cursor:not-allowed; }
+
+  /* submitted-for-approval overlay */
+  .submitted{ position:absolute; inset:0; background:var(--paper); z-index:60; display:none; flex-direction:column; align-items:center; justify-content:center; padding:34px 28px; text-align:center; }
+  .submitted.show{ display:flex; }
+  .sub-icon{ width:84px; height:84px; border-radius:50%; background:#FEF7E6; color:var(--gold); display:flex; align-items:center; justify-content:center; margin-bottom:20px; animation:pop 0.55s cubic-bezier(0.34,1.56,0.64,1) both; position:relative; }
+  .sub-icon::after{ content:''; position:absolute; inset:-7px; border:2px solid rgba(255,192,31,0.4); border-radius:50%; animation:ring 2s ease-out infinite; }
+  @keyframes ring{ 0%{transform:scale(1);opacity:0.7;} 100%{transform:scale(1.3);opacity:0;} }
+  @keyframes pop{ from{transform:scale(0);} to{transform:scale(1);} }
+  .sub-title{ font-family:'Fraunces',serif; font-size:24px; font-weight:500; color:var(--ink); margin-bottom:8px; }
+  .sub-sub{ font-size:13.5px; color:var(--slate); line-height:1.55; max-width:280px; }
+  .sub-card{ background:white; border:1px solid var(--mist); border-radius:14px; padding:14px 16px; margin-top:22px; width:100%; text-align:left; }
+  .sub-row{ display:flex; justify-content:space-between; align-items:center; padding:7px 0; }
+  .sub-row + .sub-row{ border-top:1px solid var(--mist); }
+  .sub-k{ font-size:12px; color:var(--slate); }
+  .sub-v{ font-size:12.5px; font-weight:700; color:var(--ink); font-family:'JetBrains Mono',monospace; }
+  .sub-status{ font-size:11px; font-weight:700; color:var(--gold); background:#FEF7E6; padding:3px 9px; border-radius:999px; }
+
+  .toast{ position:absolute; left:50%; bottom:96px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:white; padding:11px 18px; border-radius:12px; font-size:13px; font-weight:500; z-index:80; opacity:0; transition:all 0.3s; box-shadow:0 10px 30px rgba(0,0,0,0.3); white-space:nowrap; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.warn{ background:var(--gold); color:var(--ink); }
+  .toast.success{ background:var(--forest); }
+  .toast.danger{ background:var(--danger); }
+
+  .prd-card{ max-width:1100px; margin:26px auto 0; background:#1d2024; border:1px solid rgba(255,255,255,0.08); border-left:3px solid var(--amber); border-radius:10px; padding:16px 20px; font-size:12.5px; line-height:1.7; color:rgba(255,255,255,0.7); }
+  .prd-card strong{ color:var(--amber); font-weight:600; }
+</style>
+</head>
+<body>
+
+<!-- DEV TOOLBAR -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Rider · Onboarding · Vehicle</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint R1 · Screen 5 of 7 · Onboarding &amp; Approval</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>Flow R1</span> · 6 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="empty">📝 Empty form</button>
+    <button class="scenario-btn" data-scenario="type-sel">🛵 Type selected</button>
+    <button class="scenario-btn" data-scenario="filled">✅ Filled &amp; valid</button>
+    <button class="scenario-btn warn" data-scenario="reg-err">⚠️ Invalid reg number</button>
+    <button class="scenario-btn" data-scenario="submit">🚀 Submit for approval</button>
+    <button class="scenario-btn" data-scenario="submitted">⏳ Submitted state</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<div class="phone-wrap">
+  <div class="phone">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="status-bar-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="#001D2F"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="4" width="3" height="8" rx="1"/><rect x="9" y="2" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="#001D2F"><path d="M8 2.5c2.1 0 4 .8 5.4 2.1l1.3-1.3C13 1.4 10.6.5 8 .5S3 1.4 1.3 3.3l1.3 1.3C4 3.3 5.9 2.5 8 2.5z" opacity="0.9"/><path d="M8 6c1.1 0 2.1.4 2.8 1.2l1.3-1.3C11 4.7 9.6 4 8 4s-3 .7-4.1 1.9l1.3 1.3C5.9 6.4 6.9 6 8 6z"/><circle cx="8" cy="10" r="1.6"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="1" y="1" width="21" height="10" rx="2.5" stroke="#001D2F" stroke-opacity="0.5"/><rect x="2.5" y="2.5" width="16" height="7" rx="1.5" fill="#001D2F"/><rect x="23" y="4" width="1.5" height="4" rx="0.75" fill="#001D2F" fill-opacity="0.6"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="icon-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div style="flex:1;">
+            <div class="nav-title">Your vehicle</div>
+            <div class="nav-sub">Step 3 of 4 · Vehicle details</div>
+          </div>
+        </div>
+        <div class="step-track">
+          <div class="step-seg done"></div>
+          <div class="step-seg done"></div>
+          <div class="step-seg active"></div>
+          <div class="step-seg"></div>
+        </div>
+      </div>
+
+      <div class="body-scroll">
+        <div class="sect-title">Tell us what you ride</div>
+        <div class="sect-sub">These details are matched against your RC and verified by our team.</div>
+
+        <div class="group-label">Vehicle type <span class="req">*</span></div>
+        <div class="type-grid">
+          <div class="type-tile" data-type="bike">
+            <div class="type-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="type-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="5.5" cy="16.5" r="3" stroke="currentColor" stroke-width="2"/><circle cx="18.5" cy="16.5" r="3" stroke="currentColor" stroke-width="2"/><path d="M8.5 16.5h7M15.5 16.5l-3-6h-3M12.5 10.5l2-2.5h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="type-name">Motorcycle</div>
+            <div class="type-desc">Petrol two-wheeler</div>
+          </div>
+          <div class="type-tile" data-type="scooter">
+            <div class="type-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="type-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="5.5" cy="16.5" r="3" stroke="currentColor" stroke-width="2"/><circle cx="18.5" cy="16.5" r="3" stroke="currentColor" stroke-width="2"/><path d="M8.5 16.5h7M8 16l1-7h2l3 4h3.5M9 9h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="type-name">Scooter</div>
+            <div class="type-desc">Geared / non-geared</div>
+          </div>
+          <div class="type-tile" data-type="ebike">
+            <div class="type-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="type-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="5.5" cy="16.5" r="3" stroke="currentColor" stroke-width="2"/><circle cx="18.5" cy="16.5" r="3" stroke="currentColor" stroke-width="2"/><path d="M8.5 16.5h7M15.5 16.5l-3-6h-3M11 10l-1.5 3h3l-1.5 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="type-name">E-bike</div>
+            <div class="type-desc">Electric two-wheeler</div>
+          </div>
+          <div class="type-tile" data-type="bicycle">
+            <div class="type-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="type-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="5.5" cy="16.5" r="3.2" stroke="currentColor" stroke-width="2"/><circle cx="18.5" cy="16.5" r="3.2" stroke="currentColor" stroke-width="2"/><path d="M8.7 16.5h6.6l-3-6.5M9 10h4M12.3 10l2.7-2h2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="type-name">Bicycle</div>
+            <div class="type-desc">No registration needed</div>
+          </div>
+        </div>
+
+        <div id="regGroup">
+          <div class="group-label">Registration number <span class="req">*</span></div>
+          <div class="field">
+            <input class="input mono" id="regInput" type="text" maxlength="13" placeholder="KA 01 AB 1234" readonly>
+            <div class="err" id="regErr" style="display:none;"></div>
+            <div class="helper" id="regHelper">Enter exactly as printed on your RC.</div>
+          </div>
+        </div>
+
+        <div class="group-label">Make &amp; model <span class="req">*</span></div>
+        <div class="two-col">
+          <div class="field" style="margin-top:0;">
+            <label class="field-label">Make</label>
+            <input class="input" id="makeInput" type="text" placeholder="e.g. Honda" readonly>
+          </div>
+          <div class="field" style="margin-top:0;">
+            <label class="field-label">Model</label>
+            <input class="input" id="modelInput" type="text" placeholder="e.g. Activa 6G" readonly>
+          </div>
+        </div>
+
+        <div class="approve-note">
+          <div class="approve-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="approve-txt"><strong>Admin approval required.</strong> Your vehicle details are reviewed against your RC by the Turtu team before you can start riding. This usually takes under 24 hours.</div>
+        </div>
+      </div>
+
+      <div class="bottom-cta">
+        <button class="cta" id="continueBtn" disabled>Submit for approval</button>
+      </div>
+
+      <!-- submitted overlay -->
+      <div class="submitted" id="submitted">
+        <div class="sub-icon">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="sub-title">Sent for approval</div>
+        <div class="sub-sub">Your vehicle details are with our verification team. We'll notify you once they're approved — usually within 24 hours.</div>
+        <div class="sub-card">
+          <div class="sub-row"><span class="sub-k">Vehicle</span><span class="sub-v" id="subVehicle">Honda Activa 6G</span></div>
+          <div class="sub-row"><span class="sub-k">Registration</span><span class="sub-v" id="subReg">KA 01 AB 1234</span></div>
+          <div class="sub-row"><span class="sub-k">Status</span><span class="sub-status">Pending review</span></div>
+        </div>
+        <button class="cta" id="submittedNext" style="margin-top:24px;">Continue to work preferences <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<div class="prd-card">
+  <strong>Rider Vehicle — alignment:</strong>
+  Onboarding Step 3 of 4. <strong>Vehicle type selector</strong> (Motorcycle / Scooter / E-bike / Bicycle), <strong>registration number</strong> in mono RC format with validation (bicycle hides the reg field), and <strong>make &amp; model</strong>. On submit, raises an <strong>admin approval request</strong> and shows the <strong>submitted / pending-review</strong> state per Reqs 8 &amp; 9. Visible labels · Submit disabled until valid. PRD Flow R1.
+</div>
+
+<script>
+  const el=id=>document.getElementById(id);
+  const tiles=[...document.querySelectorAll('.type-tile')];
+  const regGroup=el('regGroup'), regInput=el('regInput'), regErr=el('regErr'), regHelper=el('regHelper');
+  const makeInput=el('makeInput'), modelInput=el('modelInput');
+  const continueBtn=el('continueBtn'), toast=el('toast'), submitted=el('submitted');
+  const scenarioBtns=document.querySelectorAll('.scenario-btn'); const replayBtn=el('replayBtn');
+  let seq=[], toastTimer=null;
+  const sel={ type:null };
+
+  function showToast(msg,type='default'){ toast.textContent=msg; toast.className='toast '+(type==='default'?'':type); void toast.offsetWidth; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2400); }
+  function clearSeq(){ seq.forEach(t=>{clearTimeout(t);clearInterval(t);}); seq=[]; }
+  function typeInto(input,text,done){ let i=0; const iv=setInterval(()=>{ input.value=text.slice(0,++i); if(i>=text.length){ clearInterval(iv); done&&done(); } },55); seq.push(iv); }
+
+  function validate(){
+    const needsReg = sel.type && sel.type!=='bicycle';
+    const regOk = !needsReg || (regInput.value.replace(/\s/g,'').length>=8);
+    const ok = sel.type && (!needsReg || regOk) && makeInput.value.trim() && modelInput.value.trim();
+    continueBtn.disabled=!ok;
+    return ok;
+  }
+  function selectType(t){
+    sel.type=t;
+    tiles.forEach(tl=>tl.classList.toggle('sel', tl.dataset.type===t));
+    // bicycle: no reg
+    if(t==='bicycle'){ regGroup.style.display='none'; } else { regGroup.style.display='block'; }
+    validate();
+  }
+
+  function reset(){
+    clearSeq(); submitted.classList.remove('show');
+    sel.type=null; tiles.forEach(tl=>tl.classList.remove('sel'));
+    regGroup.style.display='block';
+    regInput.value=''; makeInput.value=''; modelInput.value='';
+    regInput.classList.remove('error'); regErr.style.display='none'; regHelper.style.display='block';
+    continueBtn.disabled=true; continueBtn.textContent='Submit for approval';
+  }
+
+  function fillValid(cb){
+    selectType('scooter');
+    typeInto(regInput,'KA 01 AB 1234',()=>{ seq.push(setTimeout(()=>{
+      typeInto(makeInput,'Honda',()=>{ seq.push(setTimeout(()=>{
+        typeInto(modelInput,'Activa 6G',()=>{ validate(); cb&&cb(); }); },200)); }); },200)); });
+  }
+
+  function runScenario(s){
+    reset();
+    if(s==='empty'){ /* pristine */ }
+    else if(s==='type-sel'){ seq.push(setTimeout(()=>{ selectType('bike'); showToast('Motorcycle selected'); },400)); }
+    else if(s==='filled'){ fillValid(()=>showToast('All set — ready to submit','success')); }
+    else if(s==='reg-err'){
+      selectType('scooter');
+      typeInto(regInput,'KA01',()=>{ seq.push(setTimeout(()=>{
+        regInput.classList.add('error'); regHelper.style.display='none'; regErr.style.display='flex';
+        regErr.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Enter a complete registration number (e.g. KA 01 AB 1234).';
+        showToast('Registration number looks incomplete','warn'); continueBtn.disabled=true;
+      },400)); });
+    }
+    else if(s==='submit'){
+      fillValid(()=>{
+        seq.push(setTimeout(()=>{ continueBtn.textContent='Sending for approval…'; },300));
+        seq.push(setTimeout(()=>{ el('subVehicle').textContent='Honda Activa 6G'; el('subReg').textContent='KA 01 AB 1234'; submitted.classList.add('show'); showToast('Request sent to admin for approval','success'); },1100));
+      });
+    }
+    else if(s==='submitted'){
+      el('subVehicle').textContent='Honda Activa 6G'; el('subReg').textContent='KA 01 AB 1234';
+      submitted.classList.add('show');
+    }
+  }
+
+  // interactions
+  tiles.forEach(tl=>tl.addEventListener('click',()=>selectType(tl.dataset.type)));
+  el('submittedNext').addEventListener('click',()=>showToast('Next: work preferences →','success'));
+
+  scenarioBtns.forEach(btn=>btn.addEventListener('click',()=>{ scenarioBtns.forEach(b=>b.classList.remove('active')); btn.classList.add('active'); runScenario(btn.dataset.scenario); }));
+  replayBtn.addEventListener('click',()=>{ const a=document.querySelector('.scenario-btn.active'); runScenario(a.dataset.scenario); });
+
+  runScenario('empty');
+</script>
+</body>
+</html>

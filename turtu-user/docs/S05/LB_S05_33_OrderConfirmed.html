@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S05 — Order Confirmed (Multi-store)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: white;
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* ── Hero (peak-end) ── */
+  .hero {
+    background: linear-gradient(170deg, var(--forest) 0%, var(--pine) 65%, var(--ink) 100%);
+    padding: 70px 24px 32px;
+    text-align: center;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -40px;
+    width: 200px; height: 200px;
+    background: rgba(146,202,175,0.4);
+    border-radius: 50%;
+    filter: blur(50px);
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -50px; left: -40px;
+    width: 180px; height: 180px;
+    background: rgba(255,192,31,0.3);
+    border-radius: 50%;
+    filter: blur(50px);
+  }
+
+  .confetti {
+    position: absolute; inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .confetti-piece {
+    position: absolute;
+    border-radius: 2px;
+    opacity: 0;
+  }
+  .confetti.active .confetti-piece {
+    animation: confettiFall 1.8s ease-out forwards;
+  }
+  @keyframes confettiFall {
+    0% { opacity: 0; transform: translateY(-20px) rotate(0deg) scale(0); }
+    20% { opacity: 1; transform: translateY(40px) rotate(120deg) scale(1); }
+    100% { opacity: 0; transform: translateY(400px) rotate(720deg) scale(0.8); }
+  }
+
+  /* Animated checkmark */
+  .check-wrap {
+    position: relative;
+    display: inline-block;
+    margin-bottom: 14px;
+    z-index: 5;
+  }
+  .check-circle {
+    width: 80px; height: 80px;
+    background: var(--amber);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    transform: scale(0);
+    animation: checkScale 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s forwards;
+    box-shadow: 0 16px 32px rgba(0,29,47,0.30);
+    position: relative;
+    z-index: 2;
+  }
+  @keyframes checkScale { to { transform: scale(1); } }
+  .check-svg {
+    width: 42px; height: 42px;
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+    stroke-dasharray: 50;
+    stroke-dashoffset: 50;
+    animation: checkDraw 0.5s cubic-bezier(0.65, 0, 0.45, 1) 0.6s forwards;
+  }
+  @keyframes checkDraw { to { stroke-dashoffset: 0; } }
+  .check-ring {
+    position: absolute;
+    inset: -4px;
+    border: 3px solid rgba(255,192,31,0.5);
+    border-radius: 50%;
+    transform: scale(0);
+    opacity: 0;
+    animation: ringExpand 1.4s ease-out 0.7s infinite;
+  }
+  .check-ring.delay { animation-delay: 1.4s; }
+  @keyframes ringExpand {
+    0% { transform: scale(1); opacity: 0.7; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+
+  .hero-title {
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 1.1;
+    margin-bottom: 6px;
+    position: relative;
+    z-index: 5;
+    letter-spacing: -0.02em;
+    opacity: 0;
+    animation: fadeUp 0.5s ease-out 0.5s forwards;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .hero-sub {
+    font-size: 13px;
+    color: rgba(255,255,255,0.85);
+    line-height: 1.5;
+    position: relative;
+    z-index: 5;
+    opacity: 0;
+    animation: fadeUp 0.5s ease-out 0.7s forwards;
+    margin-bottom: 12px;
+  }
+  .hero-sub strong { color: white; font-weight: 600; }
+
+  .hero-id-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(0,29,47,0.45);
+    backdrop-filter: blur(10px);
+    color: var(--amber);
+    padding: 6px 12px;
+    border-radius: 100px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    position: relative;
+    z-index: 5;
+    opacity: 0;
+    animation: fadeUp 0.5s ease-out 0.9s forwards;
+    transition: all 0.15s;
+  }
+  .hero-id-pill:hover { background: rgba(0,29,47,0.65); }
+  .hero-id-pill:active { transform: scale(0.97); }
+  .hero-id-pill svg { color: var(--amber); }
+
+  /* Body */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 12px 0 110px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* Section title */
+  .section-title {
+    margin: 0 16px 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .section-title-text {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .section-title-text em { color: var(--forest); font-style: italic; }
+  .section-title-meta {
+    font-size: 10.5px;
+    color: var(--slate);
+    font-weight: 600;
+  }
+
+  .section-spacer { margin-top: 14px; }
+
+  /* ── Multi-store explainer mini ── */
+  .multi-explainer {
+    margin: 0 16px 12px;
+    background: white;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.4;
+    box-shadow: 0 1px 4px rgba(0,29,47,0.04);
+  }
+  .multi-explainer-icon {
+    width: 28px; height: 28px;
+    background: var(--frost);
+    color: var(--forest);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .multi-explainer strong { color: var(--ink); font-weight: 700; }
+
+  /* ── Store status card ── */
+  .store-status-card {
+    margin: 0 16px 12px;
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    transition: all 0.3s;
+  }
+
+  .ssc-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px;
+  }
+  .ssc-logo {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px;
+    flex-shrink: 0;
+  }
+  .ssc-logo.magnolia { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+  .ssc-logo.glens { background: linear-gradient(135deg, #FFE9A8, #DE980D); }
+  .ssc-logo.sapna { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); color: white; }
+  .ssc-info { flex: 1; min-width: 0; }
+  .ssc-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 2px;
+  }
+  .ssc-meta {
+    font-size: 10.5px;
+    color: var(--slate);
+    line-height: 1.3;
+  }
+  .ssc-meta strong { color: var(--ink); font-weight: 700; }
+  .ssc-order-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--slate);
+    background: var(--paper);
+    padding: 3px 7px;
+    border-radius: 5px;
+    flex-shrink: 0;
+    letter-spacing: 0.04em;
+    font-weight: 600;
+  }
+
+  /* Status panel */
+  .ssc-status {
+    padding: 12px 14px;
+    background: var(--paper);
+    border-top: 1px solid var(--mist);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .ssc-status-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--amber);
+    position: relative;
+  }
+  .ssc-status-dot::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    border: 2px solid var(--amber);
+    opacity: 0.5;
+    animation: dotPulse 1.5s ease-out infinite;
+  }
+  @keyframes dotPulse {
+    0% { transform: scale(1); opacity: 0.6; }
+    100% { transform: scale(1.6); opacity: 0; }
+  }
+  .ssc-status.accepted { background: var(--frost); border-top-color: var(--sage); }
+  .ssc-status.accepted .ssc-status-dot { background: var(--forest); }
+  .ssc-status.accepted .ssc-status-dot::after { border-color: var(--forest); }
+  .ssc-status.delivered { background: var(--frost); border-top-color: var(--sage); }
+  .ssc-status.delivered .ssc-status-dot { background: var(--forest); }
+  .ssc-status.delivered .ssc-status-dot::after { display: none; }
+  .ssc-status.rejected { background: #fef2f2; border-top-color: #fecaca; }
+  .ssc-status.rejected .ssc-status-dot { background: var(--danger); }
+  .ssc-status.rejected .ssc-status-dot::after { display: none; }
+  .ssc-status.timeout { background: #fef2f2; border-top-color: #fecaca; }
+  .ssc-status.timeout .ssc-status-dot { background: var(--danger); }
+  .ssc-status.timeout .ssc-status-dot::after { animation: dotPulse 0.8s ease-out infinite; border-color: var(--danger); }
+
+  .ssc-status-text { flex: 1; min-width: 0; }
+  .ssc-status-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .ssc-status.accepted .ssc-status-label { color: var(--pine); }
+  .ssc-status.delivered .ssc-status-label { color: var(--pine); }
+  .ssc-status.rejected .ssc-status-label { color: var(--danger); }
+  .ssc-status.timeout .ssc-status-label { color: var(--danger); }
+  .ssc-status-sub {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 2px;
+    line-height: 1.3;
+  }
+  .ssc-status.accepted .ssc-status-sub { color: var(--pine); }
+  .ssc-status.delivered .ssc-status-sub { color: var(--pine); }
+  .ssc-status.rejected .ssc-status-sub { color: var(--danger); opacity: 0.85; }
+  .ssc-status.timeout .ssc-status-sub { color: var(--danger); opacity: 0.85; }
+
+  .ssc-timer {
+    background: white;
+    border: 1.5px solid var(--mist);
+    color: var(--ink);
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .ssc-timer svg { color: var(--gold); }
+  .ssc-timer.urgent {
+    background: #FFF8E1;
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .ssc-timer.expired {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: white;
+  }
+  .ssc-timer.expired svg { color: white; }
+
+  /* Items preview */
+  .ssc-items-preview {
+    padding: 10px 14px;
+    background: white;
+    display: flex; align-items: center; gap: 8px;
+    border-top: 1px solid var(--mist);
+  }
+  .ssc-thumb {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .ssc-thumb.cake { background: linear-gradient(135deg, #FCE4D6, #B85450); }
+  .ssc-thumb.cookies { background: linear-gradient(135deg, #FFE9A8, #DE980D); }
+  .ssc-thumb.coffee { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+  .ssc-thumb.book {
+    background: var(--paper);
+    border: 1px dashed var(--mist);
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .ssc-items-text {
+    flex: 1; min-width: 0;
+    font-size: 11.5px;
+    color: var(--slate);
+    line-height: 1.4;
+  }
+  .ssc-items-text strong { color: var(--ink); font-weight: 700; }
+
+  .ssc-amount {
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .ssc-amount.refunded {
+    color: var(--danger);
+    text-decoration: line-through;
+    font-weight: 500;
+  }
+
+  /* Refund tag (when rejected) */
+  .ssc-refund-banner {
+    background: #FFF8E1;
+    border-top: 1px solid var(--gold);
+    padding: 9px 14px;
+    display: none;
+    align-items: center; gap: 8px;
+    font-size: 11px;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  .ssc-refund-banner.visible { display: flex; }
+  .ssc-refund-banner svg { color: var(--gold); flex-shrink: 0; }
+  .ssc-refund-banner strong { font-weight: 700; }
+
+  /* ── Reject handling card ── */
+  .reject-card {
+    margin: 0 16px 12px;
+    background: linear-gradient(135deg, var(--frost), #B8DBC9);
+    border: 1px solid var(--sage);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .reject-icon-wrap {
+    width: 38px; height: 38px;
+    background: var(--forest);
+    color: white;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .reject-text { flex: 1; }
+  .reject-title {
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--pine);
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+  .reject-desc {
+    font-size: 11px;
+    color: var(--pine);
+    opacity: 0.9;
+    line-height: 1.5;
+  }
+  .reject-desc strong { color: var(--pine); font-weight: 700; }
+
+  /* ── Bill total card (compact) ── */
+  .bill-card {
+    margin: 0 16px 12px;
+    background: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .bill-card:hover { background: var(--paper); }
+  .bill-card-text {
+    flex: 1;
+  }
+  .bill-card-label {
+    font-size: 9px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .bill-card-amount {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.1;
+    margin-top: 2px;
+  }
+  .bill-card-meta {
+    font-size: 10px;
+    color: var(--forest);
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .bill-card-meta.refund { color: var(--gold); }
+  .bill-card-arrow { color: var(--slate); }
+
+  /* ── Share strip ── */
+  .share-strip {
+    margin: 0 16px 12px;
+    background: white;
+    border-radius: 14px;
+    padding: 12px;
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .share-strip:hover { background: var(--paper); }
+  .share-strip:active { transform: scale(0.99); }
+  .share-strip-icon {
+    width: 32px; height: 32px;
+    background: var(--frost);
+    color: var(--forest);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .share-strip-text { flex: 1; }
+  .share-strip-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .share-strip-sub {
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 1px;
+  }
+  .share-strip-arrow {
+    color: var(--slate);
+  }
+
+  /* ── Reorder card ── */
+  .reorder-card {
+    margin: 0 16px 12px;
+    background: linear-gradient(135deg, var(--ink) 0%, #002B47 100%);
+    color: white;
+    border-radius: 14px;
+    padding: 14px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,29,47,0.18);
+    overflow: hidden;
+    position: relative;
+  }
+  .reorder-card::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 100px; height: 100px;
+    background: rgba(255,192,31,0.18);
+    border-radius: 50%;
+    filter: blur(30px);
+  }
+  .reorder-card:active { transform: scale(0.99); }
+  .reorder-icon {
+    width: 38px; height: 38px;
+    background: var(--amber);
+    color: var(--ink);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    z-index: 2;
+  }
+  .reorder-text { flex: 1; min-width: 0; z-index: 2; }
+  .reorder-title {
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: white;
+    line-height: 1.2;
+  }
+  .reorder-sub {
+    font-size: 10.5px;
+    color: rgba(255,255,255,0.75);
+    margin-top: 2px;
+  }
+  .reorder-arrow {
+    color: var(--amber);
+    flex-shrink: 0;
+    z-index: 2;
+  }
+
+  /* Sticky bottom */
+  .sticky-bottom {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    padding: 12px 16px 24px;
+    border-top: 1px solid var(--mist);
+    box-shadow: 0 -8px 24px rgba(0,29,47,0.06);
+    z-index: 10;
+    display: flex;
+    gap: 8px;
+  }
+  .secondary-btn {
+    flex: 1;
+    height: 50px;
+    background: white;
+    color: var(--ink);
+    border: 1.5px solid var(--mist);
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .secondary-btn:active { transform: scale(0.98); }
+  .primary-btn {
+    flex: 1.4;
+    height: 50px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.20);
+    transition: all 0.15s;
+  }
+  .primary-btn:active { transform: scale(0.98); }
+
+  /* ── Share sheet ── */
+  .sheet-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 50;
+    display: none;
+  }
+  .sheet-overlay.active { display: block; animation: scrimIn 250ms ease-out; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .share-sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 51;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+    padding: 16px 20px 28px;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .share-sheet.active { transform: translateY(0); }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 0 auto 14px;
+  }
+  .share-sheet-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 4px;
+    text-align: center;
+  }
+  .share-sheet-sub {
+    font-size: 11px;
+    color: var(--slate);
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  .share-sheet-options {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .share-sheet-option {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: center;
+    padding: 8px 4px;
+    border-radius: 12px;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .share-sheet-option:hover { background: var(--paper); }
+  .share-sheet-option:active { transform: scale(0.95); }
+  .share-sheet-option-icon {
+    width: 50px; height: 50px;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    margin: 0 auto 6px;
+  }
+  .share-sheet-option-icon.wa { background: #25D366; }
+  .share-sheet-option-icon.tg { background: #0088CC; }
+  .share-sheet-option-icon.sms { background: var(--steel); }
+  .share-sheet-option-icon.copy { background: var(--ink); color: var(--amber); }
+  .share-sheet-option-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 110px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Multi-store Order Confirmed</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 5 · Screen 33 of 34 · Local Stores Flow · Peak-End Moment</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.6.2</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="placed">🎉 Order Placed</button>
+    <button class="scenario-btn" data-scenario="timer">⏱ Live Timer</button>
+    <button class="scenario-btn" data-scenario="accepted">✅ Magnolia Accepted</button>
+    <button class="scenario-btn" data-scenario="mixed">📦 Mixed Statuses</button>
+    <button class="scenario-btn danger" data-scenario="rejected">❌ Sapna Rejects</button>
+    <button class="scenario-btn warn" data-scenario="timeout">⏰ Auto-cancel</button>
+    <button class="scenario-btn" data-scenario="share">🔗 Share Tracking</button>
+    <button class="scenario-btn" data-scenario="reorder">🛒 Reorder</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Hero -->
+      <div class="hero" id="hero">
+        <div class="confetti active" id="confetti"></div>
+        <div class="check-wrap">
+          <div class="check-ring"></div>
+          <div class="check-ring delay"></div>
+          <div class="check-circle">
+            <svg class="check-svg" viewBox="0 0 50 50">
+              <polyline points="14,25 22,33 38,17"/>
+            </svg>
+          </div>
+        </div>
+        <div class="hero-title" id="heroTitle">Order placed!</div>
+        <div class="hero-sub" id="heroSub"><strong>3 stores</strong> notified · Each store has 5 min to confirm</div>
+        <div class="hero-id-pill" id="heroIdPill">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2"/>
+            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+          </svg>
+          #LBM4XK29P
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Multi-store explainer -->
+        <div class="multi-explainer">
+          <div class="multi-explainer-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l1-5h16l1 5M3 9v11h6v-7h6v7h6V9M3 9h18"/>
+            </svg>
+          </div>
+          <div><strong>3 independent fulfilments</strong> · Each store accepts, prepares, and delivers separately</div>
+        </div>
+
+        <!-- Section title -->
+        <div class="section-title">
+          <div class="section-title-text">Your <em>3 stores</em></div>
+          <div class="section-title-meta" id="storesMetaSummary">3 awaiting confirmation</div>
+        </div>
+
+        <!-- ═══ Magnolia status card ═══ -->
+        <div class="store-status-card" id="card-magnolia">
+          <div class="ssc-header">
+            <div class="ssc-logo magnolia">🍞</div>
+            <div class="ssc-info">
+              <div class="ssc-name">Magnolia Bakery</div>
+              <div class="ssc-meta"><strong>30 MIN</strong> · Indiranagar</div>
+            </div>
+            <div class="ssc-order-id">#M4XK29P</div>
+          </div>
+
+          <div class="ssc-status" id="status-magnolia">
+            <div class="ssc-status-dot"></div>
+            <div class="ssc-status-text">
+              <div class="ssc-status-label" id="label-magnolia">Awaiting acceptance</div>
+              <div class="ssc-status-sub" id="sub-magnolia">Store responds within 5 min · Auto-cancel if no response</div>
+            </div>
+            <div class="ssc-timer" id="timer-magnolia">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              <span>5:00</span>
+            </div>
+          </div>
+
+          <div class="ssc-items-preview">
+            <div class="ssc-thumb cake">🎂</div>
+            <div class="ssc-thumb cookies">🍪</div>
+            <div class="ssc-items-text"><strong>Red Velvet Cake</strong> + <strong>Choc Chip Cookies</strong></div>
+            <div class="ssc-amount" id="amount-magnolia">₹1,215</div>
+          </div>
+
+          <div class="ssc-refund-banner" id="refund-magnolia">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 11-3.5-7"/>
+              <polyline points="21 3 21 9 15 9"/>
+            </svg>
+            <div><strong>Refund of ₹1,215 initiated</strong> · Reflects in 3-5 business days</div>
+          </div>
+        </div>
+
+        <!-- ═══ Glen's status card ═══ -->
+        <div class="store-status-card" id="card-glens">
+          <div class="ssc-header">
+            <div class="ssc-logo glens">🥐</div>
+            <div class="ssc-info">
+              <div class="ssc-name">Glen's Bakehouse</div>
+              <div class="ssc-meta"><strong>25 MIN</strong> · Koramangala</div>
+            </div>
+            <div class="ssc-order-id">#G4XK29P</div>
+          </div>
+
+          <div class="ssc-status" id="status-glens">
+            <div class="ssc-status-dot"></div>
+            <div class="ssc-status-text">
+              <div class="ssc-status-label" id="label-glens">Awaiting acceptance</div>
+              <div class="ssc-status-sub" id="sub-glens">Store responds within 5 min · Auto-cancel if no response</div>
+            </div>
+            <div class="ssc-timer" id="timer-glens">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              <span>5:00</span>
+            </div>
+          </div>
+
+          <div class="ssc-items-preview">
+            <div class="ssc-thumb coffee">☕</div>
+            <div class="ssc-items-text"><strong>Cappuccino · Large</strong> · Almond milk · Extra shot</div>
+            <div class="ssc-amount" id="amount-glens">₹180</div>
+          </div>
+
+          <div class="ssc-refund-banner" id="refund-glens">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 11-3.5-7"/>
+              <polyline points="21 3 21 9 15 9"/>
+            </svg>
+            <div><strong>Refund of ₹180 initiated</strong> · Reflects in 3-5 business days</div>
+          </div>
+        </div>
+
+        <!-- ═══ Sapna status card ═══ -->
+        <div class="store-status-card" id="card-sapna">
+          <div class="ssc-header">
+            <div class="ssc-logo sapna">📚</div>
+            <div class="ssc-info">
+              <div class="ssc-name">Sapna Book House</div>
+              <div class="ssc-meta"><strong>35 MIN</strong> · Koramangala 5th Block</div>
+            </div>
+            <div class="ssc-order-id">#S4XK29P</div>
+          </div>
+
+          <div class="ssc-status" id="status-sapna">
+            <div class="ssc-status-dot"></div>
+            <div class="ssc-status-text">
+              <div class="ssc-status-label" id="label-sapna">Awaiting acceptance</div>
+              <div class="ssc-status-sub" id="sub-sapna">Store responds within 5 min · Auto-cancel if no response</div>
+            </div>
+            <div class="ssc-timer" id="timer-sapna">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              <span>5:00</span>
+            </div>
+          </div>
+
+          <div class="ssc-items-preview">
+            <div class="ssc-thumb book">S</div>
+            <div class="ssc-items-text"><strong>The Art of Bengaluru</strong> · Paperback</div>
+            <div class="ssc-amount" id="amount-sapna">₹399</div>
+          </div>
+
+          <div class="ssc-refund-banner" id="refund-sapna">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 11-3.5-7"/>
+              <polyline points="21 3 21 9 15 9"/>
+            </svg>
+            <div><strong>Refund of ₹399 initiated</strong> · Reflects in 3-5 business days</div>
+          </div>
+        </div>
+
+        <!-- Reject handling explainer -->
+        <div class="reject-card" id="rejectCard">
+          <div class="reject-icon-wrap">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 12l2 2 4-4"/>
+              <path d="M21 12c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <div class="reject-text">
+            <div class="reject-title">Each store handled independently</div>
+            <div class="reject-desc">If a store rejects → <strong>that store refunded automatically</strong>, others proceed normally. You only pay for what's accepted.</div>
+          </div>
+        </div>
+
+        <!-- Bill total card -->
+        <div class="bill-card" id="billCard">
+          <div class="bill-card-text">
+            <div class="bill-card-label">PAID VIA UPI</div>
+            <div class="bill-card-amount" id="billAmount">₹2,160</div>
+            <div class="bill-card-meta" id="billMeta">3 stores · Tip ₹120 · Saved ₹150</div>
+          </div>
+          <svg class="bill-card-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+        <!-- Share tracking -->
+        <div class="share-strip" id="shareStrip">
+          <div class="share-strip-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"/>
+              <circle cx="6" cy="12" r="3"/>
+              <circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+          </div>
+          <div class="share-strip-text">
+            <div class="share-strip-title">Share order with family</div>
+            <div class="share-strip-sub">All 3 store deliveries on one tracking link</div>
+          </div>
+          <svg class="share-strip-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+        <!-- Reorder card -->
+        <div class="reorder-card" id="reorderCard">
+          <div class="reorder-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 11-3.5-7"/>
+              <polyline points="21 3 21 9 15 9"/>
+            </svg>
+          </div>
+          <div class="reorder-text">
+            <div class="reorder-title">Save this for later · Reorder in <em style="font-style:italic;color:var(--amber);">one tap</em></div>
+            <div class="reorder-sub">Same items from same 3 stores</div>
+          </div>
+          <svg class="reorder-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+      </div>
+
+      <!-- Sticky bottom -->
+      <div class="sticky-bottom">
+        <button class="secondary-btn" id="doneBtn">Done</button>
+        <button class="primary-btn" id="trackBtn">
+          <span>Track Orders</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Share sheet -->
+      <div class="sheet-overlay" id="sheetOverlay"></div>
+      <div class="share-sheet" id="shareSheet">
+        <div class="sheet-handle"></div>
+        <div class="share-sheet-title">Share with family</div>
+        <div class="share-sheet-sub">All 3 store deliveries · One tracking link</div>
+        <div class="share-sheet-options">
+          <button class="share-sheet-option" data-channel="whatsapp">
+            <div class="share-sheet-option-icon wa">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.71.306 1.263.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+              </svg>
+            </div>
+            <div class="share-sheet-option-label">WhatsApp</div>
+          </button>
+          <button class="share-sheet-option" data-channel="telegram">
+            <div class="share-sheet-option-icon tg">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
+              </svg>
+            </div>
+            <div class="share-sheet-option-label">Telegram</div>
+          </button>
+          <button class="share-sheet-option" data-channel="sms">
+            <div class="share-sheet-option-icon sms">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+              </svg>
+            </div>
+            <div class="share-sheet-option-label">SMS</div>
+          </button>
+          <button class="share-sheet-option" data-channel="copy">
+            <div class="share-sheet-option-icon copy">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+              </svg>
+            </div>
+            <div class="share-sheet-option-label">Copy link</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.6.2 alignment:</strong>
+  Peak-end <strong>animated checkmark + confetti</strong> hero · Master order ID <strong>#LBM4XK29P</strong> · <strong>3 store status cards</strong> with logo, ETA, sub-order ID per store · <strong>Live "Awaiting acceptance" 5-min timer</strong> per store (PRD: 5 min accept window, auto-cancel if no response) · State variants: Awaiting / Accepted / Preparing / Out for delivery / Delivered / <strong>Rejected · Refunded</strong> / Auto-cancelled · <strong>Independent fulfilment</strong> messaging · Reject-handling explainer reinforced · Per-store refund banners · Compact bill summary · Multi-store share-tracking sheet · Quick reorder card
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'placed';
+  const STORES = ['magnolia', 'glens', 'sapna'];
+  const STATE = {
+    magnolia: { status: 'awaiting', timerSec: 300, name: 'Magnolia Bakery', amount: 1215 },
+    glens:    { status: 'awaiting', timerSec: 300, name: "Glen's Bakehouse", amount: 180 },
+    sapna:    { status: 'awaiting', timerSec: 300, name: 'Sapna Book House', amount: 399 },
+  };
+  let timerInterval = null;
+
+  // ── Refs ──
+  const heroSub = document.getElementById('heroSub');
+  const heroIdPill = document.getElementById('heroIdPill');
+  const confetti = document.getElementById('confetti');
+  const storesMetaSummary = document.getElementById('storesMetaSummary');
+  const billAmount = document.getElementById('billAmount');
+  const billMeta = document.getElementById('billMeta');
+  const sheetOverlay = document.getElementById('sheetOverlay');
+  const shareSheet = document.getElementById('shareSheet');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Confetti generator ──
+  function generateConfetti() {
+    const colors = ['#FFC01F', '#DE980D', '#FFFFFF', '#92CAAF', '#DEF3DF'];
+    confetti.innerHTML = '';
+    for (let i = 0; i < 28; i++) {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.left = Math.random() * 100 + '%';
+      piece.style.top = Math.random() * 30 + '%';
+      piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+      piece.style.animationDelay = (Math.random() * 0.6) + 's';
+      piece.style.width = (4 + Math.random() * 8) + 'px';
+      piece.style.height = piece.style.width;
+      if (Math.random() > 0.5) piece.style.borderRadius = '50%';
+      confetti.appendChild(piece);
+    }
+    confetti.classList.remove('active');
+    void confetti.offsetWidth;
+    confetti.classList.add('active');
+  }
+
+  function replayHeroAnimation() {
+    generateConfetti();
+    const checkCircle = document.querySelector('.check-circle');
+    const checkSvg = document.querySelector('.check-svg');
+    const heroTitle = document.getElementById('heroTitle');
+    if (checkCircle) {
+      checkCircle.style.animation = 'none';
+      checkSvg.style.animation = 'none';
+      void checkCircle.offsetWidth;
+      checkCircle.style.animation = 'checkScale 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s forwards';
+      checkSvg.style.animation = 'checkDraw 0.5s cubic-bezier(0.65, 0, 0.45, 1) 0.6s forwards';
+    }
+    heroTitle.style.animation = 'none';
+    heroSub.style.animation = 'none';
+    heroIdPill.style.animation = 'none';
+    void heroTitle.offsetWidth;
+    heroTitle.style.animation = 'fadeUp 0.5s ease-out 0.5s forwards';
+    heroSub.style.animation = 'fadeUp 0.5s ease-out 0.7s forwards';
+    heroIdPill.style.animation = 'fadeUp 0.5s ease-out 0.9s forwards';
+  }
+
+  // ── Status renderer ──
+  function fmtTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  }
+
+  function renderStore(store) {
+    const s = STATE[store];
+    const statusEl = document.getElementById(`status-${store}`);
+    const labelEl = document.getElementById(`label-${store}`);
+    const subEl = document.getElementById(`sub-${store}`);
+    const timerEl = document.getElementById(`timer-${store}`);
+    const amountEl = document.getElementById(`amount-${store}`);
+    const refundBanner = document.getElementById(`refund-${store}`);
+
+    statusEl.classList.remove('accepted', 'delivered', 'rejected', 'timeout');
+    timerEl.classList.remove('urgent', 'expired');
+    refundBanner.classList.remove('visible');
+    amountEl.classList.remove('refunded');
+
+    if (s.status === 'awaiting') {
+      labelEl.textContent = 'Awaiting acceptance';
+      subEl.textContent = 'Store responds within 5 min · Auto-cancel if no response';
+      timerEl.style.display = 'flex';
+      timerEl.querySelector('span').textContent = fmtTime(s.timerSec);
+      if (s.timerSec <= 60) timerEl.classList.add('urgent');
+    }
+    else if (s.status === 'accepted') {
+      statusEl.classList.add('accepted');
+      labelEl.textContent = 'Accepted · Preparing';
+      subEl.textContent = `ETA ${store === 'magnolia' ? '30' : store === 'glens' ? '25' : '35'} min · Partner being assigned`;
+      timerEl.style.display = 'none';
+    }
+    else if (s.status === 'out-for-delivery') {
+      statusEl.classList.add('accepted');
+      labelEl.textContent = 'Out for delivery';
+      subEl.textContent = 'Partner is on the way · Track for live location';
+      timerEl.style.display = 'none';
+    }
+    else if (s.status === 'delivered') {
+      statusEl.classList.add('delivered');
+      labelEl.textContent = 'Delivered ✓';
+      subEl.textContent = 'OTP confirmed · Tap to rate your order';
+      timerEl.style.display = 'none';
+    }
+    else if (s.status === 'rejected') {
+      statusEl.classList.add('rejected');
+      labelEl.textContent = 'Rejected by store';
+      subEl.textContent = 'Store cannot fulfil at this time · Refund initiated';
+      timerEl.style.display = 'none';
+      refundBanner.classList.add('visible');
+      amountEl.classList.add('refunded');
+    }
+    else if (s.status === 'timeout') {
+      statusEl.classList.add('timeout');
+      labelEl.textContent = 'Auto-cancelled · No response';
+      subEl.textContent = 'Store did not respond in 5 min · Refund initiated';
+      timerEl.classList.add('expired');
+      timerEl.querySelector('span').textContent = '0:00';
+      refundBanner.classList.add('visible');
+      amountEl.classList.add('refunded');
+    }
+  }
+
+  function renderAll() {
+    STORES.forEach(renderStore);
+    updateSummary();
+  }
+
+  function updateSummary() {
+    let awaiting = 0, accepted = 0, delivered = 0, rejected = 0;
+    let activeAmount = 0;
+    let refundedAmount = 0;
+    STORES.forEach(s => {
+      const st = STATE[s];
+      if (st.status === 'awaiting') { awaiting++; activeAmount += st.amount; }
+      else if (st.status === 'accepted' || st.status === 'out-for-delivery') { accepted++; activeAmount += st.amount; }
+      else if (st.status === 'delivered') { delivered++; activeAmount += st.amount; }
+      else if (st.status === 'rejected' || st.status === 'timeout') {
+        rejected++;
+        refundedAmount += st.amount;
+      }
+    });
+
+    // Bill total
+    const totalPaid = 2160;  // original total
+    if (rejected > 0) {
+      // Show original paid + refund note
+      // Refund per store: prorated portion of the 2160
+      // For simplicity show actual store amounts being refunded
+      billAmount.textContent = `₹${totalPaid.toLocaleString('en-IN')}`;
+      billMeta.textContent = `Refund of ₹${refundedAmount.toLocaleString('en-IN')} initiated · ${3 - rejected} stores proceeding`;
+      billMeta.classList.add('refund');
+    } else {
+      billAmount.textContent = `₹${totalPaid.toLocaleString('en-IN')}`;
+      billMeta.textContent = '3 stores · Tip ₹120 · Saved ₹150';
+      billMeta.classList.remove('refund');
+    }
+
+    // Summary text
+    let parts = [];
+    if (awaiting > 0) parts.push(`${awaiting} awaiting`);
+    if (accepted > 0) parts.push(`${accepted} preparing`);
+    if (delivered > 0) parts.push(`${delivered} delivered`);
+    if (rejected > 0) parts.push(`${rejected} rejected`);
+    storesMetaSummary.textContent = parts.length ? parts.join(' · ') : '3 stores notified';
+
+    // Hero sub
+    if (rejected > 0) {
+      heroSub.innerHTML = `<strong>${3 - rejected} of 3 stores</strong> proceeding · ${rejected} rejected with refund`;
+    } else if (delivered === 3) {
+      heroSub.innerHTML = '<strong>All 3 stores delivered</strong> · Hope you enjoyed!';
+    } else if (awaiting === 0) {
+      heroSub.innerHTML = `<strong>All 3 stores accepted</strong> · Preparing your order`;
+    } else {
+      heroSub.innerHTML = `<strong>3 stores</strong> notified · Each store has 5 min to confirm`;
+    }
+  }
+
+  // ── Timer ──
+  function startTimer() {
+    stopTimer();
+    timerInterval = setInterval(() => {
+      let anyActive = false;
+      STORES.forEach(s => {
+        const st = STATE[s];
+        if (st.status === 'awaiting') {
+          st.timerSec--;
+          if (st.timerSec <= 0) {
+            st.status = 'timeout';
+            st.timerSec = 0;
+          } else {
+            anyActive = true;
+          }
+        }
+      });
+      renderAll();
+      if (!anyActive) stopTimer();
+    }, 1000);
+  }
+  function stopTimer() {
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  }
+
+  // ── Share sheet ──
+  function openShareSheet() { sheetOverlay.classList.add('active'); shareSheet.classList.add('active'); }
+  function closeShareSheet() { sheetOverlay.classList.remove('active'); shareSheet.classList.remove('active'); }
+  document.getElementById('shareStrip').addEventListener('click', openShareSheet);
+  sheetOverlay.addEventListener('click', closeShareSheet);
+  document.querySelectorAll('.share-sheet-option').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ch = btn.getAttribute('data-channel');
+      const labels = { whatsapp: 'WhatsApp', telegram: 'Telegram', sms: 'SMS', copy: 'Copy link' };
+      closeShareSheet();
+      showToast(`${labels[ch]} · 3 store deliveries shared`, 'success');
+    });
+  });
+
+  // ── Other actions ──
+  heroIdPill.addEventListener('click', () => showToast('Master order ID #LBM4XK29P copied', 'success'));
+  document.getElementById('billCard').addEventListener('click', () => showToast('→ Full bill breakdown'));
+  document.getElementById('reorderCard').addEventListener('click', () => showToast('→ Order saved · Reorder anytime', 'success'));
+  document.getElementById('doneBtn').addEventListener('click', () => showToast('← Back to home'));
+  document.getElementById('trackBtn').addEventListener('click', () => showToast('→ Live multi-store tracking (Screen 34)', 'success'));
+
+  // ── Scenarios ──
+  function reset() {
+    stopTimer();
+    STATE.magnolia = { status: 'awaiting', timerSec: 300, name: 'Magnolia Bakery', amount: 1215 };
+    STATE.glens    = { status: 'awaiting', timerSec: 300, name: "Glen's Bakehouse", amount: 180 };
+    STATE.sapna    = { status: 'awaiting', timerSec: 300, name: 'Sapna Book House', amount: 399 };
+    closeShareSheet();
+    bodyScroll.scrollTop = 0;
+    renderAll();
+    replayHeroAnimation();
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'placed') {
+      // Default state, all 3 awaiting
+    }
+    else if (scenario === 'timer') {
+      startTimer();
+      setTimeout(() => showToast('Timers ticking · Each store has 5 min to confirm', 'success'), 400);
+    }
+    else if (scenario === 'accepted') {
+      setTimeout(() => {
+        STATE.magnolia.status = 'accepted';
+        renderAll();
+        document.getElementById('card-magnolia').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('Magnolia Bakery accepted · Preparing order', 'success');
+      }, 500);
+      // Keep others ticking
+      startTimer();
+    }
+    else if (scenario === 'mixed') {
+      setTimeout(() => {
+        STATE.magnolia.status = 'awaiting';
+        STATE.magnolia.timerSec = 178; // 2:58
+        STATE.glens.status = 'accepted';
+        STATE.sapna.status = 'delivered';
+        renderAll();
+        showToast('All 3 stores in different states', 'success');
+      }, 400);
+    }
+    else if (scenario === 'rejected') {
+      setTimeout(() => {
+        STATE.sapna.status = 'rejected';
+        renderAll();
+        document.getElementById('card-sapna').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast("Sapna rejected · ₹399 refund initiated · Others continue", 'danger');
+      }, 500);
+      startTimer();  // Magnolia + Glen's keep ticking
+    }
+    else if (scenario === 'timeout') {
+      setTimeout(() => {
+        STATE.glens.timerSec = 8;
+        STATE.glens.status = 'awaiting';
+        renderAll();
+        document.getElementById('card-glens').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast("Glen's about to time out · Auto-cancel in 8s", 'warn');
+        startTimer();
+      }, 400);
+    }
+    else if (scenario === 'share') {
+      setTimeout(() => openShareSheet(), 500);
+    }
+    else if (scenario === 'reorder') {
+      setTimeout(() => {
+        document.getElementById('reorderCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('Reorder · Same items from same 3 stores in 1 tap', 'success');
+      }, 400);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('placed');
+</script>
+
+</body>
+</html>

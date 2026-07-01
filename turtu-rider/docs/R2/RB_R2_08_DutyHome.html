@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turtu Rider — R2 — Duty Home</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight:'#001D2F', forest:'#008D67', pine:'#306B30', steel:'#33617E',
+    slate:'#5C8198', amber:'#FFC01F', gold:'#DE980D', sage:'#92CAAF',
+    frost:'#DEF3DF', mist:'#E1E4EC', paper:'#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E; --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF; --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ font-family:'DM Sans',sans-serif; background:#15181B; min-height:100vh; padding:32px 16px 80px; color:white; }
+  .toolbar{ max-width:1100px; margin:0 auto 28px; background:#25282B; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px 22px; }
+  .toolbar-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .toolbar-title{ font-family:'Fraunces',serif; font-size:19px; font-weight:500; color:white; }
+  .toolbar-meta{ font-size:11px; color:rgba(255,255,255,0.45); margin-left:auto; }
+  .toolbar-meta span{ color:var(--amber); font-weight:600; }
+  .toolbar-section{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.06); }
+  .toolbar-label{ font-size:10px; font-weight:700; color:rgba(255,255,255,0.4); letter-spacing:0.1em; text-transform:uppercase; margin-right:6px; }
+  .scenario-btn{ background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:500; font-family:'DM Sans',sans-serif; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .scenario-btn:hover{ background:rgba(255,255,255,0.09); color:white; border-color:rgba(255,255,255,0.18); }
+  .scenario-btn.active{ background:var(--forest); color:white; border-color:var(--forest); box-shadow:0 2px 12px rgba(0,141,103,0.35); }
+  .scenario-btn.warn.active{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+  .scenario-btn.danger.active{ background:var(--danger); border-color:var(--danger); }
+  .replay-btn{ background:rgba(255,192,31,0.12); color:var(--amber); border:1px solid rgba(255,192,31,0.3); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:600; font-family:'DM Sans',sans-serif; cursor:pointer; margin-left:auto; }
+  .phone-wrap{ display:flex; justify-content:center; perspective:1200px; }
+  .phone{ width:390px; height:844px; background:var(--paper); border-radius:50px; border:11px solid #0a0c0e; overflow:hidden; position:relative; box-shadow:inset 0 0 0 2px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.6), 0 60px 120px rgba(0,0,0,0.4); }
+  .phone::before{ content:''; position:absolute; top:11px; left:50%; transform:translateX(-50%); width:122px; height:32px; background:#0a0c0e; border-radius:0 0 18px 18px; z-index:100; }
+  .status-bar{ position:absolute; top:0; left:0; right:0; height:47px; display:flex; align-items:center; justify-content:space-between; padding:0 32px; z-index:50; font-size:14px; font-weight:600; color:white; transition:color 0.3s; }
+  .status-bar.dark{ color:var(--ink); }
+  .status-bar-icons{ display:flex; align-items:center; gap:5px; }
+  .screen{ position:absolute; inset:0; background:var(--paper); overflow:hidden; display:flex; flex-direction:column; }
+
+  /* Header — duty band */
+  .duty-band{ padding:54px 18px 20px; position:relative; overflow:hidden; flex-shrink:0; transition:background 0.4s; }
+  .duty-band.offline{ background:linear-gradient(165deg, #2B3640 0%, #1B232B 100%); }
+  .duty-band.online{ background:linear-gradient(165deg, var(--forest) 0%, var(--pine) 100%); }
+  .duty-band.blocked{ background:linear-gradient(165deg, #C98A0A 0%, #9A6A05 100%); }
+  .duty-band::before{ content:''; position:absolute; top:-40px; right:-30px; width:150px; height:150px; background:rgba(255,255,255,0.12); border-radius:50%; filter:blur(45px); }
+  .band-top{ display:flex; align-items:center; gap:11px; position:relative; z-index:2; }
+  .rider-av{ width:42px; height:42px; border-radius:13px; background:var(--amber); color:var(--ink); display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-size:18px; font-weight:600; flex-shrink:0; }
+  .rider-hi{ font-size:12px; color:rgba(255,255,255,0.7); }
+  .rider-name{ font-size:16px; font-weight:700; color:white; }
+  .bell{ margin-left:auto; width:38px; height:38px; border-radius:12px; background:rgba(255,255,255,0.14); display:flex; align-items:center; justify-content:center; color:white; position:relative; }
+  .bell-dot{ position:absolute; top:9px; right:10px; width:7px; height:7px; background:var(--amber); border-radius:50%; border:1.5px solid var(--forest); }
+
+  .loc-row{ display:flex; align-items:center; gap:7px; margin-top:16px; position:relative; z-index:2; }
+  .loc-pin{ color:rgba(255,255,255,0.9); }
+  .loc-text{ font-size:13px; color:rgba(255,255,255,0.92); font-weight:600; }
+  .loc-text span{ color:rgba(255,255,255,0.6); font-weight:400; }
+
+  /* big duty toggle */
+  .duty-toggle{ display:flex; align-items:center; gap:14px; background:rgba(255,255,255,0.13); border:1px solid rgba(255,255,255,0.22); border-radius:18px; padding:15px 16px; margin-top:18px; position:relative; z-index:2; cursor:pointer; }
+  .duty-toggle.locked{ opacity:0.85; cursor:not-allowed; }
+  .dt-info{ flex:1; }
+  .dt-state{ font-family:'Fraunces',serif; font-size:19px; font-weight:500; color:white; }
+  .dt-hint{ font-size:11.5px; color:rgba(255,255,255,0.75); margin-top:2px; }
+  .switch{ width:58px; height:32px; border-radius:999px; background:rgba(255,255,255,0.25); position:relative; flex-shrink:0; transition:background 0.25s; }
+  .switch.on{ background:var(--amber); }
+  .switch::after{ content:''; position:absolute; top:3px; left:3px; width:26px; height:26px; border-radius:50%; background:white; transition:transform 0.25s; box-shadow:0 2px 6px rgba(0,0,0,0.25); }
+  .switch.on::after{ transform:translateX(26px); }
+
+  .body-scroll{ flex:1; overflow-y:auto; padding:18px 16px 100px; }
+  .body-scroll::-webkit-scrollbar{ display:none; }
+
+  /* today snapshot */
+  .snap-title{ font-size:12px; font-weight:700; color:var(--ink); letter-spacing:0.04em; text-transform:uppercase; margin-bottom:11px; display:flex; align-items:center; justify-content:space-between; }
+  .snap-title .date{ font-size:11px; color:var(--slate); font-weight:500; text-transform:none; letter-spacing:0; }
+  .snap-grid{ display:grid; grid-template-columns:1fr 1fr; gap:11px; }
+  .snap-card{ background:white; border:1px solid var(--mist); border-radius:15px; padding:15px; }
+  .snap-card.hero-earn{ grid-column:1 / -1; background:var(--ink); border:none; position:relative; overflow:hidden; }
+  .snap-card.hero-earn::before{ content:''; position:absolute; top:-30px; right:-20px; width:130px; height:130px; background:rgba(255,192,31,0.3); border-radius:50%; filter:blur(42px); }
+  .se-label{ font-size:11px; font-weight:600; color:rgba(255,255,255,0.65); letter-spacing:0.05em; text-transform:uppercase; position:relative; z-index:2; }
+  .se-value{ font-family:'Fraunces',serif; font-size:36px; font-weight:600; color:var(--amber); margin-top:4px; position:relative; z-index:2; letter-spacing:-0.01em; }
+  .se-value .cur{ font-size:24px; }
+  .se-sub{ font-size:12px; color:rgba(255,255,255,0.7); margin-top:4px; position:relative; z-index:2; }
+  .se-sub strong{ color:white; }
+  .snap-ico{ width:34px; height:34px; border-radius:10px; background:var(--frost); color:var(--forest); display:flex; align-items:center; justify-content:center; margin-bottom:9px; }
+  .snap-num{ font-family:'Fraunces',serif; font-size:24px; font-weight:600; color:var(--ink); }
+  .snap-lbl{ font-size:11.5px; color:var(--slate); margin-top:1px; }
+
+  /* main content area (state dependent) */
+  .content-zone{ margin-top:20px; min-height:240px; }
+
+  /* offline prompt */
+  .offline-prompt{ text-align:center; padding:30px 20px; }
+  .op-ico{ width:80px; height:80px; border-radius:50%; background:white; border:1px solid var(--mist); display:inline-flex; align-items:center; justify-content:center; color:var(--slate); margin-bottom:16px; }
+  .op-title{ font-family:'Fraunces',serif; font-size:20px; font-weight:500; color:var(--ink); margin-bottom:6px; }
+  .op-sub{ font-size:13px; color:var(--slate); line-height:1.55; max-width:280px; margin:0 auto; }
+
+  /* waiting for jobs */
+  .waiting{ text-align:center; padding:24px 20px; }
+  .radar{ width:120px; height:120px; margin:0 auto 18px; position:relative; }
+  .radar-ring{ position:absolute; inset:0; border-radius:50%; border:2px solid var(--sage); opacity:0; animation:radar 2.4s ease-out infinite; }
+  .radar-ring:nth-child(2){ animation-delay:0.8s; }
+  .radar-ring:nth-child(3){ animation-delay:1.6s; }
+  @keyframes radar{ 0%{transform:scale(0.4);opacity:0.8;} 100%{transform:scale(1);opacity:0;} }
+  .radar-core{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:54px; height:54px; border-radius:50%; background:var(--forest); display:flex; align-items:center; justify-content:center; color:white; }
+  .waiting-title{ font-family:'Fraunces',serif; font-size:20px; font-weight:500; color:var(--ink); margin-bottom:6px; }
+  .waiting-sub{ font-size:13px; color:var(--slate); line-height:1.5; }
+  .tip-strip{ display:flex; align-items:center; gap:9px; background:var(--frost); border-radius:12px; padding:11px 13px; margin-top:18px; text-align:left; }
+  .tip-strip svg{ color:var(--forest); flex-shrink:0; }
+  .tip-txt{ font-size:11.5px; color:var(--pine); line-height:1.4; }
+  .tip-txt strong{ font-weight:700; }
+
+  /* no jobs in area */
+  .nojobs{ text-align:center; padding:24px 20px; }
+  .nj-ico{ width:80px; height:80px; border-radius:50%; background:#FEF7E6; color:var(--gold); display:inline-flex; align-items:center; justify-content:center; margin-bottom:16px; }
+  .nj-title{ font-family:'Fraunces',serif; font-size:20px; font-weight:500; color:var(--ink); margin-bottom:6px; }
+  .nj-sub{ font-size:13px; color:var(--slate); line-height:1.5; max-width:290px; margin:0 auto 16px; }
+  .nj-btn{ height:46px; padding:0 22px; border:1.5px solid var(--mist); background:white; color:var(--ink); border-radius:12px; font-size:13.5px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
+  .nj-btn:active{ transform:scale(0.97); }
+
+  /* blocked banner */
+  .blocked-card{ background:white; border:1.5px solid #F6DFA0; border-radius:16px; padding:18px; text-align:center; }
+  .bc-ico{ width:64px; height:64px; border-radius:16px; background:#FEF7E6; color:var(--gold); display:inline-flex; align-items:center; justify-content:center; margin-bottom:14px; }
+  .bc-title{ font-family:'Fraunces',serif; font-size:19px; font-weight:500; color:var(--ink); margin-bottom:6px; }
+  .bc-sub{ font-size:12.5px; color:var(--slate); line-height:1.5; }
+  .bc-btn{ width:100%; height:48px; border:none; background:var(--gold); color:var(--ink); border-radius:12px; font-size:14px; font-weight:700; cursor:pointer; margin-top:16px; }
+  .bc-btn:active{ transform:scale(0.98); }
+
+  /* bottom tab bar */
+  .tab-bar{ position:absolute; left:0; right:0; bottom:0; height:78px; background:white; border-top:1px solid var(--mist); display:flex; align-items:flex-start; padding:10px 6px 0; z-index:40; }
+  .tab{ flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--slate); cursor:pointer; }
+  .tab.active{ color:var(--forest); }
+  .tab-lbl{ font-size:10px; font-weight:600; }
+
+  /* skeleton */
+  .skel{ background:linear-gradient(90deg, #ECEEF2 25%, #F5F6F8 50%, #ECEEF2 75%); background-size:200% 100%; animation:sh 1.3s infinite; border-radius:8px; }
+  @keyframes sh{ to{ background-position:-200% 0; } }
+
+  .toast{ position:absolute; left:50%; bottom:92px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:white; padding:11px 18px; border-radius:12px; font-size:13px; font-weight:500; z-index:80; opacity:0; transition:all 0.3s; box-shadow:0 10px 30px rgba(0,0,0,0.3); white-space:nowrap; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.warn{ background:var(--gold); color:var(--ink); }
+  .toast.success{ background:var(--forest); }
+  .toast.danger{ background:var(--danger); }
+
+  .prd-card{ max-width:1100px; margin:26px auto 0; background:#1d2024; border:1px solid rgba(255,255,255,0.08); border-left:3px solid var(--amber); border-radius:10px; padding:16px 20px; font-size:12.5px; line-height:1.7; color:rgba(255,255,255,0.7); }
+  .prd-card strong{ color:var(--amber); font-weight:600; }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+
+<!-- DEV TOOLBAR -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Rider · Duty Home</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint R2 · Screen 8 of 19 · Duty &amp; Job Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>Flow R2</span> · 6 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="offline">⚪ Offline</button>
+    <button class="scenario-btn" data-scenario="going-online">⏳ Going online…</button>
+    <button class="scenario-btn" data-scenario="waiting">🟢 Online · waiting</button>
+    <button class="scenario-btn warn" data-scenario="no-jobs">📭 No jobs in area</button>
+    <button class="scenario-btn warn" data-scenario="blocked">🔒 Approval not complete</button>
+    <button class="scenario-btn" data-scenario="loading">💀 Loading</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<div class="phone-wrap">
+  <div class="phone">
+    <div class="status-bar" id="statusBar">
+      <span>9:41</span>
+      <div class="status-bar-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="4" width="3" height="8" rx="1"/><rect x="9" y="2" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.5c2.1 0 4 .8 5.4 2.1l1.3-1.3C13 1.4 10.6.5 8 .5S3 1.4 1.3 3.3l1.3 1.3C4 3.3 5.9 2.5 8 2.5z" opacity="0.9"/><path d="M8 6c1.1 0 2.1.4 2.8 1.2l1.3-1.3C11 4.7 9.6 4 8 4s-3 .7-4.1 1.9l1.3 1.3C5.9 6.4 6.9 6 8 6z"/><circle cx="8" cy="10" r="1.6"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="1" y="1" width="21" height="10" rx="2.5" stroke="currentColor" stroke-opacity="0.5"/><rect x="2.5" y="2.5" width="16" height="7" rx="1.5" fill="currentColor"/><rect x="23" y="4" width="1.5" height="4" rx="0.75" fill="currentColor" fill-opacity="0.6"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+      <div class="duty-band offline" id="dutyBand">
+        <div class="band-top">
+          <div class="rider-av">SK</div>
+          <div>
+            <div class="rider-hi">Good morning,</div>
+            <div class="rider-name">Suresh Kumar</div>
+          </div>
+          <div class="bell">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 19a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span class="bell-dot"></span>
+          </div>
+        </div>
+        <div class="loc-row">
+          <span class="loc-pin"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-4.5-7-10a7 7 0 0 1 14 0c0 5.5-7 10-7 10z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="11" r="2.5" stroke="currentColor" stroke-width="2"/></svg></span>
+          <span class="loc-text">Koramangala 1st Block <span>· your location</span></span>
+        </div>
+        <div class="duty-toggle" id="dutyToggle">
+          <div class="dt-info">
+            <div class="dt-state" id="dtState">You're offline</div>
+            <div class="dt-hint" id="dtHint">Go online to start receiving delivery jobs</div>
+          </div>
+          <div class="switch" id="dutySwitch"></div>
+        </div>
+      </div>
+
+      <div class="body-scroll" id="bodyScroll">
+        <div class="snap-title">Today's earnings <span class="date">Fri, 23 May</span></div>
+        <div class="snap-grid">
+          <div class="snap-card hero-earn">
+            <div class="se-label">Earned today</div>
+            <div class="se-value"><span class="cur">₹</span><span id="earnVal">0</span></div>
+            <div class="se-sub" id="earnSub">Go online to start earning</div>
+          </div>
+          <div class="snap-card">
+            <div class="snap-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 13l2-5h8l3 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="16.5" r="2" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="16.5" r="2" stroke="currentColor" stroke-width="2"/><path d="M8.5 16.5h6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+            <div class="snap-num" id="tripsNum">0</div>
+            <div class="snap-lbl">Trips today</div>
+          </div>
+          <div class="snap-card">
+            <div class="snap-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="snap-num" id="hoursNum">0h 0m</div>
+            <div class="snap-lbl">Online time</div>
+          </div>
+        </div>
+
+        <div class="content-zone" id="contentZone"></div>
+      </div>
+
+      <!-- bottom tabs -->
+      <div class="tab-bar">
+        <div class="tab active">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="tab-lbl">Home</span>
+        </div>
+        <div class="tab">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 19V5M4 19h16M8 16v-5M12 16V8M16 16v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="tab-lbl">Earnings</span>
+        </div>
+        <div class="tab">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 7h14M5 12h14M5 17h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span class="tab-lbl">History</span>
+        </div>
+        <div class="tab">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span class="tab-lbl">Account</span>
+        </div>
+      </div>
+
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<div class="prd-card">
+  <strong>Rider Duty Home — alignment:</strong>
+  The rider's base. Big <strong>online/offline duty toggle</strong> that gates job inflow — only an online, approved rider receives jobs. <strong>Today's snapshot</strong>: earned today (amber hero), trips, online time. Current location bar. States: offline prompt · going-online · <strong>online + waiting (radar)</strong> · no-jobs-in-area · <strong>approval-not-complete blocked</strong> · skeleton loading. Bottom tab bar (Home / Earnings / History / Account). PRD Flow R2 · Req 1.
+</div>
+
+<script>
+  const el=id=>document.getElementById(id);
+  const statusBar=el('statusBar'), dutyBand=el('dutyBand'), dutyToggle=el('dutyToggle'), dutySwitch=el('dutySwitch');
+  const dtState=el('dtState'), dtHint=el('dtHint'), contentZone=el('contentZone'), bodyScroll=el('bodyScroll');
+  const earnVal=el('earnVal'), earnSub=el('earnSub'), tripsNum=el('tripsNum'), hoursNum=el('hoursNum');
+  const toast=el('toast');
+  const scenarioBtns=document.querySelectorAll('.scenario-btn'); const replayBtn=el('replayBtn');
+  let seq=[], toastTimer=null, online=false;
+
+  function showToast(msg,type='default'){ toast.textContent=msg; toast.className='toast '+(type==='default'?'':type); void toast.offsetWidth; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2400); }
+  function clearSeq(){ seq.forEach(t=>{clearTimeout(t);clearInterval(t);}); seq=[]; }
+
+  function setBand(mode){ dutyBand.className='duty-band '+mode; statusBar.className = (mode==='offline')?'status-bar':'status-bar'; }
+  function setSnapshot(earn,trips,hrs,sub){ earnVal.textContent=earn; tripsNum.textContent=trips; hoursNum.textContent=hrs; earnSub.innerHTML=sub; }
+
+  const WAITING=`
+    <div class="waiting">
+      <div class="radar">
+        <div class="radar-ring"></div><div class="radar-ring"></div><div class="radar-ring"></div>
+        <div class="radar-core"><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-4.5-7-10a7 7 0 0 1 14 0c0 5.5-7 10-7 10z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="11" r="2.5" stroke="currentColor" stroke-width="2"/></svg></div>
+      </div>
+      <div class="waiting-title">Looking for jobs near you</div>
+      <div class="waiting-sub">You're online and at the top of the queue. We'll ping you the moment a job comes in.</div>
+      <div class="tip-strip">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c1 1 1 2 1 2h6s0-1 1-2a6 6 0 0 0-4-10z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <div class="tip-txt"><strong>Tip:</strong> Evening (5–10 PM) is peak — stay near restaurants in Koramangala for faster pings.</div>
+      </div>
+    </div>`;
+  const NOJOBS=`
+    <div class="nojobs">
+      <div class="nj-ico"><svg width="38" height="38" viewBox="0 0 24 24" fill="none"><path d="M4 8l8-4 8 4-8 4-8-4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 8v8l8 4 8-4V8" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+      <div class="nj-title">Quiet in your area</div>
+      <div class="nj-sub">No jobs around Koramangala right now. Demand is higher nearby — try moving towards HSR Layout or Indiranagar.</div>
+      <button class="nj-btn" id="hotspotBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-4.5-7-10a7 7 0 0 1 14 0c0 5.5-7 10-7 10z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="11" r="2.5" stroke="currentColor" stroke-width="2"/></svg> View demand hotspots</button>
+    </div>`;
+  const OFFLINE=`
+    <div class="offline-prompt">
+      <div class="op-ico"><svg width="38" height="38" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <div class="op-title">You're taking a break</div>
+      <div class="op-sub">Flip the switch above to go online. You'll start receiving delivery jobs right away.</div>
+    </div>`;
+  const BLOCKED=`
+    <div class="blocked-card">
+      <div class="bc-ico"><svg width="34" height="34" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="bc-title">Verification still in progress</div>
+      <div class="bc-sub">You can't go online until our team approves your documents and vehicle. We'll notify you the moment you're cleared.</div>
+      <button class="bc-btn" id="checkStatusBtn">Check approval status</button>
+    </div>`;
+
+  function loadingSnapshot(){
+    earnVal.parentElement.innerHTML='<span class="skel" style="display:inline-block;width:120px;height:36px;"></span>';
+    tripsNum.outerHTML='<div class="snap-num skel" style="width:40px;height:24px;">&nbsp;</div>';
+    hoursNum.outerHTML='<div class="snap-num skel" style="width:60px;height:24px;">&nbsp;</div>';
+    contentZone.innerHTML='<div class="skel" style="height:200px;border-radius:16px;margin-top:4px;"></div>';
+  }
+
+  function reset(){
+    clearSeq();
+    // rebuild snapshot DOM cleanly (loading scenario mutates it)
+    bodyScroll.querySelector('.snap-grid').innerHTML=`
+      <div class="snap-card hero-earn">
+        <div class="se-label">Earned today</div>
+        <div class="se-value"><span class="cur">₹</span><span id="earnVal">0</span></div>
+        <div class="se-sub" id="earnSub">Go online to start earning</div>
+      </div>
+      <div class="snap-card">
+        <div class="snap-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 13l2-5h8l3 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="16.5" r="2" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="16.5" r="2" stroke="currentColor" stroke-width="2"/><path d="M8.5 16.5h6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <div class="snap-num" id="tripsNum">0</div>
+        <div class="snap-lbl">Trips today</div>
+      </div>
+      <div class="snap-card">
+        <div class="snap-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="snap-num" id="hoursNum">0h 0m</div>
+        <div class="snap-lbl">Online time</div>
+      </div>`;
+  }
+  function refs(){ return { earnVal:el('earnVal'), earnSub:el('earnSub'), tripsNum:el('tripsNum'), hoursNum:el('hoursNum') }; }
+  function snap(earn,trips,hrs,sub){ const r=refs(); r.earnVal.textContent=earn; r.tripsNum.textContent=trips; r.hoursNum.textContent=hrs; r.earnSub.innerHTML=sub; }
+
+  function setSwitch(on){ dutySwitch.classList.toggle('on',on); }
+
+  function runScenario(s){
+    reset();
+    if(s==='offline'){
+      setBand('offline'); setSwitch(false); dutyToggle.classList.remove('locked');
+      dtState.textContent="You're offline"; dtHint.textContent='Go online to start receiving delivery jobs';
+      snap('0','0','0h 0m','Go online to start earning'); contentZone.innerHTML=OFFLINE; online=false;
+    }
+    else if(s==='going-online'){
+      setBand('offline'); dtState.textContent='You\u2019re offline';
+      contentZone.innerHTML=OFFLINE;
+      seq.push(setTimeout(()=>{ setSwitch(true); dtState.textContent='Going online…'; dtHint.textContent='Verifying location &amp; availability'; showToast('Going online…'); },300));
+      seq.push(setTimeout(()=>{ setBand('online'); dtState.textContent='You\u2019re online'; dtHint.textContent='Receiving jobs · you\u2019re in the queue'; contentZone.innerHTML=WAITING; snap('1,240','5','3h 12m','Across <strong>5 trips</strong> today'); showToast('You\u2019re online — ready for jobs','success'); },1500));
+    }
+    else if(s==='waiting'){
+      setBand('online'); setSwitch(true); online=true;
+      dtState.textContent="You're online"; dtHint.textContent='Receiving jobs · you\u2019re in the queue';
+      snap('1,240','5','3h 12m','Across <strong>5 trips</strong> today'); contentZone.innerHTML=WAITING;
+    }
+    else if(s==='no-jobs'){
+      setBand('online'); setSwitch(true); online=true;
+      dtState.textContent="You're online"; dtHint.textContent='Online · low demand nearby';
+      snap('860','3','2h 05m','Across <strong>3 trips</strong> today'); contentZone.innerHTML=NOJOBS;
+      seq.push(setTimeout(()=>{ const b=el('hotspotBtn'); if(b) b.addEventListener('click',()=>showToast('Opening demand hotspots…')); },50));
+    }
+    else if(s==='blocked'){
+      setBand('blocked'); setSwitch(false); dutyToggle.classList.add('locked');
+      dtState.textContent='Approval pending'; dtHint.textContent='You can\u2019t go online until you\u2019re verified';
+      snap('0','0','0h 0m','Available once approved'); contentZone.innerHTML=BLOCKED;
+      seq.push(setTimeout(()=>{ const b=el('checkStatusBtn'); if(b) b.addEventListener('click',()=>showToast('Opening approval status…','warn')); },50));
+    }
+    else if(s==='loading'){
+      setBand('offline'); setSwitch(false);
+      dtState.textContent='Loading…'; dtHint.textContent='Fetching your shift summary';
+      loadingSnapshot();
+    }
+  }
+
+  // toggle interaction
+  dutyToggle.addEventListener('click',()=>{
+    if(dutyToggle.classList.contains('locked')) { showToast('Complete verification to go online','warn'); return; }
+    const goingOn=!dutySwitch.classList.contains('on');
+    document.querySelector('.scenario-btn[data-scenario="'+(goingOn?'going-online':'offline')+'"]').click();
+  });
+
+  scenarioBtns.forEach(btn=>btn.addEventListener('click',()=>{ scenarioBtns.forEach(b=>b.classList.remove('active')); btn.classList.add('active'); runScenario(btn.dataset.scenario); }));
+  replayBtn.addEventListener('click',()=>{ const a=document.querySelector('.scenario-btn.active'); runScenario(a.dataset.scenario); });
+
+  runScenario('offline');
+</script>
+</body>
+</html>

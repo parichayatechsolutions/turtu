@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turtu Rider — R1 — Onboarding · Work Preferences</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight:'#001D2F', forest:'#008D67', pine:'#306B30', steel:'#33617E',
+    slate:'#5C8198', amber:'#FFC01F', gold:'#DE980D', sage:'#92CAAF',
+    frost:'#DEF3DF', mist:'#E1E4EC', paper:'#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E; --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF; --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ font-family:'DM Sans',sans-serif; background:#15181B; min-height:100vh; padding:32px 16px 80px; color:white; }
+  .toolbar{ max-width:1100px; margin:0 auto 28px; background:#25282B; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px 22px; }
+  .toolbar-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .toolbar-title{ font-family:'Fraunces',serif; font-size:19px; font-weight:500; color:white; }
+  .toolbar-meta{ font-size:11px; color:rgba(255,255,255,0.45); margin-left:auto; }
+  .toolbar-meta span{ color:var(--amber); font-weight:600; }
+  .toolbar-section{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.06); }
+  .toolbar-label{ font-size:10px; font-weight:700; color:rgba(255,255,255,0.4); letter-spacing:0.1em; text-transform:uppercase; margin-right:6px; }
+  .scenario-btn{ background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:500; font-family:'DM Sans',sans-serif; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .scenario-btn:hover{ background:rgba(255,255,255,0.09); color:white; border-color:rgba(255,255,255,0.18); }
+  .scenario-btn.active{ background:var(--forest); color:white; border-color:var(--forest); box-shadow:0 2px 12px rgba(0,141,103,0.35); }
+  .scenario-btn.warn.active{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+  .scenario-btn.danger.active{ background:var(--danger); border-color:var(--danger); }
+  .replay-btn{ background:rgba(255,192,31,0.12); color:var(--amber); border:1px solid rgba(255,192,31,0.3); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:600; font-family:'DM Sans',sans-serif; cursor:pointer; margin-left:auto; }
+  .phone-wrap{ display:flex; justify-content:center; perspective:1200px; }
+  .phone{ width:390px; height:844px; background:var(--paper); border-radius:50px; border:11px solid #0a0c0e; overflow:hidden; position:relative; box-shadow:inset 0 0 0 2px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.6), 0 60px 120px rgba(0,0,0,0.4); }
+  .phone::before{ content:''; position:absolute; top:11px; left:50%; transform:translateX(-50%); width:122px; height:32px; background:#0a0c0e; border-radius:0 0 18px 18px; z-index:100; }
+  .status-bar{ position:absolute; top:0; left:0; right:0; height:47px; display:flex; align-items:center; justify-content:space-between; padding:0 32px; z-index:50; font-size:14px; font-weight:600; color:var(--ink); }
+  .status-bar-icons{ display:flex; align-items:center; gap:5px; }
+  .screen{ position:absolute; inset:0; background:var(--paper); overflow:hidden; display:flex; flex-direction:column; }
+
+  .top-nav{ background:white; padding:55px 16px 14px; border-bottom:1px solid var(--mist); flex-shrink:0; z-index:6; }
+  .top-nav-row{ display:flex; align-items:center; gap:12px; }
+  .icon-btn{ width:38px; height:38px; background:var(--paper); border:1px solid var(--mist); border-radius:12px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--ink); flex-shrink:0; }
+  .icon-btn:active{ transform:scale(0.94); }
+  .nav-title{ font-size:16px; font-weight:700; color:var(--ink); }
+  .nav-sub{ font-size:11.5px; color:var(--slate); margin-top:1px; }
+  .step-track{ display:flex; gap:6px; margin-top:14px; }
+  .step-seg{ flex:1; height:5px; border-radius:999px; background:var(--mist); }
+  .step-seg.done{ background:var(--forest); }
+  .step-seg.active{ background:var(--amber); }
+
+  .body-scroll{ flex:1; overflow-y:auto; padding:22px 20px 120px; }
+  .body-scroll::-webkit-scrollbar{ display:none; }
+
+  .sect-title{ font-family:'Fraunces',serif; font-size:21px; font-weight:500; color:var(--ink); letter-spacing:-0.01em; }
+  .sect-sub{ font-size:12.5px; color:var(--slate); margin-top:4px; line-height:1.5; }
+  .group-label{ font-size:12px; font-weight:700; color:var(--ink); margin:24px 0 4px; }
+  .group-label .req{ color:var(--danger); }
+  .group-hint{ font-size:11.5px; color:var(--slate); margin-bottom:11px; }
+
+  /* commitment cards */
+  .commit-row{ display:grid; grid-template-columns:1fr 1fr; gap:11px; }
+  .commit-card{ background:white; border:1.5px solid var(--mist); border-radius:15px; padding:16px 14px; cursor:pointer; transition:all 0.15s; position:relative; }
+  .commit-card:active{ transform:scale(0.98); }
+  .commit-card.sel{ border-color:var(--forest); background:var(--frost); }
+  .commit-ico{ width:44px; height:44px; border-radius:12px; background:var(--paper); color:var(--steel); display:flex; align-items:center; justify-content:center; margin-bottom:10px; transition:all 0.15s; }
+  .commit-card.sel .commit-ico{ background:var(--forest); color:white; }
+  .commit-name{ font-size:15px; font-weight:700; color:var(--ink); }
+  .commit-desc{ font-size:11px; color:var(--slate); margin-top:3px; line-height:1.4; }
+  .commit-check{ position:absolute; top:11px; right:11px; width:22px; height:22px; border-radius:50%; background:var(--forest); display:none; align-items:center; justify-content:center; }
+  .commit-card.sel .commit-check{ display:flex; }
+
+  /* shift chips */
+  .shift-list{ display:flex; flex-direction:column; gap:10px; }
+  .shift-chip{ display:flex; align-items:center; gap:13px; background:white; border:1.5px solid var(--mist); border-radius:14px; padding:13px 14px; cursor:pointer; transition:all 0.15s; }
+  .shift-chip:active{ transform:scale(0.99); }
+  .shift-chip.sel{ border-color:var(--forest); background:var(--frost); }
+  .shift-ico{ width:40px; height:40px; border-radius:11px; background:var(--paper); color:var(--steel); display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all 0.15s; }
+  .shift-chip.sel .shift-ico{ background:var(--amber); color:var(--ink); }
+  .shift-info{ flex:1; min-width:0; }
+  .shift-name{ font-size:14px; font-weight:700; color:var(--ink); }
+  .shift-time{ font-size:11.5px; color:var(--slate); margin-top:1px; font-family:'JetBrains Mono',monospace; }
+  .shift-tag{ font-size:9.5px; font-weight:700; color:var(--gold); background:#FEF7E6; padding:3px 7px; border-radius:999px; margin-left:6px; letter-spacing:0.03em; }
+  .shift-box{ width:24px; height:24px; border-radius:7px; border:2px solid var(--mist); flex-shrink:0; display:flex; align-items:center; justify-content:center; transition:all 0.15s; }
+  .shift-chip.sel .shift-box{ background:var(--forest); border-color:var(--forest); }
+  .shift-box svg{ opacity:0; transition:opacity 0.15s; }
+  .shift-chip.sel .shift-box svg{ opacity:1; }
+
+  /* summary */
+  .summary{ background:var(--ink); border-radius:16px; padding:16px; margin-top:24px; position:relative; overflow:hidden; }
+  .summary::before{ content:''; position:absolute; top:-30px; right:-20px; width:120px; height:120px; background:rgba(0,141,103,0.4); border-radius:50%; filter:blur(40px); }
+  .summary-title{ font-size:11px; font-weight:700; color:rgba(255,255,255,0.6); letter-spacing:0.08em; text-transform:uppercase; position:relative; z-index:2; }
+  .summary-row{ display:flex; justify-content:space-between; align-items:center; margin-top:11px; position:relative; z-index:2; }
+  .summary-k{ font-size:13px; color:rgba(255,255,255,0.7); }
+  .summary-v{ font-size:13px; font-weight:700; color:var(--amber); text-align:right; max-width:200px; }
+
+  .bottom-cta{ position:absolute; left:0; right:0; bottom:0; padding:14px 20px 24px; background:linear-gradient(to top, var(--paper) 70%, transparent); }
+  .cta{ width:100%; height:54px; border:none; border-radius:14px; background:var(--forest); color:white; font-family:'DM Sans',sans-serif; font-size:15.5px; font-weight:700; cursor:pointer; transition:all 0.15s; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .cta:active{ transform:scale(0.97); }
+  .cta:disabled{ background:var(--mist); color:var(--slate); cursor:not-allowed; }
+
+  .toast{ position:absolute; left:50%; bottom:96px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:white; padding:11px 18px; border-radius:12px; font-size:13px; font-weight:500; z-index:80; opacity:0; transition:all 0.3s; box-shadow:0 10px 30px rgba(0,0,0,0.3); white-space:nowrap; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.warn{ background:var(--gold); color:var(--ink); }
+  .toast.success{ background:var(--forest); }
+
+  .prd-card{ max-width:1100px; margin:26px auto 0; background:#1d2024; border:1px solid rgba(255,255,255,0.08); border-left:3px solid var(--amber); border-radius:10px; padding:16px 20px; font-size:12.5px; line-height:1.7; color:rgba(255,255,255,0.7); }
+  .prd-card strong{ color:var(--amber); font-weight:600; }
+</style>
+</head>
+<body>
+
+<!-- DEV TOOLBAR -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Rider · Onboarding · Work Preferences</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint R1 · Screen 6 of 7 · Onboarding &amp; Approval</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>Flow R1</span> · 6 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="empty">📝 Empty</button>
+    <button class="scenario-btn" data-scenario="fulltime">🕐 Full-time + shifts</button>
+    <button class="scenario-btn" data-scenario="parttime">🕑 Part-time + shift</button>
+    <button class="scenario-btn" data-scenario="flexible">♾️ Flexible (any shift)</button>
+    <button class="scenario-btn warn" data-scenario="no-shift">⚠️ No shift chosen</button>
+    <button class="scenario-btn" data-scenario="submit">🚀 Submit → finish</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<div class="phone-wrap">
+  <div class="phone">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="status-bar-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="#001D2F"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="4" width="3" height="8" rx="1"/><rect x="9" y="2" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="#001D2F"><path d="M8 2.5c2.1 0 4 .8 5.4 2.1l1.3-1.3C13 1.4 10.6.5 8 .5S3 1.4 1.3 3.3l1.3 1.3C4 3.3 5.9 2.5 8 2.5z" opacity="0.9"/><path d="M8 6c1.1 0 2.1.4 2.8 1.2l1.3-1.3C11 4.7 9.6 4 8 4s-3 .7-4.1 1.9l1.3 1.3C5.9 6.4 6.9 6 8 6z"/><circle cx="8" cy="10" r="1.6"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="1" y="1" width="21" height="10" rx="2.5" stroke="#001D2F" stroke-opacity="0.5"/><rect x="2.5" y="2.5" width="16" height="7" rx="1.5" fill="#001D2F"/><rect x="23" y="4" width="1.5" height="4" rx="0.75" fill="#001D2F" fill-opacity="0.6"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="icon-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div style="flex:1;">
+            <div class="nav-title">How you'll ride</div>
+            <div class="nav-sub">Step 4 of 4 · Work preferences</div>
+          </div>
+        </div>
+        <div class="step-track">
+          <div class="step-seg done"></div>
+          <div class="step-seg done"></div>
+          <div class="step-seg done"></div>
+          <div class="step-seg active"></div>
+        </div>
+      </div>
+
+      <div class="body-scroll">
+        <div class="sect-title">Set your schedule</div>
+        <div class="sect-sub">You can change this anytime. It helps us send you jobs that fit your routine.</div>
+
+        <div class="group-label">Commitment <span class="req">*</span></div>
+        <div class="group-hint">Choose how much you plan to ride with Turtu.</div>
+        <div class="commit-row">
+          <div class="commit-card" data-commit="fulltime">
+            <div class="commit-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="commit-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3.5 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="commit-name">Full-time</div>
+            <div class="commit-desc">5+ hours a day, most days</div>
+          </div>
+          <div class="commit-card" data-commit="parttime">
+            <div class="commit-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="commit-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 8v4l3 1.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3v2M21 12h-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+            <div class="commit-name">Part-time</div>
+            <div class="commit-desc">A few hours, when you're free</div>
+          </div>
+        </div>
+
+        <div class="group-label">Preferred shift <span class="req">*</span></div>
+        <div class="group-hint">Pick one or more — we'll prioritise jobs in these windows.</div>
+        <div class="shift-list">
+          <div class="shift-chip" data-shift="morning">
+            <div class="shift-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="14" r="4" stroke="currentColor" stroke-width="2"/><path d="M12 5v2M5 14H3M21 14h-2M6.5 8.5l-1.4-1.4M17.5 8.5l1.4-1.4M3 20h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+            <div class="shift-info"><div class="shift-name">Morning</div><div class="shift-time">6:00 AM – 12:00 PM</div></div>
+            <div class="shift-box"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="shift-chip" data-shift="afternoon">
+            <div class="shift-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="2"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+            <div class="shift-info"><div class="shift-name">Afternoon</div><div class="shift-time">12:00 PM – 5:00 PM</div></div>
+            <div class="shift-box"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="shift-chip" data-shift="evening">
+            <div class="shift-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 16a4 4 0 0 1 0-8M12 8a4 4 0 0 1 0 8M3 20h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 4v1M5 13H4M20 13h-1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+            <div class="shift-info"><div class="shift-name">Evening</div><span class="shift-tag">PEAK</span><div class="shift-time">5:00 PM – 10:00 PM</div></div>
+            <div class="shift-box"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="shift-chip" data-shift="night">
+            <div class="shift-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M20 14.5A8 8 0 0 1 9.5 4 7 7 0 1 0 20 14.5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+            <div class="shift-info"><div class="shift-name">Night</div><div class="shift-time">10:00 PM – 2:00 AM</div></div>
+            <div class="shift-box"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="shift-chip" data-shift="flexible">
+            <div class="shift-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 12a4 4 0 0 1 8 0 4 4 0 0 0 8 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 12a4 4 0 0 0 8 0 4 4 0 0 1 8 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.5"/></svg></div>
+            <div class="shift-info"><div class="shift-name">Flexible</div><div class="shift-time">Any time — surprise me</div></div>
+            <div class="shift-box"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+        </div>
+
+        <div class="summary" id="summary" style="display:none;">
+          <div class="summary-title">Your preferences</div>
+          <div class="summary-row"><span class="summary-k">Commitment</span><span class="summary-v" id="sumCommit">—</span></div>
+          <div class="summary-row"><span class="summary-k">Preferred shifts</span><span class="summary-v" id="sumShifts">—</span></div>
+        </div>
+      </div>
+
+      <div class="bottom-cta">
+        <button class="cta" id="continueBtn" disabled>Finish setup</button>
+      </div>
+
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<div class="prd-card">
+  <strong>Rider Work Preferences — alignment:</strong>
+  Onboarding Step 4 of 4 (final). Captures <strong>commitment</strong> (Part-time / Full-time) and <strong>preferred shift</strong> — multi-select across Morning / Afternoon / Evening (peak) / Night / Flexible, per Req 14. Live preferences summary card · <strong>Flexible</strong> deselects specific shifts · Finish disabled until commitment + at least one shift chosen. Submitting routes to the approval-pending gate. PRD Flow R1.
+</div>
+
+<script>
+  const el=id=>document.getElementById(id);
+  const commitCards=[...document.querySelectorAll('.commit-card')];
+  const shiftChips=[...document.querySelectorAll('.shift-chip')];
+  const summary=el('summary'), sumCommit=el('sumCommit'), sumShifts=el('sumShifts');
+  const continueBtn=el('continueBtn'), toast=el('toast');
+  const scenarioBtns=document.querySelectorAll('.scenario-btn'); const replayBtn=el('replayBtn');
+  let seq=[], toastTimer=null;
+  const sel={ commit:null, shifts:new Set() };
+  const SHIFT_LABEL={ morning:'Morning', afternoon:'Afternoon', evening:'Evening', night:'Night', flexible:'Flexible' };
+  const COMMIT_LABEL={ fulltime:'Full-time', parttime:'Part-time' };
+
+  function showToast(msg,type='default'){ toast.textContent=msg; toast.className='toast '+(type==='default'?'':type); void toast.offsetWidth; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2400); }
+  function clearSeq(){ seq.forEach(t=>{clearTimeout(t);}); seq=[]; }
+
+  function refresh(){
+    commitCards.forEach(c=>c.classList.toggle('sel', c.dataset.commit===sel.commit));
+    shiftChips.forEach(c=>c.classList.toggle('sel', sel.shifts.has(c.dataset.shift)));
+    const hasAll = sel.commit && sel.shifts.size>0;
+    if(hasAll){
+      summary.style.display='block';
+      sumCommit.textContent = COMMIT_LABEL[sel.commit]||'—';
+      const list=[...sel.shifts].map(s=>SHIFT_LABEL[s]);
+      sumShifts.textContent = list.join(', ');
+    } else { summary.style.display='none'; }
+    continueBtn.disabled=!hasAll;
+    continueBtn.textContent = hasAll ? 'Finish setup' : 'Choose your preferences';
+  }
+
+  function selectCommit(c){ sel.commit=c; refresh(); }
+  function toggleShift(s){
+    if(s==='flexible'){
+      // flexible is exclusive
+      if(sel.shifts.has('flexible')) sel.shifts.delete('flexible');
+      else { sel.shifts.clear(); sel.shifts.add('flexible'); }
+    } else {
+      sel.shifts.delete('flexible');
+      if(sel.shifts.has(s)) sel.shifts.delete(s); else sel.shifts.add(s);
+    }
+    refresh();
+  }
+
+  function reset(){
+    clearSeq(); sel.commit=null; sel.shifts.clear();
+    continueBtn.textContent='Finish setup';
+    refresh();
+  }
+
+  function runScenario(s){
+    reset();
+    if(s==='empty'){ /* pristine */ }
+    else if(s==='fulltime'){ seq.push(setTimeout(()=>{ selectCommit('fulltime'); seq.push(setTimeout(()=>{ toggleShift('evening'); seq.push(setTimeout(()=>{ toggleShift('night'); showToast('Full-time · Evening + Night'); },350)); },350)); },400)); }
+    else if(s==='parttime'){ seq.push(setTimeout(()=>{ selectCommit('parttime'); seq.push(setTimeout(()=>{ toggleShift('morning'); showToast('Part-time · Morning'); },400)); },400)); }
+    else if(s==='flexible'){ seq.push(setTimeout(()=>{ selectCommit('fulltime'); seq.push(setTimeout(()=>{ toggleShift('flexible'); showToast('Flexible — any shift works'); },400)); },400)); }
+    else if(s==='no-shift'){
+      seq.push(setTimeout(()=>{ selectCommit('parttime'); showToast('Pick at least one shift to finish','warn'); },400));
+    }
+    else if(s==='submit'){
+      seq.push(setTimeout(()=>{ selectCommit('fulltime'); },300));
+      seq.push(setTimeout(()=>{ toggleShift('evening'); },650));
+      seq.push(setTimeout(()=>{ toggleShift('night'); },1000));
+      seq.push(setTimeout(()=>{ continueBtn.textContent='Submitting…'; },1500));
+      seq.push(setTimeout(()=>{ continueBtn.innerHTML='Submitted — review pending <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; showToast('Application submitted — sent to admin','success'); },2300));
+    }
+  }
+
+  // interactions
+  commitCards.forEach(c=>c.addEventListener('click',()=>selectCommit(c.dataset.commit)));
+  shiftChips.forEach(c=>c.addEventListener('click',()=>toggleShift(c.dataset.shift)));
+
+  scenarioBtns.forEach(btn=>btn.addEventListener('click',()=>{ scenarioBtns.forEach(b=>b.classList.remove('active')); btn.classList.add('active'); runScenario(btn.dataset.scenario); }));
+  replayBtn.addEventListener('click',()=>{ const a=document.querySelector('.scenario-btn.active'); runScenario(a.dataset.scenario); });
+
+  runScenario('empty');
+</script>
+</body>
+</html>

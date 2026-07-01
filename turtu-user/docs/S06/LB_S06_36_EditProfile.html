@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S06 — Edit Profile</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Top nav */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 12px;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 5;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .top-nav-title {
+    flex: 1;
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .nav-save-btn {
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    transition: all 0.15s;
+    flex-shrink: 0;
+    box-shadow: 0 4px 10px rgba(0,29,47,0.18);
+  }
+  .nav-save-btn:active:not(:disabled) { transform: scale(0.96); }
+  .nav-save-btn:disabled {
+    background: var(--paper);
+    color: var(--slate);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  .nav-save-btn.saving {
+    background: var(--steel);
+    pointer-events: none;
+  }
+  .nav-save-btn.saved {
+    background: var(--forest);
+  }
+
+  /* Body */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 16px 0 32px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── Avatar section ── */
+  .avatar-section {
+    text-align: center;
+    margin-bottom: 20px;
+    padding: 0 16px;
+  }
+  .avatar-wrap {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+  }
+  .avatar-large {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--amber), var(--gold));
+    color: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-size: 40px;
+    font-weight: 600;
+    border: 4px solid white;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.15);
+    margin: 0 auto;
+    transition: all 0.18s;
+  }
+  .avatar-wrap:active .avatar-large { transform: scale(0.96); }
+  .avatar-camera-badge {
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 32px; height: 32px;
+    background: var(--ink);
+    color: var(--amber);
+    border-radius: 50%;
+    border: 3px solid white;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .avatar-change-link {
+    background: transparent;
+    border: none;
+    color: var(--forest);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 10px;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 6px 12px;
+    border-radius: 8px;
+  }
+  .avatar-change-link:hover { background: var(--frost); }
+
+  /* ── Form section ── */
+  .form-card {
+    margin: 0 16px 12px;
+    background: white;
+    border-radius: 16px;
+    padding: 4px 0;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .field-row {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--mist);
+  }
+  .field-row:last-child { border-bottom: none; }
+  .field-label-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 4px;
+  }
+  .field-label {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .field-required {
+    color: var(--danger);
+    font-size: 9px;
+    font-weight: 700;
+  }
+  .field-verified {
+    background: var(--frost);
+    color: var(--pine);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    display: inline-flex; align-items: center;
+    gap: 3px;
+    margin-left: auto;
+  }
+  .field-verified svg { width: 9px; height: 9px; }
+  .field-unverified {
+    background: #FFF8E1;
+    color: var(--gold);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin-left: auto;
+  }
+  .field-input-row {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .field-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--ink);
+    padding: 4px 0;
+  }
+  .field-input::placeholder { color: var(--slate); font-weight: 500; }
+  .field-input.disabled {
+    color: var(--slate);
+  }
+  .field-action-link {
+    background: transparent;
+    border: 1px solid var(--mist);
+    color: var(--ink);
+    border-radius: 6px;
+    padding: 4px 9px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+  .field-action-link:active { transform: scale(0.95); }
+  .field-action-link.warn {
+    background: var(--gold);
+    color: var(--ink);
+    border-color: var(--gold);
+  }
+  .field-action-link.steel {
+    background: var(--paper);
+    color: var(--steel);
+  }
+  .field-icon {
+    color: var(--slate);
+    flex-shrink: 0;
+  }
+  .field-helper {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+  .field-helper.error {
+    color: var(--danger);
+  }
+  .field-row.split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    padding: 12px 14px;
+  }
+  .field-row.split .field-cell {
+    display: flex; flex-direction: column;
+  }
+
+  /* Gender picker */
+  .gender-row {
+    display: flex; gap: 6px;
+    margin-top: 6px;
+  }
+  .gender-pill {
+    flex: 1;
+    background: white;
+    border: 1.5px solid var(--mist);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .gender-pill:active { transform: scale(0.96); }
+  .gender-pill.selected {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+
+  /* DOB tappable */
+  .dob-tappable {
+    display: flex; align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .dob-tappable .dob-text {
+    flex: 1;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .dob-tappable .dob-text.placeholder {
+    color: var(--slate);
+    font-weight: 500;
+  }
+
+  /* ── Section title ── */
+  .section-title {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin: 16px 16px 8px;
+  }
+
+  /* Account info card (read-only) */
+  .info-card {
+    margin: 0 16px 12px;
+    background: white;
+    border-radius: 16px;
+    padding: 4px 0;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .info-row {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--mist);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-label {
+    color: var(--slate);
+    font-weight: 600;
+  }
+  .info-value {
+    color: var(--ink);
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+  }
+  .info-value.normal {
+    font-family: 'DM Sans', sans-serif;
+    letter-spacing: 0;
+    font-size: 12px;
+  }
+  .info-copy-btn {
+    background: transparent;
+    border: none;
+    color: var(--steel);
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+  }
+  .info-copy-btn:hover { background: var(--paper); }
+
+  /* Danger zone */
+  .danger-zone {
+    margin: 16px 16px 0;
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    border: 1px solid #fecaca;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .danger-zone-title {
+    font-size: 11px;
+    color: var(--danger);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .danger-zone-title svg { color: var(--danger); }
+  .danger-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 4px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-radius: 8px;
+  }
+  .danger-row:hover { background: #fef2f2; }
+  .danger-row:active { transform: scale(0.99); }
+  .danger-icon {
+    width: 36px; height: 36px;
+    background: #fef2f2;
+    color: var(--danger);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .danger-text { flex: 1; }
+  .danger-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--danger);
+  }
+  .danger-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+
+  /* ── Save state animation overlay ── */
+  .save-success-overlay {
+    position: absolute;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--forest);
+    color: white;
+    padding: 12px 18px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0,141,103,0.40);
+    z-index: 70;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    opacity: 0;
+    transition: all 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .save-success-overlay.visible {
+    display: flex;
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ── Bottom sheets ── */
+  .sheet-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+  }
+  .sheet-overlay.active { display: block; animation: scrimIn 250ms ease-out; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 41;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+    max-height: 75%;
+    overflow-y: auto;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .sheet.active { transform: translateY(0); }
+  .sheet::-webkit-scrollbar { display: none; }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+  .sheet-content { padding: 14px 20px 24px; }
+  .sheet-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .sheet-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .sheet-close-btn {
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+  }
+
+  /* Photo sheet rows */
+  .photo-option {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-bottom: 4px;
+  }
+  .photo-option:hover { background: var(--paper); }
+  .photo-option:active { transform: scale(0.99); }
+  .photo-option-icon {
+    width: 40px; height: 40px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    color: white;
+  }
+  .photo-option-icon.cam { background: linear-gradient(135deg, var(--steel), var(--ink)); }
+  .photo-option-icon.gal { background: linear-gradient(135deg, var(--forest), var(--pine)); }
+  .photo-option-icon.del { background: #fef2f2; color: var(--danger); }
+  .photo-option-text { flex: 1; }
+  .photo-option-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .photo-option-title.danger { color: var(--danger); }
+  .photo-option-sub {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+
+  /* DOB picker (simplified) */
+  .dob-picker {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .dob-col {
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 8px;
+    height: 220px;
+    overflow-y: auto;
+    border: 1px solid var(--mist);
+  }
+  .dob-col::-webkit-scrollbar { display: none; }
+  .dob-col-label {
+    font-size: 9px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 6px;
+    position: sticky;
+    top: 0;
+    background: var(--paper);
+    padding-bottom: 4px;
+  }
+  .dob-cell {
+    text-align: center;
+    padding: 7px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .dob-cell.dm-sans { font-family: 'DM Sans', sans-serif; }
+  .dob-cell:hover { background: white; }
+  .dob-cell.selected {
+    background: var(--ink);
+    color: white;
+  }
+
+  /* OTP Modal */
+  .modal-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.65);
+    backdrop-filter: blur(4px);
+    z-index: 60;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.active {
+    display: flex;
+    animation: scrimIn 250ms ease-out;
+  }
+  .modal {
+    background: white;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 320px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,29,47,0.30);
+    animation: modalIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-content { padding: 20px; }
+  .modal-icon-wrap {
+    width: 56px; height: 56px;
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px;
+  }
+  .modal-icon-wrap.steel { background: var(--paper); color: var(--ink); }
+  .modal-icon-wrap.danger { background: #fef2f2; color: var(--danger); }
+  .modal-icon-wrap.warn { background: #FFF8E1; color: var(--gold); }
+  .modal-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    text-align: center;
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .modal-sub {
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.5;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .modal-sub strong { color: var(--ink); font-weight: 700; }
+
+  .otp-row {
+    display: flex; gap: 8px;
+    justify-content: center;
+    margin-bottom: 14px;
+  }
+  .otp-cell {
+    width: 44px; height: 50px;
+    background: var(--paper);
+    border: 1.5px solid var(--mist);
+    border-radius: 10px;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--ink);
+    outline: none;
+  }
+  .otp-cell:focus {
+    border-color: var(--forest);
+    background: white;
+  }
+  .otp-cell.filled {
+    background: var(--frost);
+    border-color: var(--forest);
+    color: var(--pine);
+  }
+
+  .modal-resend {
+    text-align: center;
+    font-size: 11px;
+    color: var(--slate);
+    margin-bottom: 14px;
+  }
+  .modal-resend a {
+    color: var(--forest);
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  .modal-actions {
+    display: flex; gap: 8px;
+  }
+  .modal-btn {
+    flex: 1;
+    height: 44px;
+    border: none;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .modal-btn:active { transform: scale(0.97); }
+  .modal-btn.cancel { background: var(--paper); color: var(--ink); }
+  .modal-btn.confirm { background: var(--ink); color: white; box-shadow: 0 4px 12px rgba(0,29,47,0.20); }
+  .modal-btn.danger { background: var(--danger); color: white; box-shadow: 0 4px 12px rgba(220,38,38,0.25); }
+  .modal-btn:disabled {
+    background: var(--paper);
+    color: var(--slate);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* Delete account modal — multi-step */
+  .delete-step {
+    display: none;
+  }
+  .delete-step.active { display: block; }
+  .delete-checklist {
+    background: var(--paper);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    text-align: left;
+  }
+  .delete-checklist-row {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 5px 0;
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.5;
+  }
+  .delete-checklist-row svg {
+    color: var(--danger);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .delete-checklist-row strong { color: var(--ink); font-weight: 700; }
+
+  .confirm-input {
+    width: 100%;
+    background: var(--paper);
+    border: 1.5px solid var(--mist);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink);
+    outline: none;
+    text-align: center;
+    margin-bottom: 14px;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+  }
+  .confirm-input:focus {
+    border-color: var(--danger);
+    background: white;
+  }
+  .confirm-input.matched {
+    border-color: var(--danger);
+    background: #fef2f2;
+    color: var(--danger);
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Edit Profile</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 6 · Screen 36 of 41 · Manage My Account</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.7.1</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">📝 Default View</button>
+    <button class="scenario-btn" data-scenario="photo">📷 Change Photo</button>
+    <button class="scenario-btn" data-scenario="edit-name">✏️ Edit Name</button>
+    <button class="scenario-btn" data-scenario="verify-email">📧 Verify Email</button>
+    <button class="scenario-btn warn" data-scenario="change-phone">📱 Change Phone</button>
+    <button class="scenario-btn" data-scenario="dob">🎂 Pick DOB</button>
+    <button class="scenario-btn" data-scenario="save">💾 Save Changes</button>
+    <button class="scenario-btn danger" data-scenario="delete">🗑 Delete Account</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="icon-btn" id="backBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </div>
+        <div class="top-nav-title">Edit profile</div>
+        <button class="nav-save-btn" id="saveBtn" disabled>Save</button>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Avatar -->
+        <div class="avatar-section">
+          <div class="avatar-wrap" id="avatarBtn">
+            <div class="avatar-large" id="avatarLarge">A</div>
+            <div class="avatar-camera-badge">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
+                <circle cx="12" cy="13" r="4"/>
+              </svg>
+            </div>
+          </div>
+          <button class="avatar-change-link" id="avatarChangeLink">Change photo</button>
+        </div>
+
+        <!-- Personal info form -->
+        <div class="section-title">Personal info</div>
+        <div class="form-card">
+          <div class="field-row split">
+            <div class="field-cell">
+              <div class="field-label-row">
+                <div class="field-label">FIRST NAME</div>
+                <span class="field-required">*</span>
+              </div>
+              <div class="field-input-row">
+                <input type="text" class="field-input" id="firstNameInput" value="Arjun" />
+              </div>
+            </div>
+            <div class="field-cell">
+              <div class="field-label-row">
+                <div class="field-label">LAST NAME</div>
+              </div>
+              <div class="field-input-row">
+                <input type="text" class="field-input" id="lastNameInput" value="Sharma" />
+              </div>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-label-row">
+              <div class="field-label">EMAIL</div>
+              <div class="field-unverified" id="emailVerifyBadge">UNVERIFIED</div>
+            </div>
+            <div class="field-input-row">
+              <svg class="field-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                <polyline points="22,6 12,13 2,6"/>
+              </svg>
+              <input type="email" class="field-input" id="emailInput" value="arjun.sharma@gmail.com" />
+              <button class="field-action-link warn" id="verifyEmailBtn">Verify</button>
+            </div>
+            <div class="field-helper" id="emailHelper">Verify to enable order receipts via email</div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-label-row">
+              <div class="field-label">PHONE NUMBER</div>
+              <div class="field-verified">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                VERIFIED
+              </div>
+            </div>
+            <div class="field-input-row">
+              <svg class="field-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+              </svg>
+              <input type="tel" class="field-input disabled" id="phoneInput" value="+91 98765 43210" readonly />
+              <button class="field-action-link" id="changePhoneBtn">Change</button>
+            </div>
+            <div class="field-helper">Phone change requires OTP re-verification</div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-label-row">
+              <div class="field-label">DATE OF BIRTH</div>
+            </div>
+            <div class="dob-tappable" id="dobBtn">
+              <svg class="field-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2"/>
+                <line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/>
+                <line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+              <div class="dob-text" id="dobText">14 March 1992</div>
+              <svg class="field-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+            <div class="field-helper" id="dobHelper">Used for birthday rewards · Visible only to you</div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-label-row">
+              <div class="field-label">GENDER</div>
+              <div style="font-size:9.5px;color:var(--slate);font-weight:600;margin-left:auto;">Optional</div>
+            </div>
+            <div class="gender-row">
+              <button class="gender-pill selected" data-gender="male">Male</button>
+              <button class="gender-pill" data-gender="female">Female</button>
+              <button class="gender-pill" data-gender="other">Other / prefer not to say</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Account info (read-only) -->
+        <div class="section-title">Account info</div>
+        <div class="info-card">
+          <div class="info-row">
+            <div class="info-label">User ID</div>
+            <div style="display:flex;align-items:center;">
+              <div class="info-value">LB-839224</div>
+              <button class="info-copy-btn" id="copyUserIdBtn">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/>
+                  <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="info-row">
+            <div class="info-label">Member since</div>
+            <div class="info-value normal">Jan 2024</div>
+          </div>
+          <div class="info-row">
+            <div class="info-label">Account type</div>
+            <div class="info-value normal">Standard · <span style="color:var(--gold);">Try Plus</span></div>
+          </div>
+          <div class="info-row">
+            <div class="info-label">Total orders</div>
+            <div class="info-value normal">47 across 4 verticals</div>
+          </div>
+        </div>
+
+        <!-- Danger zone -->
+        <div class="danger-zone" id="dangerZone">
+          <div class="danger-zone-title">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            Danger zone
+          </div>
+          <div class="danger-row" id="deleteAccountBtn">
+            <div class="danger-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+              </svg>
+            </div>
+            <div class="danger-text">
+              <div class="danger-title">Delete my account</div>
+              <div class="danger-sub">Permanently remove your data, orders, and wallet balance. <strong>This cannot be undone.</strong></div>
+            </div>
+            <svg style="color:var(--danger);" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Save success overlay -->
+      <div class="save-success-overlay" id="saveSuccessOverlay">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span>Profile updated</span>
+      </div>
+
+      <!-- Photo sheet -->
+      <div class="sheet-overlay" id="photoOverlay"></div>
+      <div class="sheet" id="photoSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title">Change profile photo</div>
+            <button class="sheet-close-btn" data-close="photo">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="photo-option" data-photo="camera">
+            <div class="photo-option-icon cam">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
+                <circle cx="12" cy="13" r="4"/>
+              </svg>
+            </div>
+            <div class="photo-option-text">
+              <div class="photo-option-title">Take photo</div>
+              <div class="photo-option-sub">Use camera</div>
+            </div>
+            <svg style="color:var(--slate);" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+
+          <div class="photo-option" data-photo="gallery">
+            <div class="photo-option-icon gal">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                <circle cx="9" cy="9" r="2"/>
+                <path d="M21 15l-5-5L5 21"/>
+              </svg>
+            </div>
+            <div class="photo-option-text">
+              <div class="photo-option-title">Choose from gallery</div>
+              <div class="photo-option-sub">Pick existing photo</div>
+            </div>
+            <svg style="color:var(--slate);" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+
+          <div class="photo-option" data-photo="remove">
+            <div class="photo-option-icon del">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+              </svg>
+            </div>
+            <div class="photo-option-text">
+              <div class="photo-option-title danger">Remove photo</div>
+              <div class="photo-option-sub">Use initials again</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOB sheet -->
+      <div class="sheet-overlay" id="dobOverlay"></div>
+      <div class="sheet" id="dobSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title">Date of birth</div>
+            <button class="sheet-close-btn" data-close="dob">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="dob-picker">
+            <div class="dob-col" id="dobDayCol">
+              <div class="dob-col-label">DAY</div>
+            </div>
+            <div class="dob-col" id="dobMonthCol">
+              <div class="dob-col-label">MONTH</div>
+            </div>
+            <div class="dob-col" id="dobYearCol">
+              <div class="dob-col-label">YEAR</div>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button class="modal-btn cancel" data-close="dob">Cancel</button>
+            <button class="modal-btn confirm" id="dobConfirmBtn">Set date of birth</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phone OTP modal -->
+      <div class="modal-overlay" id="phoneModal">
+        <div class="modal">
+          <div class="modal-content">
+            <div class="modal-icon-wrap warn">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+              </svg>
+            </div>
+            <div class="modal-title">Verify new phone</div>
+            <div class="modal-sub">Enter OTP sent to <strong id="phoneTarget">+91 88812 34567</strong>. Standard message rates may apply.</div>
+            <div class="otp-row">
+              <input type="tel" class="otp-cell" maxlength="1" id="otp1" />
+              <input type="tel" class="otp-cell" maxlength="1" id="otp2" />
+              <input type="tel" class="otp-cell" maxlength="1" id="otp3" />
+              <input type="tel" class="otp-cell" maxlength="1" id="otp4" />
+            </div>
+            <div class="modal-resend">Didn't receive? <a id="resendOtpLink">Resend in 0:23</a></div>
+            <div class="modal-actions">
+              <button class="modal-btn cancel" id="phoneCancelBtn">Cancel</button>
+              <button class="modal-btn confirm" id="phoneConfirmBtn" disabled>Verify</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Email verify modal -->
+      <div class="modal-overlay" id="emailModal">
+        <div class="modal">
+          <div class="modal-content">
+            <div class="modal-icon-wrap steel">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                <polyline points="22,6 12,13 2,6"/>
+              </svg>
+            </div>
+            <div class="modal-title">Verify your email</div>
+            <div class="modal-sub">We've sent a verification link to <strong>arjun.sharma@gmail.com</strong>. Click the link in your inbox to verify.</div>
+            <div class="modal-actions">
+              <button class="modal-btn cancel" id="emailModalClose">Got it</button>
+              <button class="modal-btn confirm" id="emailModalResend">Resend</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Delete account modal (multi-step) -->
+      <div class="modal-overlay" id="deleteModal">
+        <div class="modal">
+          <div class="modal-content">
+
+            <!-- Step 1: Warning + checklist -->
+            <div class="delete-step active" id="deleteStep1">
+              <div class="modal-icon-wrap danger">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                  <line x1="12" y1="9" x2="12" y2="13"/>
+                  <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+              </div>
+              <div class="modal-title">Delete your account?</div>
+              <div class="modal-sub">This <strong>permanently deletes</strong> the items below. You'll need to create a new account to use LocalBites again.</div>
+              <div class="delete-checklist">
+                <div class="delete-checklist-row">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                  <div><strong>47 orders</strong> across food, grocery, parcel, stores</div>
+                </div>
+                <div class="delete-checklist-row">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                  <div><strong>₹450 wallet balance</strong> · <strong>1,240 LocalCoins</strong></div>
+                </div>
+                <div class="delete-checklist-row">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                  <div><strong>3 saved addresses</strong> · <strong>2 cards</strong> + UPI</div>
+                </div>
+                <div class="delete-checklist-row">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                  <div><strong>12 favourite stores</strong> · 28 saved dishes</div>
+                </div>
+              </div>
+              <div class="modal-actions">
+                <button class="modal-btn cancel" id="deleteCancel1">Keep account</button>
+                <button class="modal-btn danger" id="deleteNext1">Continue</button>
+              </div>
+            </div>
+
+            <!-- Step 2: Type to confirm -->
+            <div class="delete-step" id="deleteStep2">
+              <div class="modal-icon-wrap danger">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+                </svg>
+              </div>
+              <div class="modal-title">Type DELETE to confirm</div>
+              <div class="modal-sub">Type <strong>DELETE</strong> in capital letters below to permanently remove your account.</div>
+              <input type="text" class="confirm-input" id="confirmInput" placeholder="DELETE" autocomplete="off" />
+              <div class="modal-actions">
+                <button class="modal-btn cancel" id="deleteCancel2">Cancel</button>
+                <button class="modal-btn danger" id="deleteFinal" disabled>Delete forever</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.7.1 alignment:</strong>
+  Avatar with <strong>change-photo bottom sheet</strong> (camera / gallery / remove) · Personal info form: First/last name (split row, required *) · Email with <strong>UNVERIFIED amber tag</strong> + Verify CTA → email-link confirmation modal · Phone with <strong>VERIFIED green tag</strong> · Phone change → <strong>OTP re-verification modal</strong> with 4-cell input + resend timer · Date of birth picker (Day/Month/Year columns) · Gender pills (Male / Female / Other-prefer-not-to-say) · <strong>Save button enabled only on dirty state</strong> · Save → spinner → forest "Profile updated" toast · Read-only account info (User ID with copy, member-since, account type, total orders) · <strong>Danger zone</strong> with <strong>2-step delete</strong> (warning + checklist of what's lost → "type DELETE to confirm")
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'default';
+  const original = {
+    firstName: 'Arjun',
+    lastName: 'Sharma',
+    email: 'arjun.sharma@gmail.com',
+    phone: '+91 98765 43210',
+    dob: '14 March 1992',
+    gender: 'male',
+  };
+  const current = { ...original };
+  let dobSelection = { day: 14, month: 3, year: 1992 };
+  let isDirty = false;
+
+  // ── Refs ──
+  const saveBtn = document.getElementById('saveBtn');
+  const firstNameInput = document.getElementById('firstNameInput');
+  const lastNameInput = document.getElementById('lastNameInput');
+  const emailInput = document.getElementById('emailInput');
+  const dobText = document.getElementById('dobText');
+  const dobHelper = document.getElementById('dobHelper');
+  const photoOverlay = document.getElementById('photoOverlay');
+  const photoSheet = document.getElementById('photoSheet');
+  const dobOverlay = document.getElementById('dobOverlay');
+  const dobSheet = document.getElementById('dobSheet');
+  const phoneModal = document.getElementById('phoneModal');
+  const emailModal = document.getElementById('emailModal');
+  const deleteModal = document.getElementById('deleteModal');
+  const deleteStep1 = document.getElementById('deleteStep1');
+  const deleteStep2 = document.getElementById('deleteStep2');
+  const confirmInput = document.getElementById('confirmInput');
+  const deleteFinal = document.getElementById('deleteFinal');
+  const saveSuccessOverlay = document.getElementById('saveSuccessOverlay');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Dirty state ──
+  function checkDirty() {
+    isDirty = current.firstName !== original.firstName ||
+              current.lastName !== original.lastName ||
+              current.email !== original.email ||
+              current.dob !== original.dob ||
+              current.gender !== original.gender;
+    saveBtn.disabled = !isDirty;
+  }
+
+  // ── Inputs ──
+  firstNameInput.addEventListener('input', () => {
+    current.firstName = firstNameInput.value;
+    checkDirty();
+  });
+  lastNameInput.addEventListener('input', () => {
+    current.lastName = lastNameInput.value;
+    checkDirty();
+  });
+  emailInput.addEventListener('input', () => {
+    current.email = emailInput.value;
+    checkDirty();
+  });
+
+  // ── Gender ──
+  document.querySelectorAll('.gender-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.gender-pill').forEach(p => p.classList.remove('selected'));
+      pill.classList.add('selected');
+      current.gender = pill.getAttribute('data-gender');
+      checkDirty();
+    });
+  });
+
+  // ── Sheet helpers ──
+  function openSheet(name) {
+    if (name === 'photo') { photoOverlay.classList.add('active'); photoSheet.classList.add('active'); }
+    if (name === 'dob') {
+      dobOverlay.classList.add('active');
+      dobSheet.classList.add('active');
+      buildDobPicker();
+    }
+  }
+  function closeSheet(name) {
+    if (name === 'photo') { photoOverlay.classList.remove('active'); photoSheet.classList.remove('active'); }
+    if (name === 'dob') { dobOverlay.classList.remove('active'); dobSheet.classList.remove('active'); }
+  }
+  function closeAll() {
+    closeSheet('photo'); closeSheet('dob');
+    phoneModal.classList.remove('active');
+    emailModal.classList.remove('active');
+    deleteModal.classList.remove('active');
+    saveSuccessOverlay.classList.remove('visible');
+  }
+  photoOverlay.addEventListener('click', () => closeSheet('photo'));
+  dobOverlay.addEventListener('click', () => closeSheet('dob'));
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => closeSheet(btn.getAttribute('data-close')));
+  });
+
+  // ── Avatar / photo ──
+  document.getElementById('avatarBtn').addEventListener('click', () => openSheet('photo'));
+  document.getElementById('avatarChangeLink').addEventListener('click', () => openSheet('photo'));
+  document.querySelectorAll('[data-photo]').forEach(opt => {
+    opt.addEventListener('click', () => {
+      const action = opt.getAttribute('data-photo');
+      closeSheet('photo');
+      const labels = { camera: 'Camera opened · Capture photo', gallery: 'Gallery opened · Choose photo', remove: 'Photo removed · Showing initials' };
+      showToast(labels[action], 'success');
+    });
+  });
+
+  // ── DOB picker ──
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function buildDobPicker() {
+    const dayCol = document.getElementById('dobDayCol');
+    const monthCol = document.getElementById('dobMonthCol');
+    const yearCol = document.getElementById('dobYearCol');
+    // Build only once
+    if (dayCol.children.length > 1) {
+      // Reset selection state
+      dayCol.querySelectorAll('.dob-cell').forEach(c => c.classList.toggle('selected', parseInt(c.textContent) === dobSelection.day));
+      monthCol.querySelectorAll('.dob-cell').forEach((c, i) => c.classList.toggle('selected', (i + 1) === dobSelection.month));
+      yearCol.querySelectorAll('.dob-cell').forEach(c => c.classList.toggle('selected', parseInt(c.textContent) === dobSelection.year));
+      return;
+    }
+    for (let d = 1; d <= 31; d++) {
+      const cell = document.createElement('div');
+      cell.className = 'dob-cell';
+      if (d === dobSelection.day) cell.classList.add('selected');
+      cell.textContent = d;
+      cell.addEventListener('click', () => {
+        dayCol.querySelectorAll('.dob-cell').forEach(c => c.classList.remove('selected'));
+        cell.classList.add('selected');
+        dobSelection.day = d;
+      });
+      dayCol.appendChild(cell);
+    }
+    months.forEach((m, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'dob-cell dm-sans';
+      if ((i + 1) === dobSelection.month) cell.classList.add('selected');
+      cell.textContent = m;
+      cell.addEventListener('click', () => {
+        monthCol.querySelectorAll('.dob-cell').forEach(c => c.classList.remove('selected'));
+        cell.classList.add('selected');
+        dobSelection.month = i + 1;
+      });
+      monthCol.appendChild(cell);
+    });
+    for (let y = 2010; y >= 1940; y--) {
+      const cell = document.createElement('div');
+      cell.className = 'dob-cell';
+      if (y === dobSelection.year) cell.classList.add('selected');
+      cell.textContent = y;
+      cell.addEventListener('click', () => {
+        yearCol.querySelectorAll('.dob-cell').forEach(c => c.classList.remove('selected'));
+        cell.classList.add('selected');
+        dobSelection.year = y;
+      });
+      yearCol.appendChild(cell);
+    }
+  }
+  document.getElementById('dobBtn').addEventListener('click', () => openSheet('dob'));
+  document.getElementById('dobConfirmBtn').addEventListener('click', () => {
+    const formatted = `${dobSelection.day} ${months[dobSelection.month - 1]} ${dobSelection.year}`;
+    dobText.textContent = formatted;
+    dobText.classList.remove('placeholder');
+    current.dob = formatted;
+    closeSheet('dob');
+    checkDirty();
+    showToast('Date of birth updated', 'success');
+  });
+
+  // ── Phone change ──
+  document.getElementById('changePhoneBtn').addEventListener('click', () => {
+    phoneModal.classList.add('active');
+    setTimeout(() => document.getElementById('otp1').focus(), 200);
+  });
+  document.getElementById('phoneCancelBtn').addEventListener('click', () => phoneModal.classList.remove('active'));
+  // OTP cell auto-advance
+  ['otp1', 'otp2', 'otp3', 'otp4'].forEach((id, idx) => {
+    const el = document.getElementById(id);
+    el.addEventListener('input', () => {
+      const v = el.value.replace(/\D/g, '');
+      el.value = v;
+      if (v) el.classList.add('filled');
+      else el.classList.remove('filled');
+      if (v && idx < 3) document.getElementById(`otp${idx + 2}`).focus();
+      // Enable confirm when all 4 filled
+      const all = ['otp1','otp2','otp3','otp4'].every(i => document.getElementById(i).value.length === 1);
+      document.getElementById('phoneConfirmBtn').disabled = !all;
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !el.value && idx > 0) document.getElementById(`otp${idx}`).focus();
+    });
+  });
+  document.getElementById('phoneConfirmBtn').addEventListener('click', () => {
+    phoneModal.classList.remove('active');
+    document.getElementById('phoneInput').value = '+91 88812 34567';
+    showToast('Phone updated · +91 88812 34567', 'success');
+    // Reset OTP cells
+    ['otp1','otp2','otp3','otp4'].forEach(i => {
+      const e = document.getElementById(i);
+      e.value = ''; e.classList.remove('filled');
+    });
+    document.getElementById('phoneConfirmBtn').disabled = true;
+  });
+
+  // ── Email verify ──
+  document.getElementById('verifyEmailBtn').addEventListener('click', () => {
+    emailModal.classList.add('active');
+  });
+  document.getElementById('emailModalClose').addEventListener('click', () => emailModal.classList.remove('active'));
+  document.getElementById('emailModalResend').addEventListener('click', () => {
+    showToast('Verification link resent', 'success');
+  });
+
+  // ── Save ──
+  saveBtn.addEventListener('click', () => {
+    if (!isDirty) return;
+    saveBtn.classList.add('saving');
+    saveBtn.textContent = 'Saving';
+    setTimeout(() => {
+      saveBtn.classList.remove('saving');
+      saveBtn.classList.add('saved');
+      saveBtn.textContent = 'Saved';
+      // Update originals
+      Object.assign(original, current);
+      // Show success overlay
+      saveSuccessOverlay.classList.add('visible');
+      setTimeout(() => {
+        saveSuccessOverlay.classList.remove('visible');
+        saveBtn.classList.remove('saved');
+        saveBtn.textContent = 'Save';
+        saveBtn.disabled = true;
+        isDirty = false;
+      }, 1800);
+    }, 1200);
+  });
+
+  // ── Delete account ──
+  document.getElementById('deleteAccountBtn').addEventListener('click', () => {
+    deleteStep1.classList.add('active');
+    deleteStep2.classList.remove('active');
+    deleteModal.classList.add('active');
+  });
+  document.getElementById('deleteCancel1').addEventListener('click', () => deleteModal.classList.remove('active'));
+  document.getElementById('deleteCancel2').addEventListener('click', () => deleteModal.classList.remove('active'));
+  document.getElementById('deleteNext1').addEventListener('click', () => {
+    deleteStep1.classList.remove('active');
+    deleteStep2.classList.add('active');
+    setTimeout(() => confirmInput.focus(), 200);
+  });
+  confirmInput.addEventListener('input', () => {
+    const matches = confirmInput.value === 'DELETE';
+    deleteFinal.disabled = !matches;
+    confirmInput.classList.toggle('matched', matches);
+  });
+  deleteFinal.addEventListener('click', () => {
+    deleteModal.classList.remove('active');
+    confirmInput.value = '';
+    confirmInput.classList.remove('matched');
+    deleteFinal.disabled = true;
+    deleteStep1.classList.add('active');
+    deleteStep2.classList.remove('active');
+    showToast('Account deletion scheduled · 30-day grace period', 'danger');
+  });
+
+  // ── Other ──
+  document.getElementById('backBtn').addEventListener('click', () => {
+    if (isDirty) {
+      showToast('Unsaved changes · Tap Save first', 'warn');
+    } else {
+      showToast('← Back to Account');
+    }
+  });
+  document.getElementById('copyUserIdBtn').addEventListener('click', () => showToast('User ID copied: LB-839224', 'success'));
+
+  // ── Scenarios ──
+  function reset() {
+    closeAll();
+    Object.assign(current, original);
+    firstNameInput.value = original.firstName;
+    lastNameInput.value = original.lastName;
+    emailInput.value = original.email;
+    dobText.textContent = original.dob;
+    document.querySelectorAll('.gender-pill').forEach(p => {
+      p.classList.toggle('selected', p.getAttribute('data-gender') === original.gender);
+    });
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Save';
+    saveBtn.className = 'nav-save-btn';
+    saveBtn.disabled = true;
+    isDirty = false;
+    confirmInput.value = '';
+    confirmInput.classList.remove('matched');
+    deleteFinal.disabled = true;
+    deleteStep1.classList.add('active');
+    deleteStep2.classList.remove('active');
+    ['otp1','otp2','otp3','otp4'].forEach(i => {
+      const e = document.getElementById(i);
+      e.value = ''; e.classList.remove('filled');
+    });
+    document.getElementById('phoneInput').value = '+91 98765 43210';
+    document.getElementById('phoneConfirmBtn').disabled = true;
+    bodyScroll.scrollTop = 0;
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      // default
+    }
+    else if (scenario === 'photo') {
+      setTimeout(() => openSheet('photo'), 400);
+    }
+    else if (scenario === 'edit-name') {
+      setTimeout(() => {
+        firstNameInput.focus();
+        firstNameInput.value = 'Arjun K.';
+        current.firstName = 'Arjun K.';
+        checkDirty();
+        showToast('Name edited · Save button activated', 'success');
+      }, 400);
+    }
+    else if (scenario === 'verify-email') {
+      setTimeout(() => emailModal.classList.add('active'), 400);
+    }
+    else if (scenario === 'change-phone') {
+      setTimeout(() => {
+        phoneModal.classList.add('active');
+      }, 400);
+      // Auto-fill OTP
+      setTimeout(() => {
+        ['1', '2', '3', '4'].forEach((d, i) => {
+          setTimeout(() => {
+            const cell = document.getElementById(`otp${i + 1}`);
+            cell.value = d;
+            cell.classList.add('filled');
+            if (i === 3) document.getElementById('phoneConfirmBtn').disabled = false;
+          }, i * 200);
+        });
+      }, 800);
+    }
+    else if (scenario === 'dob') {
+      setTimeout(() => openSheet('dob'), 400);
+    }
+    else if (scenario === 'save') {
+      setTimeout(() => {
+        firstNameInput.value = 'Arjun K.';
+        current.firstName = 'Arjun K.';
+        checkDirty();
+      }, 300);
+      setTimeout(() => saveBtn.click(), 800);
+    }
+    else if (scenario === 'delete') {
+      setTimeout(() => {
+        bodyScroll.scrollTop = bodyScroll.scrollHeight;
+      }, 200);
+      setTimeout(() => {
+        deleteStep1.classList.add('active');
+        deleteStep2.classList.remove('active');
+        deleteModal.classList.add('active');
+      }, 700);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('default');
+</script>
+
+</body>
+</html>

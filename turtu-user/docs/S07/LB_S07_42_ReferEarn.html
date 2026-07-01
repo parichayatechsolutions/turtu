@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S07 — Refer & Earn</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 22px 0 28px; z-index: 101;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+    pointer-events: none;
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Top nav */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 12px;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 5;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .top-nav-title-wrap { flex: 1; }
+  .top-nav-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+  }
+  .top-nav-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .top-nav-sub strong { color: var(--gold); font-weight: 700; }
+
+  /* Body */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 12px 0 32px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── Hero card ── */
+  .hero-card {
+    margin: 0 16px 14px;
+    background: linear-gradient(135deg, var(--amber) 0%, var(--gold) 100%);
+    color: var(--ink);
+    border-radius: 20px;
+    padding: 18px;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(255,192,31,0.30);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-card::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 140px; height: 140px;
+    background: rgba(255,255,255,0.25);
+    border-radius: 50%;
+    filter: blur(30px);
+  }
+  .hero-card::after {
+    content: '';
+    position: absolute;
+    bottom: -50px; left: -30px;
+    width: 110px; height: 110px;
+    background: rgba(0,29,47,0.15);
+    border-radius: 50%;
+    filter: blur(30px);
+  }
+
+  /* Floating coins decoration */
+  .coin-decor {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .coin {
+    position: absolute;
+    font-size: 22px;
+    opacity: 0.3;
+    animation: coinFloat 4s ease-in-out infinite;
+  }
+  .coin:nth-child(1) { top: 10%; left: 8%; animation-delay: 0s; font-size: 18px; }
+  .coin:nth-child(2) { top: 60%; right: 12%; animation-delay: 1s; font-size: 24px; }
+  .coin:nth-child(3) { top: 20%; right: 20%; animation-delay: 2s; font-size: 16px; opacity: 0.25; }
+  @keyframes coinFloat {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-8px) rotate(15deg); }
+  }
+
+  .hero-icon-wrap {
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    width: 60px; height: 60px;
+    background: var(--ink);
+    color: var(--amber);
+    border-radius: 50%;
+    margin-bottom: 12px;
+    position: relative;
+    z-index: 2;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.30);
+  }
+  .hero-icon-wrap::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border: 2px solid var(--ink);
+    opacity: 0.20;
+    border-radius: 50%;
+    animation: ringExpand 2s ease-out infinite;
+  }
+  @keyframes ringExpand {
+    0% { transform: scale(1); opacity: 0.4; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+
+  .hero-headline {
+    font-family: 'Fraunces', serif;
+    font-size: 30px;
+    font-weight: 500;
+    line-height: 1;
+    margin-bottom: 4px;
+    position: relative; z-index: 2;
+    letter-spacing: -0.02em;
+  }
+  .hero-headline em {
+    font-style: italic;
+    color: var(--ink);
+  }
+  .hero-subline {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    opacity: 0.85;
+    margin-bottom: 12px;
+    position: relative; z-index: 2;
+    letter-spacing: 0.01em;
+  }
+  .hero-pending-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(0,29,47,0.85);
+    backdrop-filter: blur(10px);
+    color: var(--amber);
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    position: relative; z-index: 2;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .hero-pending-pill:active { transform: scale(0.96); }
+  .hero-pending-pill svg { color: var(--amber); }
+  .hero-pending-pill strong { color: white; font-weight: 700; }
+
+  /* ── Share strip ── */
+  .share-card {
+    margin: 0 16px 14px;
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .share-label-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .share-label {
+    font-size: 9.5px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .share-rules-link {
+    background: transparent;
+    border: none;
+    color: var(--forest);
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0;
+  }
+  .code-display {
+    background: linear-gradient(180deg, var(--paper) 0%, white 100%);
+    border: 2px dashed var(--mist);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .code-display:hover {
+    border-color: var(--gold);
+    background: #FFF8E1;
+  }
+  .code-display:active { transform: scale(0.99); }
+  .code-text {
+    flex: 1;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: 0.16em;
+    text-align: center;
+  }
+  .code-copy-btn {
+    background: var(--ink);
+    color: var(--amber);
+    border: none;
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: flex; align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .code-copy-btn:active { transform: scale(0.94); }
+
+  .share-channels {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .share-channel {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: center;
+    padding: 4px;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .share-channel:active { transform: scale(0.94); }
+  .share-channel:hover { background: var(--paper); }
+  .share-channel-icon {
+    width: 44px; height: 44px;
+    border-radius: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: white;
+    margin-bottom: 4px;
+  }
+  .share-channel-icon.wa { background: #25D366; }
+  .share-channel-icon.sms { background: var(--steel); }
+  .share-channel-icon.copy { background: var(--ink); color: var(--amber); }
+  .share-channel-icon.more { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .share-channel-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* Section title */
+  .section-title {
+    font-size: 10.5px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin: 4px 16px 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .section-title em {
+    font-style: normal;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 10px;
+    color: var(--slate);
+    font-weight: 500;
+  }
+
+  /* ── How it works ── */
+  .hiw-card {
+    margin: 0 16px 14px;
+    background: white;
+    border-radius: 16px;
+    padding: 16px 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .hiw-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 8px 0;
+    position: relative;
+  }
+  .hiw-row::before {
+    content: '';
+    position: absolute;
+    left: 17px; top: 36px; bottom: -8px;
+    width: 2px;
+    background: var(--mist);
+  }
+  .hiw-row:last-child::before { display: none; }
+  .hiw-num {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--ink), #002B47);
+    color: var(--amber);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 600;
+    flex-shrink: 0;
+    z-index: 2;
+    position: relative;
+    box-shadow: 0 4px 10px rgba(0,29,47,0.18);
+  }
+  .hiw-text {
+    flex: 1;
+    padding-top: 4px;
+  }
+  .hiw-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 2px;
+  }
+  .hiw-title em {
+    font-style: normal;
+    color: var(--gold);
+    font-weight: 700;
+  }
+  .hiw-sub {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.5;
+  }
+  .hiw-sub strong { color: var(--ink); font-weight: 700; }
+
+  /* ── Earnings stats ── */
+  .stats-card {
+    margin: 0 16px 14px;
+    background: white;
+    border-radius: 16px;
+    padding: 14px 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 4px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .stat-cell {
+    text-align: center;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 10px;
+    transition: background 0.15s;
+  }
+  .stat-cell:hover { background: var(--paper); }
+  .stat-cell:active { transform: scale(0.97); }
+  .stat-cell + .stat-cell {
+    border-left: 1px solid var(--mist);
+  }
+  .stat-num {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  .stat-num.pending { color: var(--gold); }
+  .stat-num.earned { color: var(--forest); }
+  .stat-label {
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 4px;
+    font-weight: 600;
+  }
+
+  /* ── Mega bonus banner ── */
+  .mega-banner {
+    margin: 0 16px 14px;
+    background: linear-gradient(135deg, var(--ink) 0%, #002B47 100%);
+    color: white;
+    border-radius: 16px;
+    padding: 14px;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 12px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 4px 14px rgba(0,29,47,0.18);
+  }
+  .mega-banner::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -30px;
+    width: 130px; height: 130px;
+    background: rgba(255,192,31,0.20);
+    border-radius: 50%;
+    filter: blur(35px);
+  }
+  .mega-banner:active { transform: scale(0.99); }
+  .mega-icon {
+    width: 44px; height: 44px;
+    background: var(--amber);
+    color: var(--ink);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    z-index: 2;
+    position: relative;
+  }
+  .mega-text {
+    flex: 1;
+    z-index: 2;
+    position: relative;
+  }
+  .mega-title {
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: white;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    margin-bottom: 2px;
+  }
+  .mega-title em {
+    font-style: italic;
+    color: var(--amber);
+    font-weight: 600;
+  }
+  .mega-sub {
+    font-size: 10.5px;
+    color: rgba(255,255,255,0.75);
+    line-height: 1.4;
+  }
+  .mega-sub strong { color: white; font-weight: 700; }
+  .mega-progress {
+    margin-top: 8px;
+    background: rgba(255,255,255,0.15);
+    height: 6px;
+    border-radius: 100px;
+    overflow: hidden;
+    position: relative;
+  }
+  .mega-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber), white);
+    width: 80%;
+    border-radius: 100px;
+    transition: width 0.5s ease;
+  }
+  .mega-progress-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--amber);
+    margin-top: 4px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  .mega-arrow {
+    color: var(--amber);
+    flex-shrink: 0;
+    z-index: 2;
+    position: relative;
+  }
+
+  /* ── Friend card ── */
+  .friend-card {
+    margin: 0 16px 8px;
+    background: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .friend-card:active { transform: scale(0.99); }
+  .friend-card.new-join {
+    animation: newJoin 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes newJoin {
+    0% { opacity: 0; transform: translateY(-10px) scale(0.95); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .friend-avatar {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .friend-avatar.priya { background: linear-gradient(135deg, #FCE4D6, #B85450); }
+  .friend-avatar.rohan { background: linear-gradient(135deg, var(--steel), var(--ink)); }
+  .friend-avatar.aditi { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .friend-avatar.vikram { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); }
+  .friend-avatar.meera { background: linear-gradient(135deg, var(--sage), var(--forest)); }
+  .friend-avatar.new { background: linear-gradient(135deg, #FFE9A8, var(--gold)); color: var(--ink); }
+
+  .friend-info {
+    flex: 1; min-width: 0;
+  }
+  .friend-name-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 2px;
+  }
+  .friend-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .friend-status-pill {
+    flex-shrink: 0;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .friend-status-pill.paid {
+    background: var(--frost);
+    color: var(--pine);
+  }
+  .friend-status-pill.pending {
+    background: #FFF8E1;
+    color: var(--gold);
+  }
+  .friend-status-pill.invited {
+    background: var(--paper);
+    color: var(--slate);
+  }
+  .friend-status-pill.ready {
+    background: var(--forest);
+    color: white;
+    animation: readyPulse 2s ease-in-out infinite;
+  }
+  @keyframes readyPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,141,103,0.4); }
+    50% { box-shadow: 0 0 0 6px rgba(0,141,103,0); }
+  }
+  .friend-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--slate);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .friend-meta strong { color: var(--ink); font-weight: 700; }
+  .friend-amount {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .friend-amount.paid { color: var(--forest); }
+  .friend-amount.pending { color: var(--gold); }
+  .friend-amount.invited { color: var(--slate); font-size: 11px; font-weight: 500; }
+  .friend-amount-claim {
+    background: var(--forest);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    box-shadow: 0 2px 8px rgba(0,141,103,0.30);
+  }
+  .friend-amount-claim:active { transform: scale(0.95); }
+
+  /* Footer card */
+  .footer-card {
+    margin: 14px 16px 0;
+    background: white;
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .footer-link {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 4px;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
+  .footer-link + .footer-link {
+    border-top: 1px solid var(--mist);
+    margin-top: 4px;
+    padding-top: 12px;
+  }
+  .footer-link:hover { background: var(--paper); }
+  .footer-link svg { color: var(--steel); flex-shrink: 0; }
+  .footer-link svg.danger { color: var(--danger); }
+  .footer-link-text { flex: 1; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  .footer-link-text.danger { color: var(--danger); }
+  .footer-link-arrow { color: var(--slate); }
+
+  /* ── Sheets / modals ── */
+  .sheet-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+  }
+  .sheet-overlay.active { display: block; animation: scrimIn 250ms ease-out; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 41;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+    max-height: 88%;
+    overflow-y: auto;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .sheet.active { transform: translateY(0); }
+  .sheet::-webkit-scrollbar { display: none; }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+  .sheet-content { padding: 14px 20px 24px; }
+  .sheet-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .sheet-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .sheet-close-btn {
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+  }
+
+  /* WhatsApp share preview */
+  .wa-preview {
+    background: #E5DDD5;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+    position: relative;
+  }
+  .wa-bubble {
+    background: #DCF8C6;
+    border-radius: 12px;
+    padding: 10px 12px;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.08);
+    position: relative;
+    margin-left: 10%;
+  }
+  .wa-bubble-text {
+    font-size: 12.5px;
+    color: #303030;
+    line-height: 1.45;
+    white-space: pre-line;
+  }
+  .wa-bubble-text strong { font-weight: 700; }
+  .wa-bubble-link {
+    color: #1F8AC9;
+    text-decoration: underline;
+    font-weight: 600;
+  }
+  .wa-bubble-time {
+    font-size: 10px;
+    color: #75746E;
+    text-align: right;
+    margin-top: 4px;
+    display: flex; align-items: center; justify-content: flex-end;
+    gap: 4px;
+  }
+
+  /* Earnings detail rows */
+  .earn-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--mist);
+  }
+  .earn-row:last-child { border-bottom: none; }
+  .earn-icon {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .earn-icon.paid { background: var(--frost); color: var(--pine); }
+  .earn-icon.pending { background: #FFF8E1; color: var(--gold); }
+  .earn-info { flex: 1; min-width: 0; }
+  .earn-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .earn-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--slate);
+    margin-top: 2px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .earn-amount {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .earn-amount.paid { color: var(--forest); }
+  .earn-amount.pending { color: var(--gold); }
+  .earn-summary {
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .earn-summary-cell { text-align: center; flex: 1; }
+  .earn-summary-cell + .earn-summary-cell { border-left: 1px solid var(--mist); }
+  .earn-summary-num {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    line-height: 1;
+  }
+  .earn-summary-num.paid { color: var(--forest); }
+  .earn-summary-num.pending { color: var(--gold); }
+  .earn-summary-label {
+    font-size: 9.5px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-top: 4px;
+  }
+
+  /* Mega bonus modal */
+  .modal-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.65);
+    backdrop-filter: blur(4px);
+    z-index: 60;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.active { display: flex; animation: scrimIn 250ms ease-out; }
+  .modal {
+    background: white;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 320px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,29,47,0.30);
+    animation: modalIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-content { padding: 22px; }
+  .modal-icon-wrap {
+    width: 64px; height: 64px;
+    background: linear-gradient(135deg, var(--amber), var(--gold));
+    color: var(--ink);
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px;
+  }
+  .modal-icon-center { display: flex; justify-content: center; }
+  .modal-icon-wrap.danger { background: #fef2f2; color: var(--danger); }
+  .modal-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    text-align: center;
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .modal-sub {
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.5;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .modal-sub strong { color: var(--ink); font-weight: 700; }
+  .modal-bonus-card {
+    background: linear-gradient(135deg, var(--ink), #002B47);
+    color: white;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+  .modal-bonus-amount {
+    font-family: 'Fraunces', serif;
+    font-size: 36px;
+    font-weight: 600;
+    color: var(--amber);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .modal-bonus-label {
+    font-size: 10px;
+    color: rgba(255,255,255,0.75);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-top: 4px;
+  }
+  .modal-progress {
+    background: rgba(255,255,255,0.18);
+    height: 8px;
+    border-radius: 100px;
+    overflow: hidden;
+    margin-top: 12px;
+  }
+  .modal-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber), white);
+    width: 80%;
+    border-radius: 100px;
+  }
+  .modal-progress-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: white;
+    margin-top: 6px;
+    font-weight: 700;
+  }
+  .modal-actions { display: flex; gap: 8px; }
+  .modal-btn {
+    flex: 1;
+    height: 44px;
+    border: none;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .modal-btn:active { transform: scale(0.97); }
+  .modal-btn.cancel { background: var(--paper); color: var(--ink); }
+  .modal-btn.confirm {
+    background: var(--ink);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.20);
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .modal-btn.danger {
+    background: var(--danger);
+    color: white;
+    box-shadow: 0 4px 12px rgba(220,38,38,0.25);
+  }
+
+  /* Report textarea */
+  .report-textarea {
+    width: 100%;
+    background: var(--paper);
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    color: var(--ink);
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    resize: none;
+    min-height: 80px;
+    margin-bottom: 12px;
+  }
+  .report-textarea:focus {
+    border-color: var(--danger);
+    background: white;
+  }
+
+  /* Confetti */
+  .confetti-canvas {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 65;
+  }
+  .confetti-piece {
+    position: absolute;
+    width: 8px; height: 8px;
+    border-radius: 1px;
+    opacity: 0;
+  }
+  .confetti-canvas.firing .confetti-piece {
+    animation: confettiFall 1.6s ease-out forwards;
+  }
+  @keyframes confettiFall {
+    0% { opacity: 0; transform: translateY(-20px) rotate(0deg) scale(0.5); }
+    20% { opacity: 1; transform: translateY(80px) rotate(120deg) scale(1); }
+    100% { opacity: 0; transform: translateY(500px) rotate(720deg) scale(0.7); }
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Refer & Earn</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 7 · Screen 42 of 47 · Growth Features · Sprint 7 Begins</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.8.1</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">🎁 Default View</button>
+    <button class="scenario-btn" data-scenario="whatsapp">📤 WhatsApp Share</button>
+    <button class="scenario-btn" data-scenario="copy">📋 Copy Code</button>
+    <button class="scenario-btn" data-scenario="join">👥 Friend Joined</button>
+    <button class="scenario-btn warn" data-scenario="payout">💰 Payout Ready</button>
+    <button class="scenario-btn" data-scenario="bonus">🎯 Mega Bonus</button>
+    <button class="scenario-btn" data-scenario="history">📊 Earnings History</button>
+    <button class="scenario-btn danger" data-scenario="report">🚫 Report Abuse</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="icon-btn" id="backBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </div>
+        <div class="top-nav-title-wrap">
+          <div class="top-nav-title">Refer & earn</div>
+          <div class="top-nav-sub">Pending payout · <strong id="navPending">₹400</strong></div>
+        </div>
+        <div class="icon-btn" id="historyIconBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Hero card -->
+        <div class="hero-card">
+          <div class="coin-decor">
+            <div class="coin">🪙</div>
+            <div class="coin">💰</div>
+            <div class="coin">🪙</div>
+          </div>
+          <div class="hero-icon-wrap">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+          </div>
+          <div class="hero-headline"><em>₹100</em> per friend</div>
+          <div class="hero-subline">When they place their first order on LocalBites</div>
+          <div class="hero-pending-pill" id="heroPendingPill">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <span><strong id="heroPending">₹400</strong> pending payout</span>
+          </div>
+        </div>
+
+        <!-- Share strip -->
+        <div class="share-card">
+          <div class="share-label-row">
+            <div class="share-label">YOUR REFERRAL CODE</div>
+            <button class="share-rules-link" id="rulesBtn">Rules</button>
+          </div>
+
+          <div class="code-display" id="codeDisplay">
+            <div class="code-text" id="codeText">ARJUN100</div>
+            <button class="code-copy-btn" id="copyBtn">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+              </svg>
+              Copy
+            </button>
+          </div>
+
+          <div class="share-channels">
+            <button class="share-channel" data-share="whatsapp">
+              <div class="share-channel-icon wa">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.71.306 1.263.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                </svg>
+              </div>
+              <div class="share-channel-label">WhatsApp</div>
+            </button>
+            <button class="share-channel" data-share="sms">
+              <div class="share-channel-icon sms">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+                </svg>
+              </div>
+              <div class="share-channel-label">SMS</div>
+            </button>
+            <button class="share-channel" data-share="copy">
+              <div class="share-channel-icon copy">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/>
+                  <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                </svg>
+              </div>
+              <div class="share-channel-label">Copy</div>
+            </button>
+            <button class="share-channel" data-share="more">
+              <div class="share-channel-icon more">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </div>
+              <div class="share-channel-label">More</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- How it works -->
+        <div class="section-title">How it works</div>
+        <div class="hiw-card">
+          <div class="hiw-row">
+            <div class="hiw-num">1</div>
+            <div class="hiw-text">
+              <div class="hiw-title">Share your code <em>ARJUN100</em></div>
+              <div class="hiw-sub">WhatsApp, SMS, or any app — friends use it at signup</div>
+            </div>
+          </div>
+          <div class="hiw-row">
+            <div class="hiw-num">2</div>
+            <div class="hiw-text">
+              <div class="hiw-title">They place their first order</div>
+              <div class="hiw-sub">Min order value <strong>₹199</strong>. Any vertical: food / grocery / parcel / stores</div>
+            </div>
+          </div>
+          <div class="hiw-row">
+            <div class="hiw-num">3</div>
+            <div class="hiw-text">
+              <div class="hiw-title">You both get <em>₹100</em> wallet credit</div>
+              <div class="hiw-sub">Auto-credited to your <strong>LocalBites Wallet</strong> within 24 hours of their delivery</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Earnings stats -->
+        <div class="section-title">Your earnings</div>
+        <div class="stats-card">
+          <div class="stat-cell" data-stat="earned">
+            <div class="stat-num earned" id="statEarned">₹600</div>
+            <div class="stat-label">Earned</div>
+          </div>
+          <div class="stat-cell" data-stat="pending">
+            <div class="stat-num pending" id="statPending">₹400</div>
+            <div class="stat-label">Pending</div>
+          </div>
+          <div class="stat-cell" data-stat="invited">
+            <div class="stat-num" id="statInvited">5</div>
+            <div class="stat-label">Friends invited</div>
+          </div>
+        </div>
+
+        <!-- Mega bonus banner -->
+        <div class="mega-banner" id="megaBanner">
+          <div class="mega-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/>
+            </svg>
+          </div>
+          <div class="mega-text">
+            <div class="mega-title">Refer 2 more for <em>₹500 mega-bonus</em></div>
+            <div class="mega-sub"><strong>4 of 6</strong> friends joined this month</div>
+            <div class="mega-progress">
+              <div class="mega-progress-fill" id="megaProgressFill" style="width: 67%;"></div>
+            </div>
+            <div class="mega-progress-text">67% · UNLOCKS APR 30</div>
+          </div>
+          <svg class="mega-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+        <!-- Friends invited -->
+        <div class="section-title">
+          <span>Friends invited <em>· <span id="friendsCount">5 people</span></em></span>
+        </div>
+
+        <div id="friendsList">
+
+          <div class="friend-card" data-friend="priya">
+            <div class="friend-avatar priya">P</div>
+            <div class="friend-info">
+              <div class="friend-name-row">
+                <div class="friend-name">Priya M.</div>
+                <div class="friend-status-pill paid">PAID OUT</div>
+              </div>
+              <div class="friend-meta">JOINED 26 APR · ORDER #LB89C3F4A</div>
+            </div>
+            <div class="friend-amount paid">+ ₹100</div>
+          </div>
+
+          <div class="friend-card" data-friend="rohan">
+            <div class="friend-avatar rohan">R</div>
+            <div class="friend-info">
+              <div class="friend-name-row">
+                <div class="friend-name">Rohan K.</div>
+                <div class="friend-status-pill paid">PAID OUT</div>
+              </div>
+              <div class="friend-meta">JOINED 27 APR · ORDER #LB67M8H3R</div>
+            </div>
+            <div class="friend-amount paid">+ ₹100</div>
+          </div>
+
+          <div class="friend-card" data-friend="aditi">
+            <div class="friend-avatar aditi">A</div>
+            <div class="friend-info">
+              <div class="friend-name-row">
+                <div class="friend-name">Aditi S.</div>
+                <div class="friend-status-pill pending">FIRST ORDER</div>
+              </div>
+              <div class="friend-meta">JOINED TODAY · ORDER PENDING</div>
+            </div>
+            <div class="friend-amount pending">+ ₹100</div>
+          </div>
+
+          <div class="friend-card" data-friend="vikram">
+            <div class="friend-avatar vikram">V</div>
+            <div class="friend-info">
+              <div class="friend-name-row">
+                <div class="friend-name">Vikram J.</div>
+                <div class="friend-status-pill pending">FIRST ORDER</div>
+              </div>
+              <div class="friend-meta">JOINED TODAY · ORDER PENDING</div>
+            </div>
+            <div class="friend-amount pending">+ ₹100</div>
+          </div>
+
+          <div class="friend-card" data-friend="meera">
+            <div class="friend-avatar meera">M</div>
+            <div class="friend-info">
+              <div class="friend-name-row">
+                <div class="friend-name">Meera P.</div>
+                <div class="friend-status-pill invited">INVITE SENT</div>
+              </div>
+              <div class="friend-meta">INVITED 27 APR · NOT JOINED YET</div>
+            </div>
+            <div class="friend-amount invited">— —</div>
+          </div>
+
+        </div>
+
+        <!-- Footer card -->
+        <div class="footer-card">
+          <div class="footer-link" id="rulesFooter">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+            </svg>
+            <div class="footer-link-text">Terms & rules</div>
+            <svg class="footer-link-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+          <div class="footer-link" id="reportFooter">
+            <svg class="danger" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <div class="footer-link-text danger">Report referral abuse</div>
+            <svg class="footer-link-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- WhatsApp share sheet -->
+      <div class="sheet-overlay" id="waOverlay"></div>
+      <div class="sheet" id="waSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title">Share via WhatsApp</div>
+            <button class="sheet-close-btn" data-close="wa">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="wa-preview">
+            <div class="wa-bubble">
+              <div class="wa-bubble-text"><strong>Hey! 👋</strong> Try LocalBites — Bengaluru's neighbourhood app for food, grocery, parcel & local stores all in one place.
+
+Use my code <strong>ARJUN100</strong> at signup to get <strong>₹100 off</strong> your first order!
+
+<span class="wa-bubble-link">localbites.app/i/ARJUN100</span></div>
+              <div class="wa-bubble-time">9:41 AM ✓✓</div>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 8px;">
+            <button class="modal-btn cancel" data-close="wa" style="height: 44px; flex: 1; border-radius: 12px; border: none; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer;">Cancel</button>
+            <button class="modal-btn confirm" id="waSend" style="height: 44px; flex: 1; border-radius: 12px; border: none; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; background: #25D366; color: white; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 4px 12px rgba(37,211,102,0.30);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.71.306 1.263.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+              Pick contact
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Earnings detail sheet -->
+      <div class="sheet-overlay" id="earnOverlay"></div>
+      <div class="sheet" id="earnSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title">Earnings history</div>
+            <button class="sheet-close-btn" data-close="earn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="earn-summary">
+            <div class="earn-summary-cell">
+              <div class="earn-summary-num paid">₹600</div>
+              <div class="earn-summary-label">PAID</div>
+            </div>
+            <div class="earn-summary-cell">
+              <div class="earn-summary-num pending">₹400</div>
+              <div class="earn-summary-label">PENDING</div>
+            </div>
+            <div class="earn-summary-cell">
+              <div class="earn-summary-num">₹1,000</div>
+              <div class="earn-summary-label">LIFETIME</div>
+            </div>
+          </div>
+
+          <div class="earn-row">
+            <div class="earn-icon paid">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <div class="earn-info">
+              <div class="earn-title">Rohan K. — first order</div>
+              <div class="earn-sub">CREDITED 27 APR · WALLET</div>
+            </div>
+            <div class="earn-amount paid">+ ₹100</div>
+          </div>
+          <div class="earn-row">
+            <div class="earn-icon paid">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <div class="earn-info">
+              <div class="earn-title">Priya M. — first order</div>
+              <div class="earn-sub">CREDITED 26 APR · WALLET</div>
+            </div>
+            <div class="earn-amount paid">+ ₹100</div>
+          </div>
+          <div class="earn-row">
+            <div class="earn-icon pending">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </div>
+            <div class="earn-info">
+              <div class="earn-title">Aditi S. — awaiting first order</div>
+              <div class="earn-sub">JOINED TODAY · WILL CREDIT ON DELIVERY</div>
+            </div>
+            <div class="earn-amount pending">+ ₹100</div>
+          </div>
+          <div class="earn-row">
+            <div class="earn-icon pending">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </div>
+            <div class="earn-info">
+              <div class="earn-title">Vikram J. — awaiting first order</div>
+              <div class="earn-sub">JOINED TODAY · WILL CREDIT ON DELIVERY</div>
+            </div>
+            <div class="earn-amount pending">+ ₹100</div>
+          </div>
+          <div class="earn-row">
+            <div class="earn-icon paid">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <div class="earn-info">
+              <div class="earn-title">Earlier referrals (4 friends)</div>
+              <div class="earn-sub">FEB-MAR · ALL PAID OUT</div>
+            </div>
+            <div class="earn-amount paid">+ ₹400</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mega bonus modal -->
+      <div class="modal-overlay" id="megaModal">
+        <div class="modal">
+          <div class="modal-content">
+            <div class="modal-icon-center">
+              <div class="modal-icon-wrap">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/>
+                </svg>
+              </div>
+            </div>
+            <div class="modal-title">Mega-bonus this month</div>
+            <div class="modal-sub">Refer <strong>6 friends</strong> in April to unlock a special <strong>₹500 bonus</strong> on top of your ₹100 per friend.</div>
+
+            <div class="modal-bonus-card">
+              <div class="modal-bonus-amount">₹500</div>
+              <div class="modal-bonus-label">EXTRA BONUS · APRIL</div>
+              <div class="modal-progress">
+                <div class="modal-progress-fill" style="width: 67%;"></div>
+              </div>
+              <div class="modal-progress-text">4 of 6 friends · 2 more to go</div>
+            </div>
+
+            <div class="modal-actions">
+              <button class="modal-btn cancel" id="megaClose">Got it</button>
+              <button class="modal-btn confirm" id="megaShareNow">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                </svg>
+                Share now
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Report abuse modal -->
+      <div class="modal-overlay" id="reportModal">
+        <div class="modal">
+          <div class="modal-content">
+            <div class="modal-icon-center">
+              <div class="modal-icon-wrap danger">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                  <line x1="12" y1="9" x2="12" y2="13"/>
+                  <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+              </div>
+            </div>
+            <div class="modal-title">Report referral abuse</div>
+            <div class="modal-sub">Saw fake accounts, code being misused, or someone gaming the system? Tell us and we'll investigate within <strong>48 hours</strong>.</div>
+
+            <textarea class="report-textarea" id="reportText" placeholder="Describe what happened (codes, usernames, evidence)…"></textarea>
+
+            <div class="modal-actions">
+              <button class="modal-btn cancel" id="reportCancel">Cancel</button>
+              <button class="modal-btn danger" id="reportSubmit">Submit report</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Confetti canvas -->
+      <div class="confetti-canvas" id="confettiCanvas"></div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.8.1 alignment:</strong>
+  <strong>Hero card</strong> (amber-gold gradient, peak-end visual) with floating coins, <strong>₹100 per friend</strong> headline, animated star icon with pulse rings, and "₹400 pending payout" pill · <strong>Personal referral code</strong> (ARJUN100) in JetBrains Mono dashed-border display with copy button · <strong>4-channel share strip</strong> (WhatsApp / SMS / Copy / More) · <strong>3-step "How it works"</strong> with numbered ink badges on a vertical timeline (Share → Friend orders ₹199+ → ₹100 to wallet in 24h) · <strong>3-stat strip</strong> (Earned ₹600 / Pending ₹400 / 5 friends invited) · <strong>Mega-bonus banner</strong> (ink + amber, ₹500 monthly bonus, progress bar 4/6 with unlock date) · <strong>Friends invited list</strong> with 5 mock friends across 3 statuses (PAID OUT / FIRST ORDER pending / INVITE SENT) · WhatsApp share sheet with native-style green-bubble preview · <strong>Earnings detail sheet</strong> with paid/pending/lifetime summary · <strong>Mega-bonus modal</strong> with progress · <strong>Report abuse</strong> modal with description textarea · Footer: Terms & rules / Report referral abuse · Bengaluru context: Priya, Rohan, Aditi, Vikram, Meera as Indian-name friends
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'default';
+  let stats = { earned: 600, pending: 400, invited: 5 };
+
+  // ── Refs ──
+  const waOverlay = document.getElementById('waOverlay');
+  const waSheet = document.getElementById('waSheet');
+  const earnOverlay = document.getElementById('earnOverlay');
+  const earnSheet = document.getElementById('earnSheet');
+  const megaModal = document.getElementById('megaModal');
+  const reportModal = document.getElementById('reportModal');
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const friendsList = document.getElementById('friendsList');
+  const heroPending = document.getElementById('heroPending');
+  const navPending = document.getElementById('navPending');
+  const statEarned = document.getElementById('statEarned');
+  const statPending = document.getElementById('statPending');
+  const statInvited = document.getElementById('statInvited');
+  const friendsCount = document.getElementById('friendsCount');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Confetti ──
+  function fireConfetti() {
+    const colors = ['#FFC01F', '#DE980D', '#008D67', '#92CAAF', '#FFFFFF', '#001D2F'];
+    confettiCanvas.innerHTML = '';
+    for (let i = 0; i < 30; i++) {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.left = (10 + Math.random() * 80) + '%';
+      piece.style.top = (Math.random() * 30) + '%';
+      piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+      piece.style.animationDelay = (Math.random() * 0.4) + 's';
+      const size = 6 + Math.random() * 6;
+      piece.style.width = size + 'px';
+      piece.style.height = size + 'px';
+      if (Math.random() > 0.5) piece.style.borderRadius = '50%';
+      confettiCanvas.appendChild(piece);
+    }
+    confettiCanvas.classList.remove('firing');
+    void confettiCanvas.offsetWidth;
+    confettiCanvas.classList.add('firing');
+    setTimeout(() => confettiCanvas.classList.remove('firing'), 1800);
+  }
+
+  // ── Sheet helpers ──
+  function openSheet(name) {
+    const map = { wa: [waOverlay, waSheet], earn: [earnOverlay, earnSheet] };
+    const [o, s] = map[name];
+    o.classList.add('active');
+    s.classList.add('active');
+  }
+  function closeSheet(name) {
+    const map = { wa: [waOverlay, waSheet], earn: [earnOverlay, earnSheet] };
+    const [o, s] = map[name];
+    o.classList.remove('active');
+    s.classList.remove('active');
+  }
+  function closeAll() {
+    closeSheet('wa');
+    closeSheet('earn');
+    megaModal.classList.remove('active');
+    reportModal.classList.remove('active');
+  }
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => closeSheet(btn.getAttribute('data-close')));
+  });
+  waOverlay.addEventListener('click', () => closeSheet('wa'));
+  earnOverlay.addEventListener('click', () => closeSheet('earn'));
+
+  // ── Copy code ──
+  function copyCode() {
+    fireConfetti();
+    showToast('Code ARJUN100 copied · Share with friends', 'success');
+  }
+  document.getElementById('copyBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    copyCode();
+  });
+  document.getElementById('codeDisplay').addEventListener('click', copyCode);
+
+  // ── Share channels ──
+  document.querySelectorAll('[data-share]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ch = btn.getAttribute('data-share');
+      if (ch === 'whatsapp') openSheet('wa');
+      else if (ch === 'sms') showToast('→ SMS app · Code prefilled', 'success');
+      else if (ch === 'copy') copyCode();
+      else if (ch === 'more') showToast('→ System share sheet · Pick any app');
+    });
+  });
+
+  // ── WhatsApp send ──
+  document.getElementById('waSend').addEventListener('click', () => {
+    closeSheet('wa');
+    showToast('Pick contact in WhatsApp · Code shared!', 'success');
+  });
+
+  // ── Stats ──
+  document.querySelectorAll('[data-stat]').forEach(cell => {
+    cell.addEventListener('click', () => openSheet('earn'));
+  });
+  document.getElementById('historyIconBtn').addEventListener('click', () => openSheet('earn'));
+  document.getElementById('heroPendingPill').addEventListener('click', () => openSheet('earn'));
+
+  // ── Mega bonus ──
+  document.getElementById('megaBanner').addEventListener('click', () => megaModal.classList.add('active'));
+  document.getElementById('megaClose').addEventListener('click', () => megaModal.classList.remove('active'));
+  document.getElementById('megaShareNow').addEventListener('click', () => {
+    megaModal.classList.remove('active');
+    setTimeout(() => openSheet('wa'), 300);
+  });
+
+  // ── Report ──
+  document.getElementById('reportFooter').addEventListener('click', () => reportModal.classList.add('active'));
+  document.getElementById('reportCancel').addEventListener('click', () => reportModal.classList.remove('active'));
+  document.getElementById('reportSubmit').addEventListener('click', () => {
+    const text = document.getElementById('reportText').value.trim();
+    if (text.length < 10) {
+      showToast('Tell us a bit more (min 10 chars)', 'warn');
+      return;
+    }
+    reportModal.classList.remove('active');
+    document.getElementById('reportText').value = '';
+    showToast('Report received · We\'ll investigate within 48h', 'success');
+  });
+
+  // ── Friend joined animation ──
+  function newFriendJoined() {
+    const card = document.createElement('div');
+    card.className = 'friend-card new-join';
+    card.setAttribute('data-friend', 'new');
+    card.innerHTML = `
+      <div class="friend-avatar new">N</div>
+      <div class="friend-info">
+        <div class="friend-name-row">
+          <div class="friend-name">Neha B.</div>
+          <div class="friend-status-pill pending">FIRST ORDER</div>
+        </div>
+        <div class="friend-meta">JUST JOINED · ORDER PENDING</div>
+      </div>
+      <div class="friend-amount pending">+ ₹100</div>
+    `;
+    friendsList.insertBefore(card, friendsList.firstChild);
+
+    // Update stats
+    stats.pending += 100;
+    stats.invited++;
+    statPending.textContent = `₹${stats.pending}`;
+    statInvited.textContent = stats.invited;
+    heroPending.textContent = `₹${stats.pending}`;
+    navPending.textContent = `₹${stats.pending}`;
+    friendsCount.textContent = `${stats.invited} people`;
+
+    // Update mega progress (5 of 6 now)
+    const newPercent = (5 / 6) * 100;
+    document.getElementById('megaProgressFill').style.width = newPercent + '%';
+
+    fireConfetti();
+    showToast('🎉 Neha B. joined using your code! · ₹100 added to pending', 'success');
+
+    // Scroll to top of friends list
+    setTimeout(() => {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 100);
+  }
+
+  // ── Payout ready ──
+  function payoutReady() {
+    const aditiCard = document.querySelector('[data-friend="aditi"]');
+    if (!aditiCard) return;
+
+    // Update Aditi's status pill from "FIRST ORDER" to "READY · CLAIM"
+    const pill = aditiCard.querySelector('.friend-status-pill');
+    pill.classList.remove('pending');
+    pill.classList.add('ready');
+    pill.textContent = 'READY · CLAIM';
+
+    const meta = aditiCard.querySelector('.friend-meta');
+    meta.textContent = 'JOINED TODAY · ORDER #LB89C3F4A DELIVERED';
+
+    // Replace "+ ₹100" with claim button
+    const amount = aditiCard.querySelector('.friend-amount');
+    const newBtn = document.createElement('button');
+    newBtn.className = 'friend-amount-claim';
+    newBtn.textContent = 'CLAIM ₹100';
+    newBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      pill.classList.remove('ready');
+      pill.classList.add('paid');
+      pill.textContent = 'PAID OUT';
+      newBtn.outerHTML = '<div class="friend-amount paid">+ ₹100</div>';
+      stats.earned += 100;
+      stats.pending -= 100;
+      statEarned.textContent = `₹${stats.earned}`;
+      statPending.textContent = `₹${stats.pending}`;
+      heroPending.textContent = `₹${stats.pending}`;
+      navPending.textContent = `₹${stats.pending}`;
+      fireConfetti();
+      showToast('₹100 added to your wallet!', 'success');
+    });
+    amount.replaceWith(newBtn);
+
+    aditiCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    showToast('🎉 Aditi placed her first order · Claim your ₹100 now!', 'success');
+  }
+
+  // ── Other ──
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to Account'));
+  document.getElementById('rulesBtn').addEventListener('click', () => showToast('→ Refer & earn rules · Min order ₹199'));
+  document.getElementById('rulesFooter').addEventListener('click', () => showToast('→ Terms & rules'));
+
+  // Friend card click
+  document.querySelectorAll('.friend-card').forEach(card => {
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      const id = card.getAttribute('data-friend');
+      const name = card.querySelector('.friend-name').textContent;
+      showToast(`→ ${name} referral details`);
+    });
+  });
+
+  // ── Scenarios ──
+  function reset() {
+    closeAll();
+    bodyScroll.scrollTop = 0;
+    document.getElementById('reportText').value = '';
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      // default
+    }
+    else if (scenario === 'whatsapp') {
+      setTimeout(() => openSheet('wa'), 400);
+    }
+    else if (scenario === 'copy') {
+      setTimeout(() => copyCode(), 400);
+    }
+    else if (scenario === 'join') {
+      setTimeout(() => newFriendJoined(), 500);
+    }
+    else if (scenario === 'payout') {
+      setTimeout(() => payoutReady(), 500);
+    }
+    else if (scenario === 'bonus') {
+      setTimeout(() => megaModal.classList.add('active'), 400);
+    }
+    else if (scenario === 'history') {
+      setTimeout(() => openSheet('earn'), 400);
+    }
+    else if (scenario === 'report') {
+      setTimeout(() => reportModal.classList.add('active'), 400);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    // Avoid replaying join/payout cleanly — they mutate DOM
+    if (activeBtn.dataset.scenario === 'join' || activeBtn.dataset.scenario === 'payout') {
+      showToast('Refresh page for clean state · or pick another scenario', 'warn');
+    } else {
+      runScenario(activeBtn.dataset.scenario);
+    }
+  });
+
+  // ── Init ──
+  runScenario('default');
+</script>
+
+</body>
+</html>

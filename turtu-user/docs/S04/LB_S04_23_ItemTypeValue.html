@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S04 — Item Type & Value</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Top nav */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 0;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 5;
+  }
+  .top-nav-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 12px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .top-nav-text { flex: 1; }
+  .top-nav-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+  .top-nav-step {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+    letter-spacing: 0.04em;
+  }
+  .top-nav-step strong { color: var(--ink); font-weight: 700; }
+
+  .step-progress {
+    display: flex;
+    height: 4px;
+    margin: 0 -16px;
+  }
+  .step-bar {
+    flex: 1;
+    background: var(--mist);
+  }
+  .step-bar.active { background: var(--ink); }
+  .step-bar.complete { background: var(--forest); }
+
+  /* Body scroll */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 12px 16px 110px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* Card */
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .card-header { margin-bottom: 12px; }
+  .card-title {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .card-title em { color: var(--forest); font-style: italic; }
+  .card-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+  .card-sub strong { color: var(--ink); font-weight: 700; }
+
+  /* ── Item Type Categories grid ── */
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .cat-tile {
+    background: var(--paper);
+    border: 1.5px solid transparent;
+    border-radius: 12px;
+    padding: 10px 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .cat-tile:active:not(.selected) { transform: scale(0.97); }
+  .cat-tile:hover:not(.selected) { background: var(--mist); }
+  .cat-tile.selected {
+    background: linear-gradient(135deg, white, var(--frost));
+    border-color: var(--forest);
+    box-shadow: 0 4px 12px rgba(0,141,103,0.15);
+  }
+  .cat-emoji {
+    font-size: 22px;
+    margin-bottom: 4px;
+    line-height: 1;
+  }
+  .cat-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .cat-tile.selected .cat-name {
+    color: var(--pine);
+    font-weight: 700;
+  }
+  .cat-tile-check {
+    position: absolute;
+    top: 4px; right: 4px;
+    width: 16px; height: 16px;
+    background: var(--forest);
+    color: white;
+    border-radius: 50%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .cat-tile.selected .cat-tile-check { display: flex; }
+
+  /* ── Restricted items card ── */
+  .restricted-card {
+    background: linear-gradient(180deg, white 0%, var(--paper) 100%);
+  }
+  .restricted-header {
+    display: flex; align-items: flex-start; gap: 10px;
+    margin-bottom: 10px;
+  }
+  .restricted-icon {
+    width: 36px; height: 36px;
+    background: #fef2f2;
+    color: var(--danger);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .restricted-text { flex: 1; }
+  .restricted-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+  .restricted-sub {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.4;
+  }
+  .restricted-sub strong { color: var(--danger); font-weight: 700; }
+
+  .restricted-list {
+    background: white;
+    border: 1px solid var(--mist);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .restricted-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 4px 0;
+    font-size: 11.5px;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  .restricted-x {
+    width: 16px; height: 16px;
+    background: #fef2f2;
+    color: var(--danger);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .view-full-list {
+    background: transparent;
+    border: none;
+    color: var(--forest);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    padding: 4px 0;
+    text-decoration: underline;
+  }
+
+  /* Confirm checkbox */
+  .restricted-confirm {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 12px;
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .restricted-confirm:active { transform: scale(0.99); }
+  .restricted-confirm:hover:not(.checked) {
+    border-color: var(--slate);
+  }
+  .restricted-confirm.checked {
+    background: var(--frost);
+    border-color: var(--forest);
+  }
+  .restricted-checkbox {
+    width: 22px; height: 22px;
+    border: 2px solid var(--mist);
+    border-radius: 6px;
+    background: white;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    margin-top: 1px;
+    transition: all 0.18s;
+  }
+  .restricted-confirm.checked .restricted-checkbox {
+    background: var(--forest);
+    border-color: var(--forest);
+  }
+  .restricted-checkbox svg {
+    opacity: 0;
+    transition: opacity 0.18s;
+  }
+  .restricted-confirm.checked .restricted-checkbox svg {
+    opacity: 1;
+  }
+  .restricted-confirm-text {
+    flex: 1;
+    font-size: 12px;
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  .restricted-confirm-text strong { font-weight: 700; }
+  .restricted-confirm.checked .restricted-confirm-text { color: var(--pine); }
+
+  /* ── Declared value tiers ── */
+  .value-tier {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px;
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.18s;
+    background: white;
+    position: relative;
+  }
+  .value-tier:active:not(.selected) { transform: scale(0.99); }
+  .value-tier:hover:not(.selected) { border-color: var(--slate); }
+  .value-tier.selected {
+    border-color: var(--forest);
+    background: var(--frost);
+  }
+  .value-tier-radio {
+    width: 22px; height: 22px;
+    border: 2px solid var(--mist);
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: white;
+  }
+  .value-tier.selected .value-tier-radio {
+    border-color: var(--forest);
+    background: var(--forest);
+  }
+  .value-tier.selected .value-tier-radio::after {
+    content: '';
+    width: 8px; height: 8px;
+    background: white;
+    border-radius: 50%;
+  }
+  .value-tier-text { flex: 1; min-width: 0; }
+  .value-tier-row1 {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 2px;
+    flex-wrap: wrap;
+  }
+  .value-tier-range {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .value-tier.selected .value-tier-range { color: var(--pine); }
+  .value-tier-free-tag {
+    background: var(--forest);
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+  }
+  .value-tier-popular-tag {
+    background: var(--gold);
+    color: var(--ink);
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+  }
+  .value-tier-desc {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.4;
+  }
+  .value-tier.selected .value-tier-desc { color: var(--pine); }
+  .value-tier-fee {
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .value-tier-fee-amt {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .value-tier.selected .value-tier-fee-amt { color: var(--pine); }
+  .value-tier-fee-amt.free {
+    color: var(--forest);
+    font-style: italic;
+    font-size: 14px;
+  }
+  .value-tier-fee-label {
+    font-size: 9px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-top: 1px;
+  }
+
+  /* High-value warning (above ₹10K) */
+  .high-value-warn {
+    background: #FFF8E1;
+    border: 1px solid var(--gold);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    display: none;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 11px;
+    color: #78350F;
+    line-height: 1.4;
+  }
+  .high-value-warn.visible { display: flex; }
+  .high-value-warn svg { color: var(--gold); flex-shrink: 0; margin-top: 1px; }
+  .high-value-warn strong { color: var(--ink); font-weight: 700; }
+
+  /* Coverage callout */
+  .cover-callout {
+    background: var(--frost);
+    border: 1px dashed var(--sage);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--pine);
+    line-height: 1.5;
+    display: none;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .cover-callout.visible { display: flex; }
+  .cover-callout svg { color: var(--forest); flex-shrink: 0; margin-top: 1px; }
+  .cover-callout strong { color: var(--ink); font-weight: 700; }
+
+  /* Disclaimer */
+  .disclaimer {
+    font-size: 10.5px;
+    color: var(--slate);
+    line-height: 1.5;
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: var(--paper);
+    border-radius: 8px;
+  }
+  .disclaimer strong { color: var(--ink); font-weight: 700; }
+  .disclaimer-link {
+    color: var(--steel);
+    text-decoration: underline;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  /* Sticky bottom action bar */
+  .action-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    padding: 12px 16px 24px;
+    border-top: 1px solid var(--mist);
+    box-shadow: 0 -8px 24px rgba(0,29,47,0.06);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .action-info { flex-shrink: 0; }
+  .action-info-label {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .action-info-value {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.1;
+    margin-top: 1px;
+  }
+  .action-info-sub {
+    font-size: 10px;
+    color: var(--forest);
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .primary-btn {
+    flex: 1;
+    height: 52px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.20);
+    transition: all 0.18s;
+  }
+  .primary-btn:active:not(:disabled) { transform: scale(0.98); }
+  .primary-btn:disabled {
+    background: var(--mist);
+    color: var(--slate);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  /* Restricted modal */
+  .modal-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 50;
+    display: none;
+    animation: scrimIn 250ms ease-out;
+  }
+  .modal-overlay.active { display: block; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .restricted-modal {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 51;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+    max-height: 80%;
+    overflow-y: auto;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .restricted-modal.active { transform: translateY(0); }
+  .restricted-modal::-webkit-scrollbar { display: none; }
+  .modal-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+  .modal-content { padding: 16px 20px 28px; }
+  .modal-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .modal-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+    flex: 1;
+  }
+  .modal-close {
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+    flex-shrink: 0;
+  }
+  .modal-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 14px 0 8px;
+  }
+  .full-restricted-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin-bottom: 4px;
+  }
+  .full-restricted-row.bad {
+    background: #fef2f2;
+  }
+  .full-restricted-row.ok {
+    background: var(--frost);
+  }
+  .full-restricted-icon {
+    width: 26px; height: 26px;
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .full-restricted-row.bad .full-restricted-icon {
+    background: white;
+    color: var(--danger);
+  }
+  .full-restricted-row.ok .full-restricted-icon {
+    background: white;
+    color: var(--forest);
+  }
+  .full-restricted-content { flex: 1; padding-top: 2px; }
+  .full-restricted-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .full-restricted-desc {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 110px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Item Type & Value</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 4 · Screen 23 of 26 · Parcel Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.5.1 · 9.5.2</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">📋 Default</button>
+    <button class="scenario-btn" data-scenario="free-tier">🆓 Free Cover</button>
+    <button class="scenario-btn" data-scenario="tier-2k">💎 ₹500-2K</button>
+    <button class="scenario-btn" data-scenario="tier-5k">💎 ₹2K-5K</button>
+    <button class="scenario-btn" data-scenario="tier-10k">💎 ₹5K-10K</button>
+    <button class="scenario-btn warn" data-scenario="tier-high">💎 Above ₹10K</button>
+    <button class="scenario-btn" data-scenario="confirmed">✅ Restricted Confirmed</button>
+    <button class="scenario-btn" data-scenario="modal">❌ Restricted Modal</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="icon-btn" id="backBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </div>
+          <div class="top-nav-text">
+            <div class="top-nav-title">Send a Parcel</div>
+            <div class="top-nav-step">Step <strong>3</strong> of 4 · Item Type & Value</div>
+          </div>
+        </div>
+        <div class="step-progress">
+          <div class="step-bar complete"></div>
+          <div class="step-bar complete"></div>
+          <div class="step-bar active"></div>
+          <div class="step-bar"></div>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Item Type -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">What <em>type</em> of item?</div>
+            <div class="card-sub">Helps us route to the right partner and recommend handling</div>
+          </div>
+
+          <div class="cat-grid" id="catGrid">
+            <div class="cat-tile selected" data-cat="documents">
+              <div class="cat-tile-check">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div class="cat-emoji">📄</div>
+              <div class="cat-name">Documents</div>
+            </div>
+            <div class="cat-tile" data-cat="electronics">
+              <div class="cat-tile-check">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div class="cat-emoji">📱</div>
+              <div class="cat-name">Electronics</div>
+            </div>
+            <div class="cat-tile" data-cat="clothes">
+              <div class="cat-tile-check">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div class="cat-emoji">👕</div>
+              <div class="cat-name">Clothes</div>
+            </div>
+            <div class="cat-tile" data-cat="food">
+              <div class="cat-tile-check">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div class="cat-emoji">🍰</div>
+              <div class="cat-name">Food</div>
+            </div>
+            <div class="cat-tile" data-cat="gift">
+              <div class="cat-tile-check">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div class="cat-emoji">🎁</div>
+              <div class="cat-name">Gift</div>
+            </div>
+            <div class="cat-tile" data-cat="medicine">
+              <div class="cat-tile-check">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div class="cat-emoji">💊</div>
+              <div class="cat-name">Medicine</div>
+            </div>
+            <div class="cat-tile" data-cat="glass">
+              <div class="cat-tile-check">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div class="cat-emoji">🪟</div>
+              <div class="cat-name">Glass</div>
+            </div>
+            <div class="cat-tile" data-cat="books">
+              <div class="cat-tile-check">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div class="cat-emoji">📚</div>
+              <div class="cat-name">Books</div>
+            </div>
+            <div class="cat-tile" data-cat="other">
+              <div class="cat-tile-check">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div class="cat-emoji">📦</div>
+              <div class="cat-name">Other</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Restricted items -->
+        <div class="card restricted-card">
+          <div class="restricted-header">
+            <div class="restricted-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+              </svg>
+            </div>
+            <div class="restricted-text">
+              <div class="restricted-title">Restricted items</div>
+              <div class="restricted-sub"><strong>Do not send</strong> these items. Bookings found violating these rules are auto-cancelled.</div>
+            </div>
+          </div>
+
+          <div class="restricted-list">
+            <div class="restricted-row">
+              <div class="restricted-x">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </div>
+              <span>Cash, gold, jewellery beyond declared value</span>
+            </div>
+            <div class="restricted-row">
+              <div class="restricted-x">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </div>
+              <span>Drugs, alcohol, illegal substances</span>
+            </div>
+            <div class="restricted-row">
+              <div class="restricted-x">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </div>
+              <span>Weapons, ammunition, explosives</span>
+            </div>
+            <div class="restricted-row">
+              <div class="restricted-x">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </div>
+              <span>Live animals or hazardous chemicals</span>
+            </div>
+            <button class="view-full-list" id="viewFullBtn">View full list →</button>
+          </div>
+
+          <div class="restricted-confirm" id="restrictedConfirm">
+            <div class="restricted-checkbox">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <div class="restricted-confirm-text">
+              I confirm my parcel does <strong>not contain restricted items</strong> as listed above. Bookings found violating these rules are auto-cancelled with no refund.
+            </div>
+          </div>
+        </div>
+
+        <!-- Declared Value -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">What's the parcel <em>worth</em>?</div>
+            <div class="card-sub">Pick your declared value · <strong>Compensation is capped at the amount you declare</strong></div>
+          </div>
+
+          <div id="valueTiers">
+            <div class="value-tier" data-tier="free">
+              <div class="value-tier-radio"></div>
+              <div class="value-tier-text">
+                <div class="value-tier-row1">
+                  <div class="value-tier-range">Up to ₹500</div>
+                  <div class="value-tier-free-tag">FREE COVER</div>
+                </div>
+                <div class="value-tier-desc">Basic cover · For everyday parcels and documents</div>
+              </div>
+              <div class="value-tier-fee">
+                <div class="value-tier-fee-amt free">Included</div>
+                <div class="value-tier-fee-label">No charge</div>
+              </div>
+            </div>
+
+            <div class="value-tier" data-tier="2k">
+              <div class="value-tier-radio"></div>
+              <div class="value-tier-text">
+                <div class="value-tier-row1">
+                  <div class="value-tier-range">₹500 – ₹2,000</div>
+                  <div class="value-tier-popular-tag">POPULAR</div>
+                </div>
+                <div class="value-tier-desc">Phones · Mid-range electronics · Branded clothes</div>
+              </div>
+              <div class="value-tier-fee">
+                <div class="value-tier-fee-amt">+₹15</div>
+                <div class="value-tier-fee-label">Cover fee</div>
+              </div>
+            </div>
+
+            <div class="value-tier" data-tier="5k">
+              <div class="value-tier-radio"></div>
+              <div class="value-tier-text">
+                <div class="value-tier-row1">
+                  <div class="value-tier-range">₹2,000 – ₹5,000</div>
+                </div>
+                <div class="value-tier-desc">Laptops · Tablets · Higher-end electronics</div>
+              </div>
+              <div class="value-tier-fee">
+                <div class="value-tier-fee-amt">+₹30</div>
+                <div class="value-tier-fee-label">Cover fee</div>
+              </div>
+            </div>
+
+            <div class="value-tier" data-tier="10k">
+              <div class="value-tier-radio"></div>
+              <div class="value-tier-text">
+                <div class="value-tier-row1">
+                  <div class="value-tier-range">₹5,000 – ₹10,000</div>
+                </div>
+                <div class="value-tier-desc">Premium electronics · Designer items</div>
+              </div>
+              <div class="value-tier-fee">
+                <div class="value-tier-fee-amt">+₹60</div>
+                <div class="value-tier-fee-label">Cover fee</div>
+              </div>
+            </div>
+
+            <div class="value-tier" data-tier="high">
+              <div class="value-tier-radio"></div>
+              <div class="value-tier-text">
+                <div class="value-tier-row1">
+                  <div class="value-tier-range">Above ₹10,000</div>
+                </div>
+                <div class="value-tier-desc">High-value items · Premium handling included</div>
+              </div>
+              <div class="value-tier-fee">
+                <div class="value-tier-fee-amt">+₹100</div>
+                <div class="value-tier-fee-label">Cover fee</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Coverage callout -->
+          <div class="cover-callout" id="coverCallout">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 12l2 2 4-4"/>
+              <path d="M21 12c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+            </svg>
+            <span><strong id="coverCalloutValue">Covered up to ₹2,000</strong> in case of damage, loss or theft. Compensation requires photo evidence within 24 hours.</span>
+          </div>
+
+          <!-- High-value warning -->
+          <div class="high-value-warn" id="highValueWarn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <span><strong>High-value parcel.</strong> Bring ID at pickup · OTP-based delivery is mandatory · Photo proof required at every stop.</span>
+          </div>
+
+          <div class="disclaimer">
+            <strong>Compensation cap:</strong> If your parcel is lost or damaged, our maximum payout is the declared value you choose. Under-declaring saves cover fee but limits your protection. <span class="disclaimer-link" id="termsLink">Read full terms</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sticky bottom -->
+      <div class="action-bar">
+        <div class="action-info">
+          <div class="action-info-label">Parcel total</div>
+          <div class="action-info-value" id="actionPrice">₹40</div>
+          <div class="action-info-sub" id="actionExtras" style="display:none;">+₹0 cover</div>
+        </div>
+        <button class="primary-btn" id="continueBtn" disabled>
+          <span id="continueLabel">Pick a value tier</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Restricted items modal -->
+      <div class="modal-overlay" id="modalOverlay"></div>
+      <div class="restricted-modal" id="restrictedModal">
+        <div class="modal-handle"></div>
+        <div class="modal-content">
+          <div class="modal-header">
+            <div class="modal-title">Restricted items <em style="color:var(--forest);font-style:italic;">— full list</em></div>
+            <button class="modal-close" id="modalClose">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="modal-section-title">❌ Cannot be sent</div>
+          <div class="full-restricted-row bad">
+            <div class="full-restricted-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <div class="full-restricted-content">
+              <div class="full-restricted-name">Cash, gold, jewellery, valuables above declared limit</div>
+              <div class="full-restricted-desc">High-value items beyond ₹10,000 require courier-level insurance — out of scope for our delivery network.</div>
+            </div>
+          </div>
+          <div class="full-restricted-row bad">
+            <div class="full-restricted-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <div class="full-restricted-content">
+              <div class="full-restricted-name">Illegal substances, drugs, alcohol</div>
+              <div class="full-restricted-desc">Includes prescription drugs without verified order from a partner pharmacy.</div>
+            </div>
+          </div>
+          <div class="full-restricted-row bad">
+            <div class="full-restricted-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <div class="full-restricted-content">
+              <div class="full-restricted-name">Weapons, ammunition, explosives</div>
+              <div class="full-restricted-desc">Includes pepper spray, knives, fireworks, and any flammable/combustible material.</div>
+            </div>
+          </div>
+          <div class="full-restricted-row bad">
+            <div class="full-restricted-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <div class="full-restricted-content">
+              <div class="full-restricted-name">Live animals or human remains</div>
+              <div class="full-restricted-desc">Use specialist transport services for animal or biological transport.</div>
+            </div>
+          </div>
+          <div class="full-restricted-row bad">
+            <div class="full-restricted-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <div class="full-restricted-content">
+              <div class="full-restricted-name">Loose lithium batteries, hazardous chemicals</div>
+              <div class="full-restricted-desc">Battery-operated devices are OK. Standalone batteries (especially damaged) are not.</div>
+            </div>
+          </div>
+          <div class="full-restricted-row bad">
+            <div class="full-restricted-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <div class="full-restricted-content">
+              <div class="full-restricted-name">Perishable food without ice/cold-pack</div>
+              <div class="full-restricted-desc">Cakes, frozen food, dairy must be packed with cold-pack and marked fragile.</div>
+            </div>
+          </div>
+          <div class="full-restricted-row bad">
+            <div class="full-restricted-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <div class="full-restricted-content">
+              <div class="full-restricted-name">Original IDs / passports without insurance</div>
+              <div class="full-restricted-desc">Documents need at least ₹2,000 declared value cover for replacement protection.</div>
+            </div>
+          </div>
+
+          <div class="modal-section-title">✓ Can be sent</div>
+          <div class="full-restricted-row ok">
+            <div class="full-restricted-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="full-restricted-content">
+              <div class="full-restricted-name">Phones, laptops, electronics (in original/secure packaging)</div>
+              <div class="full-restricted-desc">Mark as fragile · Declare correct value</div>
+            </div>
+          </div>
+          <div class="full-restricted-row ok">
+            <div class="full-restricted-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="full-restricted-content">
+              <div class="full-restricted-name">Cakes, dairy, perishables with cold-pack</div>
+              <div class="full-restricted-desc">Mark as fragile · Same-day delivery recommended</div>
+            </div>
+          </div>
+          <div class="full-restricted-row ok">
+            <div class="full-restricted-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="full-restricted-content">
+              <div class="full-restricted-name">Documents, books, clothes, gifts</div>
+              <div class="full-restricted-desc">Standard handling · Cover not mandatory but recommended</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.5.1 + 9.5.2 alignment:</strong>
+  <strong>Restricted items list</strong> with <strong>mandatory checkbox confirmation</strong> · <strong>5 declared value tiers</strong> (Free up to ₹500 · ₹500-2K +₹15 · ₹2K-5K +₹30 · ₹5K-10K +₹60 · Above ₹10K +₹100) used for insurance and liability cap · <strong>Compensation capped at declared value</strong> disclaimer · 9 item type categories · Full restricted-items modal with do/don't lists · High-value handling notice for ₹10K+
+</div>
+
+<script>
+  // ── Tier data ──
+  const tiers = {
+    free: { range: 'Up to ₹500', cap: '₹500', fee: 0 },
+    '2k':  { range: '₹500 – ₹2,000', cap: '₹2,000', fee: 15 },
+    '5k':  { range: '₹2,000 – ₹5,000', cap: '₹5,000', fee: 30 },
+    '10k': { range: '₹5,000 – ₹10,000', cap: '₹10,000', fee: 60 },
+    high: { range: 'Above ₹10,000', cap: 'declared value', fee: 100 },
+  };
+
+  // ── State ──
+  const PARCEL_BASE = 60; // assume Medium from prev screen
+  const PARCEL_EXTRAS = 20; // assume fragile carry-over
+  let activeScenario = 'default';
+  let selectedTier = null;
+  let selectedCat = 'documents';
+  let restrictedConfirmed = false;
+
+  // ── Refs ──
+  const catGrid = document.getElementById('catGrid');
+  const restrictedConfirm = document.getElementById('restrictedConfirm');
+  const valueTiers = document.getElementById('valueTiers');
+  const coverCallout = document.getElementById('coverCallout');
+  const coverCalloutValue = document.getElementById('coverCalloutValue');
+  const highValueWarn = document.getElementById('highValueWarn');
+  const actionPrice = document.getElementById('actionPrice');
+  const actionExtras = document.getElementById('actionExtras');
+  const continueBtn = document.getElementById('continueBtn');
+  const continueLabel = document.getElementById('continueLabel');
+  const modalOverlay = document.getElementById('modalOverlay');
+  const restrictedModal = document.getElementById('restrictedModal');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Update price + button state ──
+  function updateState() {
+    const tier = selectedTier ? tiers[selectedTier] : null;
+    const total = PARCEL_BASE + PARCEL_EXTRAS + (tier?.fee || 0);
+    actionPrice.textContent = `₹${total}`;
+
+    // Extras line
+    const extras = [];
+    if (PARCEL_EXTRAS > 0) extras.push(`fragile`);
+    if (tier?.fee) extras.push(`cover`);
+    if (extras.length > 0) {
+      actionExtras.style.display = '';
+      const extrasAmount = PARCEL_EXTRAS + (tier?.fee || 0);
+      actionExtras.textContent = `+₹${extrasAmount} ${extras.join(' · ')}`;
+    } else {
+      actionExtras.style.display = 'none';
+    }
+
+    // Continue button state
+    const valid = selectedTier !== null && restrictedConfirmed;
+    continueBtn.disabled = !valid;
+    if (!selectedTier) {
+      continueLabel.textContent = 'Pick a value tier';
+    } else if (!restrictedConfirmed) {
+      continueLabel.textContent = 'Confirm restricted items';
+    } else {
+      continueLabel.textContent = 'Continue to Quote';
+    }
+
+    // Cover callout
+    if (tier) {
+      coverCallout.classList.add('visible');
+      if (tier.fee === 0) {
+        coverCalloutValue.textContent = 'Free basic cover up to ₹500';
+      } else {
+        coverCalloutValue.textContent = `Covered up to ${tier.cap}`;
+      }
+    } else {
+      coverCallout.classList.remove('visible');
+    }
+
+    // High-value warning
+    if (selectedTier === 'high') {
+      highValueWarn.classList.add('visible');
+    } else {
+      highValueWarn.classList.remove('visible');
+    }
+  }
+
+  // ── Category selection ──
+  catGrid.addEventListener('click', (e) => {
+    const tile = e.target.closest('.cat-tile');
+    if (!tile) return;
+    document.querySelectorAll('.cat-tile').forEach(t => t.classList.remove('selected'));
+    tile.classList.add('selected');
+    selectedCat = tile.getAttribute('data-cat');
+    showToast(`${tile.querySelector('.cat-name').textContent} selected`);
+  });
+
+  // ── Tier selection ──
+  valueTiers.addEventListener('click', (e) => {
+    const tier = e.target.closest('.value-tier');
+    if (!tier) return;
+    document.querySelectorAll('.value-tier').forEach(t => t.classList.remove('selected'));
+    tier.classList.add('selected');
+    selectedTier = tier.getAttribute('data-tier');
+    updateState();
+    const t = tiers[selectedTier];
+    if (t.fee === 0) {
+      showToast('Free basic cover · Up to ₹500', 'success');
+    } else {
+      showToast(`Covered up to ${t.cap} · +₹${t.fee} cover fee`, 'success');
+    }
+  });
+
+  // ── Restricted confirm ──
+  restrictedConfirm.addEventListener('click', () => {
+    restrictedConfirmed = !restrictedConfirmed;
+    restrictedConfirm.classList.toggle('checked', restrictedConfirmed);
+    updateState();
+    if (restrictedConfirmed) {
+      showToast('Confirmed · No restricted items', 'success');
+    }
+  });
+
+  // ── View full list modal ──
+  document.getElementById('viewFullBtn').addEventListener('click', () => {
+    modalOverlay.classList.add('active');
+    restrictedModal.classList.add('active');
+  });
+  function closeModal() {
+    modalOverlay.classList.remove('active');
+    restrictedModal.classList.remove('active');
+  }
+  modalOverlay.addEventListener('click', closeModal);
+  document.getElementById('modalClose').addEventListener('click', closeModal);
+
+  // ── Other actions ──
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to Parcel Details'));
+  document.getElementById('termsLink').addEventListener('click', () => showToast('→ Terms & insurance docs'));
+  continueBtn.addEventListener('click', () => {
+    if (continueBtn.disabled) return;
+    showToast('→ Price Quote (Screen 24)', 'success');
+  });
+
+  // ── Scenarios ──
+  function reset() {
+    selectedTier = null;
+    selectedCat = 'documents';
+    restrictedConfirmed = false;
+    restrictedConfirm.classList.remove('checked');
+    document.querySelectorAll('.value-tier').forEach(t => t.classList.remove('selected'));
+    document.querySelectorAll('.cat-tile').forEach(t => t.classList.remove('selected'));
+    document.querySelector('.cat-tile[data-cat="documents"]').classList.add('selected');
+    closeModal();
+    bodyScroll.scrollTop = 0;
+    updateState();
+  }
+
+  function selectTier(tierId, scrollIntoView = true) {
+    document.querySelectorAll('.value-tier').forEach(t => t.classList.remove('selected'));
+    const el = document.querySelector(`.value-tier[data-tier="${tierId}"]`);
+    if (el) {
+      el.classList.add('selected');
+      if (scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    selectedTier = tierId;
+    updateState();
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      // Empty
+    }
+    else if (scenario === 'free-tier') {
+      setTimeout(() => {
+        selectTier('free');
+        showToast('Free basic cover · Up to ₹500', 'success');
+      }, 400);
+    }
+    else if (scenario === 'tier-2k') {
+      setTimeout(() => {
+        selectTier('2k');
+        showToast('Covered up to ₹2,000 · +₹15 cover fee', 'success');
+      }, 400);
+    }
+    else if (scenario === 'tier-5k') {
+      setTimeout(() => {
+        selectTier('5k');
+        showToast('Covered up to ₹5,000 · +₹30 cover fee', 'success');
+      }, 400);
+    }
+    else if (scenario === 'tier-10k') {
+      setTimeout(() => {
+        selectTier('10k');
+        showToast('Covered up to ₹10,000 · +₹60 cover fee', 'success');
+      }, 400);
+    }
+    else if (scenario === 'tier-high') {
+      setTimeout(() => {
+        selectTier('high');
+        showToast('High-value parcel · Bring ID at pickup', 'warn');
+      }, 400);
+    }
+    else if (scenario === 'confirmed') {
+      // Both tier picked AND restricted confirmed
+      setTimeout(() => {
+        selectTier('2k', false);
+      }, 300);
+      setTimeout(() => {
+        restrictedConfirm.click();
+        restrictedConfirm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 800);
+    }
+    else if (scenario === 'modal') {
+      setTimeout(() => {
+        document.getElementById('viewFullBtn').click();
+      }, 400);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('default');
+</script>
+
+</body>
+</html>

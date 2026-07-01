@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turtu Rider — R2 — Navigate to Drop · OTP Handover</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight:'#001D2F', forest:'#008D67', pine:'#306B30', steel:'#33617E',
+    slate:'#5C8198', amber:'#FFC01F', gold:'#DE980D', sage:'#92CAAF',
+    frost:'#DEF3DF', mist:'#E1E4EC', paper:'#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E; --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF; --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ font-family:'DM Sans',sans-serif; background:#15181B; min-height:100vh; padding:32px 16px 80px; color:white; }
+  .toolbar{ max-width:1100px; margin:0 auto 28px; background:#25282B; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px 22px; }
+  .toolbar-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .toolbar-title{ font-family:'Fraunces',serif; font-size:19px; font-weight:500; color:white; }
+  .toolbar-meta{ font-size:11px; color:rgba(255,255,255,0.45); margin-left:auto; }
+  .toolbar-meta span{ color:var(--amber); font-weight:600; }
+  .toolbar-section{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.06); }
+  .toolbar-label{ font-size:10px; font-weight:700; color:rgba(255,255,255,0.4); letter-spacing:0.1em; text-transform:uppercase; margin-right:6px; }
+  .scenario-btn{ background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:500; font-family:'DM Sans',sans-serif; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .scenario-btn:hover{ background:rgba(255,255,255,0.09); color:white; border-color:rgba(255,255,255,0.18); }
+  .scenario-btn.active{ background:var(--forest); color:white; border-color:var(--forest); box-shadow:0 2px 12px rgba(0,141,103,0.35); }
+  .scenario-btn.warn.active{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+  .scenario-btn.danger.active{ background:var(--danger); border-color:var(--danger); }
+  .replay-btn{ background:rgba(255,192,31,0.12); color:var(--amber); border:1px solid rgba(255,192,31,0.3); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:600; font-family:'DM Sans',sans-serif; cursor:pointer; margin-left:auto; }
+  .phone-wrap{ display:flex; justify-content:center; perspective:1200px; }
+  .phone{ width:390px; height:844px; background:var(--paper); border-radius:50px; border:11px solid #0a0c0e; overflow:hidden; position:relative; box-shadow:inset 0 0 0 2px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.6), 0 60px 120px rgba(0,0,0,0.4); }
+  .phone::before{ content:''; position:absolute; top:11px; left:50%; transform:translateX(-50%); width:122px; height:32px; background:#0a0c0e; border-radius:0 0 18px 18px; z-index:100; }
+  .status-bar{ position:absolute; top:0; left:0; right:0; height:47px; display:flex; align-items:center; justify-content:space-between; padding:0 32px; z-index:50; font-size:14px; font-weight:600; color:var(--ink); }
+  .status-bar-icons{ display:flex; align-items:center; gap:5px; }
+  .screen{ position:absolute; inset:0; background:var(--paper); overflow:hidden; display:flex; flex-direction:column; }
+
+  /* MAP */
+  .map{ position:absolute; inset:0; background:linear-gradient(135deg, #E8F0E5 0%, #DCE8D9 100%); }
+  .map-grid{ position:absolute; inset:0; background-image:linear-gradient(0deg, rgba(0,29,47,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(0,29,47,0.05) 1px, transparent 1px); background-size:30px 30px; }
+  .road{ position:absolute; background:#fff; opacity:0.85; }
+  .road.h1{ top:26%; left:0; right:0; height:18px; }
+  .road.h2{ top:58%; left:0; right:0; height:14px; }
+  .road.v1{ left:30%; top:0; bottom:0; width:14px; }
+  .road.v2{ left:64%; top:0; bottom:0; width:18px; }
+  .road.diag{ top:36%; left:-10%; width:130%; height:11px; transform:rotate(-14deg); }
+  .park{ position:absolute; top:14%; left:42%; width:110px; height:80px; background:#C9E3C4; border-radius:14px; opacity:0.8; }
+  .route-svg{ position:absolute; inset:0; z-index:2; pointer-events:none; }
+  .route-path{ fill:none; stroke:var(--forest); stroke-width:5; stroke-linecap:round; stroke-dasharray:8 9; animation:dash 1s linear infinite; }
+  @keyframes dash{ to{ stroke-dashoffset:-34; } }
+  .route-glow{ fill:none; stroke:rgba(0,141,103,0.25); stroke-width:12; stroke-linecap:round; }
+  .pin{ position:absolute; transform:translate(-50%,-100%); z-index:3; display:flex; flex-direction:column; align-items:center; }
+  .pin-bubble{ padding:5px 11px; border-radius:999px; font-size:11px; font-weight:700; color:white; white-space:nowrap; box-shadow:0 4px 12px rgba(0,0,0,0.2); }
+  .pin-tip{ width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid; margin-top:-1px; }
+  .pin.drop{ left:34%; top:24%; }
+  .pin.drop .pin-bubble{ background:var(--forest); } .pin.drop .pin-tip{ border-top-color:var(--forest); }
+  .you-dot{ position:absolute; left:62%; top:74%; transform:translate(-50%,-50%); width:18px; height:18px; z-index:3; }
+  .you-dot::before{ content:''; position:absolute; inset:0; border-radius:50%; background:var(--steel); border:3px solid white; box-shadow:0 2px 6px rgba(0,0,0,0.3); }
+  .you-dot::after{ content:''; position:absolute; inset:-8px; border-radius:50%; background:rgba(51,97,126,0.25); animation:ripple 2s ease-out infinite; }
+  @keyframes ripple{ 0%{transform:scale(0.6);opacity:0.8;} 100%{transform:scale(1.6);opacity:0;} }
+
+  .map-top{ position:absolute; top:47px; left:0; right:0; padding:10px 14px; display:flex; align-items:center; gap:10px; z-index:20; }
+  .map-back{ width:42px; height:42px; border-radius:13px; background:white; box-shadow:0 4px 14px rgba(0,0,0,0.12); display:flex; align-items:center; justify-content:center; color:var(--ink); cursor:pointer; flex-shrink:0; }
+  .map-back:active{ transform:scale(0.94); }
+  .nav-banner{ flex:1; background:var(--ink); color:white; border-radius:14px; padding:10px 14px; box-shadow:0 6px 18px rgba(0,0,0,0.2); display:flex; align-items:center; gap:11px; }
+  .nav-turn{ width:34px; height:34px; border-radius:10px; background:var(--forest); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .nav-instr{ font-size:13.5px; font-weight:700; line-height:1.2; }
+  .nav-dist{ font-size:11px; color:rgba(255,255,255,0.6); margin-top:1px; font-family:'JetBrains Mono',monospace; }
+
+  /* bottom sheet (drop panel) */
+  .sheet{ position:absolute; left:0; right:0; bottom:0; background:white; border-radius:26px 26px 0 0; z-index:30; box-shadow:0 -10px 40px rgba(0,0,0,0.18); max-height:80%; display:flex; flex-direction:column; transition:transform 0.35s cubic-bezier(0.34,1.2,0.64,1); }
+  .sheet-handle{ width:40px; height:4px; background:var(--mist); border-radius:999px; margin:10px auto 0; flex-shrink:0; }
+  .sheet-body{ overflow-y:auto; padding:14px 18px 22px; }
+  .sheet-body::-webkit-scrollbar{ display:none; }
+
+  /* arrived header */
+  .arrived-head{ display:flex; align-items:center; gap:11px; margin-bottom:14px; }
+  .ah-status{ font-size:10.5px; font-weight:700; color:var(--forest); letter-spacing:0.06em; text-transform:uppercase; }
+  .ah-title{ font-family:'Fraunces',serif; font-size:20px; font-weight:500; color:var(--ink); margin-top:1px; }
+
+  /* customer card */
+  .cust{ display:flex; align-items:center; gap:12px; background:var(--paper); border-radius:15px; padding:13px; }
+  .cust-av{ width:48px; height:48px; border-radius:13px; background:var(--ink); color:var(--amber); display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-size:18px; font-weight:600; flex-shrink:0; }
+  .cust-info{ flex:1; min-width:0; }
+  .cust-name{ font-size:15px; font-weight:700; color:var(--ink); }
+  .cust-addr{ font-size:11.5px; color:var(--slate); margin-top:2px; line-height:1.35; }
+  .cust-actions{ display:flex; gap:7px; }
+  .ca-btn{ width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; cursor:pointer; border:none; }
+  .ca-btn.call{ background:var(--forest); color:white; }
+  .ca-btn.chat{ background:white; border:1.5px solid var(--mist); color:var(--ink); }
+  .ca-btn:active{ transform:scale(0.94); }
+  .masked-note{ font-size:10.5px; color:var(--slate); text-align:center; margin-top:8px; display:flex; align-items:center; justify-content:center; gap:5px; }
+
+  /* OTP handover */
+  .otp-sect{ margin-top:18px; }
+  .otp-sect-title{ font-size:13px; font-weight:700; color:var(--ink); margin-bottom:4px; }
+  .otp-sect-sub{ font-size:12px; color:var(--slate); line-height:1.45; margin-bottom:14px; }
+  .otp-sect-sub strong{ color:var(--ink); }
+  .otp-boxes{ display:flex; gap:11px; justify-content:space-between; margin-bottom:8px; }
+  .otp-box{ flex:1; height:64px; border:1.5px solid var(--mist); border-radius:14px; background:var(--paper); font-family:'JetBrains Mono',monospace; font-size:26px; font-weight:700; color:var(--ink); display:flex; align-items:center; justify-content:center; transition:all 0.15s; }
+  .otp-box.filled{ border-color:var(--forest); background:var(--frost); }
+  .otp-box.cursor{ border-color:var(--forest); box-shadow:0 0 0 3px rgba(0,141,103,0.12); }
+  .otp-box.error{ border-color:var(--danger); background:#FEF2F2; color:var(--danger); }
+  .otp-boxes.shake{ animation:shake 0.4s; }
+  @keyframes shake{ 0%,100%{transform:translateX(0);} 20%,60%{transform:translateX(-7px);} 40%,80%{transform:translateX(7px);} }
+  .otp-err{ font-size:11.5px; color:var(--danger); font-weight:500; min-height:16px; display:flex; align-items:center; gap:5px; }
+  .otp-hint{ font-size:11px; color:var(--steel); background:var(--frost); border-radius:10px; padding:8px; margin-top:8px; text-align:center; }
+  .otp-hint strong{ font-family:'JetBrains Mono',monospace; color:var(--forest); }
+
+  /* keypad sim */
+  .keypad{ display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-top:14px; }
+  .key{ height:46px; border-radius:12px; background:var(--paper); border:1px solid var(--mist); font-family:'JetBrains Mono',monospace; font-size:19px; font-weight:700; color:var(--ink); cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .key:active{ transform:scale(0.95); background:var(--mist); }
+  .key.fn{ background:white; }
+
+  /* contactless toggle */
+  .contactless{ display:flex; align-items:center; gap:11px; background:white; border:1.5px solid var(--mist); border-radius:14px; padding:13px; margin-top:14px; }
+  .cl-ico{ width:38px; height:38px; border-radius:11px; background:var(--frost); color:var(--forest); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .cl-info{ flex:1; }
+  .cl-title{ font-size:13.5px; font-weight:700; color:var(--ink); }
+  .cl-sub{ font-size:11px; color:var(--slate); margin-top:1px; }
+  .switch{ width:50px; height:28px; border-radius:999px; background:var(--mist); position:relative; flex-shrink:0; cursor:pointer; transition:background 0.25s; }
+  .switch.on{ background:var(--forest); }
+  .switch::after{ content:''; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:white; transition:transform 0.25s; box-shadow:0 1px 4px rgba(0,0,0,0.2); }
+  .switch.on::after{ transform:translateX(22px); }
+
+  /* proof photo capture */
+  .proof{ margin-top:16px; }
+  .proof-zone{ border:1.5px dashed var(--mist); border-radius:16px; padding:24px; display:flex; flex-direction:column; align-items:center; gap:10px; cursor:pointer; }
+  .proof-zone:active{ transform:scale(0.99); }
+  .proof-ico{ width:54px; height:54px; border-radius:50%; background:var(--frost); color:var(--forest); display:flex; align-items:center; justify-content:center; }
+  .proof-txt{ font-size:14px; font-weight:700; color:var(--ink); }
+  .proof-sub{ font-size:11.5px; color:var(--slate); text-align:center; }
+  .proof-done{ display:flex; align-items:center; gap:12px; background:var(--frost); border-radius:14px; padding:13px; }
+  .pd-thumb{ width:54px; height:54px; border-radius:11px; background:linear-gradient(135deg,#9fc5a8,#7fae8b); display:flex; align-items:center; justify-content:center; color:white; flex-shrink:0; }
+  .pd-info{ flex:1; }
+  .pd-name{ font-size:13px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:5px; }
+  .pd-meta{ font-size:10.5px; color:var(--steel); font-family:'JetBrains Mono',monospace; }
+
+  /* CTA */
+  .cta{ width:100%; height:54px; border:none; border-radius:14px; background:var(--forest); color:white; font-family:'DM Sans',sans-serif; font-size:15.5px; font-weight:700; cursor:pointer; transition:all 0.15s; display:flex; align-items:center; justify-content:center; gap:8px; margin-top:16px; }
+  .cta:active{ transform:scale(0.98); }
+  .cta:disabled{ background:var(--mist); color:var(--slate); cursor:not-allowed; }
+
+  /* delivered overlay */
+  .done-ov{ position:absolute; inset:0; z-index:60; background:radial-gradient(circle at 50% 40%, #016b50, #013024); display:none; flex-direction:column; align-items:center; justify-content:center; padding:34px; text-align:center; }
+  .done-ov.show{ display:flex; }
+  .done-ico{ width:92px; height:92px; border-radius:50%; background:var(--amber); color:var(--ink); display:flex; align-items:center; justify-content:center; margin-bottom:20px; animation:pop 0.55s cubic-bezier(0.34,1.56,0.64,1) both; }
+  @keyframes pop{ from{transform:scale(0);} to{transform:scale(1);} }
+  .done-title{ font-family:'Fraunces',serif; font-size:26px; font-weight:500; color:white; margin-bottom:8px; }
+  .done-sub{ font-size:13.5px; color:rgba(255,255,255,0.82); line-height:1.5; max-width:280px; }
+  .done-btn{ height:50px; padding:0 26px; border:none; border-radius:14px; background:var(--amber); color:var(--ink); font-size:15px; font-weight:700; cursor:pointer; margin-top:24px; display:inline-flex; align-items:center; gap:8px; }
+
+  .toast{ position:absolute; left:50%; bottom:120px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:white; padding:11px 18px; border-radius:12px; font-size:13px; font-weight:500; z-index:80; opacity:0; transition:all 0.3s; box-shadow:0 10px 30px rgba(0,0,0,0.3); white-space:nowrap; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.warn{ background:var(--gold); color:var(--ink); }
+  .toast.success{ background:var(--forest); }
+  .toast.danger{ background:var(--danger); }
+
+  .prd-card{ max-width:1100px; margin:26px auto 0; background:#1d2024; border:1px solid rgba(255,255,255,0.08); border-left:3px solid var(--amber); border-radius:10px; padding:16px 20px; font-size:12.5px; line-height:1.7; color:rgba(255,255,255,0.7); }
+  .prd-card strong{ color:var(--amber); font-weight:600; }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+
+<!-- DEV TOOLBAR -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Rider · Navigate to Drop · OTP Handover</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint R2 · Screen 12 of 19 · Duty &amp; Job Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>Flow R2 · spine OTP</span> · 7 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="enroute">🛵 En route to drop</button>
+    <button class="scenario-btn" data-scenario="arrived">📍 Arrived · enter OTP</button>
+    <button class="scenario-btn" data-scenario="otp-ok">✅ OTP correct (1234)</button>
+    <button class="scenario-btn danger" data-scenario="otp-wrong">⚠️ Wrong OTP</button>
+    <button class="scenario-btn warn" data-scenario="contactless">📷 Contactless · proof</button>
+    <button class="scenario-btn" data-scenario="delivered">🎉 Delivered</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<div class="phone-wrap">
+  <div class="phone">
+    <div class="status-bar">
+      <span>9:58</span>
+      <div class="status-bar-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="#001D2F"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="4" width="3" height="8" rx="1"/><rect x="9" y="2" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="#001D2F"><path d="M8 2.5c2.1 0 4 .8 5.4 2.1l1.3-1.3C13 1.4 10.6.5 8 .5S3 1.4 1.3 3.3l1.3 1.3C4 3.3 5.9 2.5 8 2.5z" opacity="0.9"/><path d="M8 6c1.1 0 2.1.4 2.8 1.2l1.3-1.3C11 4.7 9.6 4 8 4s-3 .7-4.1 1.9l1.3 1.3C5.9 6.4 6.9 6 8 6z"/><circle cx="8" cy="10" r="1.6"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="1" y="1" width="21" height="10" rx="2.5" stroke="#001D2F" stroke-opacity="0.5"/><rect x="2.5" y="2.5" width="16" height="7" rx="1.5" fill="#001D2F"/><rect x="23" y="4" width="1.5" height="4" rx="0.75" fill="#001D2F" fill-opacity="0.6"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+      <!-- MAP -->
+      <div class="map">
+        <div class="map-grid"></div>
+        <div class="road v1"></div><div class="road v2"></div>
+        <div class="road h1"></div><div class="road h2"></div>
+        <div class="road diag"></div>
+        <div class="park"></div>
+        <svg class="route-svg" viewBox="0 0 390 700" preserveAspectRatio="none">
+          <path class="route-glow" d="M242 518 C 200 440, 180 320, 132 175"/>
+          <path class="route-path" d="M242 518 C 200 440, 180 320, 132 175"/>
+        </svg>
+        <div class="you-dot"></div>
+        <div class="pin drop"><div class="pin-bubble">Arjun Sharma</div><div class="pin-tip"></div></div>
+      </div>
+
+      <div class="map-top">
+        <div class="map-back">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="nav-banner">
+          <div class="nav-turn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 20V9a3 3 0 0 1 3-3h6M18 6l-3-3M18 6l-3 3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div class="nav-instr" id="navInstr">Continue on 5th Cross</div>
+            <div class="nav-dist" id="navDist">in 400 m · to Arjun Sharma</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM SHEET -->
+      <div class="sheet" id="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-body" id="sheetBody"></div>
+      </div>
+
+      <!-- delivered overlay -->
+      <div class="done-ov" id="doneOv">
+        <div class="done-ico">
+          <svg width="46" height="46" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="done-title">Delivered!</div>
+        <div class="done-sub" id="doneSub">Order handed over to Arjun Sharma. ₹68 has been added to your earnings.</div>
+        <button class="done-btn" id="doneBtn">View delivery summary <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<div class="prd-card">
+  <strong>Rider Navigate to Drop · OTP Handover — alignment:</strong>
+  Map with <strong>pickup→drop route</strong> + turn banner. Bottom sheet: en-route nav · arrived → customer card with <strong>masked call</strong> + chat · <strong>delivery OTP entry</strong> (spine codes <strong>1234 / 4827 / 9153</strong>) with keypad and wrong-OTP shake · <strong>contactless toggle → proof-photo capture</strong> → auto-delivered. Handover success adds earnings &amp; advances to delivered. PRD Flow R2 · shared OTP spine.
+</div>
+
+<script>
+  const el=id=>document.getElementById(id);
+  const sheet=el('sheet'), sheetBody=el('sheetBody'), navInstr=el('navInstr'), navDist=el('navDist');
+  const doneOv=el('doneOv'), doneSub=el('doneSub'), toast=el('toast');
+  const scenarioBtns=document.querySelectorAll('.scenario-btn'); const replayBtn=el('replayBtn');
+  let seq=[], toastTimer=null, otpVal='', contactlessOn=false, proofTaken=false;
+  const CORRECT='1234';
+
+  function showToast(msg,type='default'){ toast.textContent=msg; toast.className='toast '+(type==='default'?'':type); void toast.offsetWidth; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2400); }
+  function clearSeq(){ seq.forEach(t=>{clearTimeout(t);clearInterval(t);}); seq=[]; }
+
+  const CUST=`
+    <div class="cust">
+      <div class="cust-av">A</div>
+      <div class="cust-info">
+        <div class="cust-name">Arjun Sharma</div>
+        <div class="cust-addr">Koramangala 1st Block, 5th Cross · Flat 302, Green Residency</div>
+      </div>
+      <div class="cust-actions">
+        <button class="ca-btn chat" id="chatBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 5h16v11H9l-5 4V5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+        <button class="ca-btn call" id="callBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 4h3l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+    <div class="masked-note"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2"/></svg> Calls are masked — the customer's number stays private</div>`;
+
+  function enrouteSheet(){
+    sheetBody.innerHTML = `
+      <div class="arrived-head">
+        <div><div class="ah-status">On the way</div><div class="ah-title">Delivering to Arjun</div></div>
+      </div>
+      ${CUST}
+      <div class="contactless-hint" style="font-size:11.5px;color:var(--slate);text-align:center;margin-top:16px;">Drive safe — the OTP step opens when you arrive.</div>
+      <button class="cta" id="reachedBtn">I've reached the customer</button>`;
+    wireCust();
+    el('reachedBtn').addEventListener('click',()=>document.querySelector('.scenario-btn[data-scenario="arrived"]').click());
+  }
+
+  function otpBoxesHTML(){
+    return `<div class="otp-boxes" id="otpBoxes"><div class="otp-box" data-i="0"></div><div class="otp-box" data-i="1"></div><div class="otp-box" data-i="2"></div><div class="otp-box" data-i="3"></div></div>`;
+  }
+  function keypadHTML(){
+    return `<div class="keypad" id="keypad">
+      ${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="key" data-k="${n}">${n}</button>`).join('')}
+      <button class="key fn" data-k="back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 6l-5 6 5 6h11V6H9z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13 9l4 6M17 9l-4 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button class="key" data-k="0">0</button>
+      <button class="key fn" data-k="clear" style="font-size:12px;">CLR</button>
+    </div>`;
+  }
+
+  function arrivedSheet(){
+    otpVal=''; contactlessOn=false; proofTaken=false;
+    navInstr.textContent="You've arrived"; navDist.textContent='Hand over the order to complete delivery';
+    sheetBody.innerHTML = `
+      <div class="arrived-head">
+        <div><div class="ah-status">Arrived</div><div class="ah-title">Complete the handover</div></div>
+      </div>
+      ${CUST}
+      <div class="otp-sect">
+        <div class="otp-sect-title">Enter delivery OTP</div>
+        <div class="otp-sect-sub">Ask <strong>Arjun</strong> for the 4-digit code in their Turtu app to confirm delivery.</div>
+        ${otpBoxesHTML()}
+        <div class="otp-err" id="otpErr"></div>
+        <div class="otp-hint">Demo delivery OTP: <strong>1234</strong></div>
+        ${keypadHTML()}
+      </div>
+      <div class="contactless" id="contactless">
+        <div class="cl-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3" stroke="currentColor" stroke-width="2"/></svg></div>
+        <div class="cl-info"><div class="cl-title">Contactless delivery</div><div class="cl-sub">No OTP — drop &amp; take a proof photo</div></div>
+        <div class="switch" id="clSwitch"></div>
+      </div>
+      <button class="cta" id="completeBtn" disabled>Enter OTP to complete</button>`;
+    wireCust(); wireOtp(); wireContactless();
+  }
+
+  function wireCust(){
+    const c=el('callBtn'), ch=el('chatBtn');
+    if(c) c.addEventListener('click',()=>showToast('Calling Arjun (masked)…','success'));
+    if(ch) ch.addEventListener('click',()=>showToast('Opening chat with Arjun'));
+  }
+
+  function renderOtp(){
+    const boxes=[...el('otpBoxes').querySelectorAll('.otp-box')];
+    boxes.forEach((b,i)=>{ b.className='otp-box'; b.textContent=otpVal[i]||''; if(otpVal[i]) b.classList.add('filled'); else if(i===otpVal.length) b.classList.add('cursor'); });
+    const btn=el('completeBtn');
+    if(otpVal.length===4){ btn.disabled=false; btn.textContent='Confirm delivery'; } else { btn.disabled=true; btn.textContent='Enter OTP to complete'; }
+  }
+  function wireOtp(){
+    el('keypad').querySelectorAll('.key').forEach(k=>{
+      k.addEventListener('click',()=>{
+        const v=k.dataset.k;
+        el('otpErr').textContent='';
+        if(v==='back') otpVal=otpVal.slice(0,-1);
+        else if(v==='clear') otpVal='';
+        else if(otpVal.length<4) otpVal+=v;
+        renderOtp();
+      });
+    });
+    renderOtp();
+  }
+  function submitOtp(){
+    if(otpVal===CORRECT){ deliver('otp'); }
+    else {
+      const boxes=[...el('otpBoxes').querySelectorAll('.otp-box')];
+      boxes.forEach(b=>b.classList.add('error'));
+      el('otpBoxes').classList.add('shake');
+      el('otpErr').innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Incorrect OTP. Ask the customer to read it again.';
+      showToast('Incorrect OTP','danger');
+      setTimeout(()=>{ el('otpBoxes').classList.remove('shake'); otpVal=''; renderOtp(); },1100);
+    }
+  }
+
+  function wireContactless(){
+    el('clSwitch').addEventListener('click',()=>toggleContactless());
+    el('contactless').addEventListener('click',(e)=>{ if(e.target.closest('.switch')) return; toggleContactless(); });
+  }
+  function toggleContactless(){
+    contactlessOn=!contactlessOn;
+    el('clSwitch').classList.toggle('on',contactlessOn);
+    if(contactlessOn) showContactlessUI(); else arrivedSheet();
+  }
+  function showContactlessUI(){
+    navInstr.textContent="Contactless drop"; navDist.textContent='Leave at the door & capture proof';
+    sheetBody.innerHTML=`
+      <div class="arrived-head"><div><div class="ah-status">Contactless</div><div class="ah-title">Proof of delivery</div></div></div>
+      ${CUST}
+      <div class="proof" id="proof">
+        <div class="proof-zone" id="proofZone">
+          <div class="proof-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="2"/></svg></div>
+          <div class="proof-txt">Take a photo of the drop</div>
+          <div class="proof-sub">Show the order left safely at the door.<br>The customer gets this photo as proof.</div>
+        </div>
+      </div>
+      <div class="contactless" id="contactless" style="margin-top:14px;">
+        <div class="cl-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2"/></svg></div>
+        <div class="cl-info"><div class="cl-title">Contactless delivery</div><div class="cl-sub">Switch off to enter OTP instead</div></div>
+        <div class="switch on" id="clSwitch"></div>
+      </div>
+      <button class="cta" id="completeBtn" disabled>Take proof photo to complete</button>`;
+    wireCust();
+    el('clSwitch').addEventListener('click',()=>{ contactlessOn=false; arrivedSheet(); });
+    el('proofZone').addEventListener('click',()=>capturePhoto());
+    el('completeBtn').addEventListener('click',()=>{ if(!el('completeBtn').disabled) deliver('contactless'); });
+  }
+  function capturePhoto(){
+    proofTaken=true;
+    el('proof').innerHTML=`
+      <div class="proof-done">
+        <div class="pd-thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="9.5" r="1.6" fill="currentColor"/><path d="M5 16l4-3.5 3 2.5 3.5-4L20 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="pd-info"><div class="pd-name">Drop photo captured <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#008D67"/><path d="M8 12.5l2.5 2.5L16 9" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="pd-meta">proof_LB28A4F71.jpg · 9:58 AM</div></div>
+        <button class="ca-btn chat" id="retakeBtn" style="width:38px;height:38px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 9a8 8 0 0 1 14-3M20 4v5h-5M20 15a8 8 0 0 1-14 3M4 20v-5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>`;
+    const btn=el('completeBtn'); btn.disabled=false; btn.textContent='Mark as delivered';
+    el('retakeBtn').addEventListener('click',()=>{ proofTaken=false; showContactlessUI(); });
+    showToast('Proof photo captured','success');
+  }
+
+  function deliver(via){
+    if(via==='otp') doneSub.innerHTML='Order handed over to Arjun Sharma with OTP confirmation. ₹68 has been added to your earnings.';
+    else doneSub.innerHTML='Order left at the door with a proof photo sent to Arjun. ₹68 has been added to your earnings.';
+    doneOv.classList.add('show');
+  }
+
+  function reset(){ clearSeq(); doneOv.classList.remove('show'); navInstr.textContent='Continue on 5th Cross'; navDist.textContent='in 400 m · to Arjun Sharma'; }
+
+  function runScenario(s){
+    reset();
+    if(s==='enroute'){ enrouteSheet(); }
+    else if(s==='arrived'){ arrivedSheet(); seq.push(setTimeout(()=>showToast('You\u2019ve arrived — complete handover'),300)); }
+    else if(s==='otp-ok'){ arrivedSheet();
+      seq.push(setTimeout(()=>{ otpVal='1234'; renderOtp(); },700));
+      seq.push(setTimeout(()=>{ deliver('otp'); showToast('OTP verified — delivered!','success'); },1500));
+    }
+    else if(s==='otp-wrong'){ arrivedSheet();
+      seq.push(setTimeout(()=>{ otpVal='9999'; renderOtp(); },600));
+      seq.push(setTimeout(()=>submitOtp(),1300));
+    }
+    else if(s==='contactless'){ arrivedSheet();
+      seq.push(setTimeout(()=>{ contactlessOn=true; el('clSwitch').classList.add('on'); showContactlessUI(); showToast('Contactless drop enabled','warn'); },500));
+      seq.push(setTimeout(()=>capturePhoto(),1500));
+    }
+    else if(s==='delivered'){ arrivedSheet();
+      seq.push(setTimeout(()=>{ otpVal='1234'; renderOtp(); },400));
+      seq.push(setTimeout(()=>deliver('otp'),900));
+    }
+  }
+
+  // global: complete button submits OTP when present
+  sheetBody.addEventListener('click',(e)=>{
+    const btn=e.target.closest('#completeBtn'); if(!btn||btn.disabled) return;
+    if(el('otpBoxes')){ submitOtp(); }
+  });
+  el('doneBtn').addEventListener('click',()=>showToast('Opening delivery summary (Screen 13)','success'));
+
+  scenarioBtns.forEach(btn=>btn.addEventListener('click',()=>{ scenarioBtns.forEach(b=>b.classList.remove('active')); btn.classList.add('active'); runScenario(btn.dataset.scenario); }));
+  replayBtn.addEventListener('click',()=>{ const a=document.querySelector('.scenario-btn.active'); runScenario(a.dataset.scenario); });
+
+  runScenario('enroute');
+</script>
+</body>
+</html>

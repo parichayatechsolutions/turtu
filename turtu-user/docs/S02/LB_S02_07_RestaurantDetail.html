@@ -1,0 +1,1913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S02 — Restaurant Detail + Menu</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: { colors: { brand: {
+      midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+      steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+      gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+      mist: '#E1E4EC', paper: '#F5F5F5'
+    }}}}
+  }
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase;
+    margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active {
+    background: var(--gold); color: var(--ink); border-color: var(--gold);
+  }
+  .scenario-btn.danger.active {
+    background: var(--danger); border-color: var(--danger);
+  }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: white;
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  /* Screen */
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* ── Top bar (overlay on hero) ── */
+  .top-actions {
+    position: absolute;
+    top: 47px; left: 0; right: 0;
+    padding: 8px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    z-index: 30;
+  }
+  .icon-btn-overlay {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(8px);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    border: none;
+    transition: all 0.15s;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.15);
+  }
+  .icon-btn-overlay:active { transform: scale(0.94); }
+  .top-actions-right { display: flex; gap: 8px; }
+
+  /* ── Body scroll ── */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── Hero/cover area ── */
+  .hero {
+    position: relative;
+    height: 200px;
+    background: linear-gradient(135deg, #FFE9A8 0%, #DE980D 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 100px;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0,29,47,0.05) 0%, rgba(0,29,47,0.55) 100%);
+    pointer-events: none;
+  }
+  .hero-emoji {
+    position: relative;
+    z-index: 1;
+    filter: drop-shadow(0 8px 20px rgba(0,0,0,0.25));
+  }
+
+  /* Restaurant info card (overlapping hero) */
+  .info-card {
+    position: relative;
+    margin: -28px 12px 0;
+    background: white;
+    border-radius: 20px;
+    padding: 18px 18px 16px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.08);
+    z-index: 5;
+  }
+  .info-row1 {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 12px; margin-bottom: 6px;
+  }
+  .info-name {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+    flex: 1;
+  }
+  .info-rating {
+    background: var(--forest);
+    color: white;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; gap: 4px;
+    flex-shrink: 0;
+  }
+  .info-rating-count {
+    background: rgba(255,255,255,0.2);
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    margin-left: 2px;
+  }
+  .info-cuisine {
+    font-size: 13px;
+    color: var(--slate);
+    margin-bottom: 12px;
+    line-height: 1.4;
+  }
+  .info-meta-row {
+    display: flex; align-items: center;
+    gap: 16px;
+    padding: 10px 0;
+    border-top: 1px dashed var(--mist);
+    border-bottom: 1px dashed var(--mist);
+  }
+  .info-meta {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px;
+    color: var(--slate);
+  }
+  .info-meta strong { color: var(--ink); font-weight: 600; }
+  .info-meta-icon {
+    width: 26px; height: 26px;
+    background: var(--paper);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink);
+  }
+  .info-link-row {
+    margin-top: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .info-link {
+    flex: 1;
+    background: var(--paper);
+    border: none;
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer;
+    font-size: 12px; font-weight: 600;
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .info-link:active { transform: scale(0.98); }
+  .info-link:hover { background: var(--mist); }
+  .info-link svg { color: var(--steel); flex-shrink: 0; }
+
+  /* Closed banner */
+  .closed-banner {
+    margin: 12px 12px 0;
+    background: linear-gradient(90deg, var(--ink), #002a42);
+    color: white;
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.20);
+  }
+  .closed-icon-wrap {
+    width: 36px; height: 36px;
+    background: rgba(255,192,31,0.2);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--amber);
+    flex-shrink: 0;
+  }
+  .closed-banner-text { flex: 1; }
+  .closed-banner-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 1px;
+  }
+  .closed-banner-sub {
+    font-size: 12px;
+    color: rgba(255,255,255,0.65);
+  }
+  .closed-banner-sub strong { color: var(--amber); font-weight: 600; }
+
+  /* Offer banner */
+  .offer-banner {
+    margin: 12px 12px 0;
+    background: linear-gradient(90deg, #FFE9A8, #FFC01F);
+    border-radius: 14px;
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .offer-banner-icon {
+    width: 32px; height: 32px;
+    background: rgba(0,29,47,0.1);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .offer-banner-text { flex: 1; font-size: 13px; color: var(--ink); }
+  .offer-banner-text strong { font-weight: 700; }
+
+  /* ── Sticky category bar ── */
+  .category-sticky {
+    position: sticky;
+    top: 0;
+    background: var(--paper);
+    z-index: 20;
+    padding: 14px 0 10px;
+    border-bottom: 1px solid var(--mist);
+    margin-top: 18px;
+    box-shadow: 0 4px 12px rgba(245,245,245,0.9);
+  }
+  .category-row {
+    overflow-x: auto;
+    display: flex;
+    gap: 8px;
+    padding: 0 16px;
+  }
+  .category-row::-webkit-scrollbar { display: none; }
+  .cat-pill {
+    flex-shrink: 0;
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 100px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--slate);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 5px;
+    white-space: nowrap;
+    height: 36px;
+  }
+  .cat-pill:active { transform: scale(0.96); }
+  .cat-pill.active {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+  .cat-pill .count {
+    background: rgba(255,255,255,0.2);
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .cat-pill:not(.active) .count {
+    background: var(--paper);
+    color: var(--slate);
+  }
+
+  /* ── Menu sections ── */
+  .menu-sections {
+    padding: 0 16px 24px;
+  }
+  .menu-section {
+    padding-top: 22px;
+  }
+  .menu-section:first-child { padding-top: 18px; }
+  .menu-section-header {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 14px;
+  }
+  .menu-section-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .menu-section-count {
+    font-size: 12px;
+    color: var(--slate);
+  }
+  .menu-section-divider {
+    flex: 1;
+    height: 1px;
+    background: var(--mist);
+  }
+
+  /* Menu item */
+  .menu-item {
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 10px;
+    display: flex; gap: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    position: relative;
+  }
+  .menu-item.disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .item-text { flex: 1; min-width: 0; }
+  .item-row1 {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  /* Veg/non-veg dot */
+  .item-dot {
+    width: 16px; height: 16px;
+    border-radius: 4px;
+    border: 1.5px solid var(--mist);
+    background: white;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .item-dot.veg { border-color: var(--forest); }
+  .item-dot.veg::after {
+    content: ''; width: 7px; height: 7px;
+    background: var(--forest);
+    border-radius: 50%;
+  }
+  .item-dot.nonveg { border-color: var(--danger); }
+  .item-dot.nonveg::after {
+    content: ''; width: 0; height: 0;
+    border-left: 4.5px solid transparent;
+    border-right: 4.5px solid transparent;
+    border-bottom: 8px solid var(--danger);
+    margin-bottom: 1px;
+  }
+
+  .bestseller-tag {
+    background: var(--gold);
+    color: white;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 3px;
+  }
+  .bestseller-tag svg { width: 9px; height: 9px; }
+
+  .item-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 4px;
+  }
+  .item-price {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 6px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .item-price .strike {
+    color: var(--slate);
+    text-decoration: line-through;
+    font-weight: 400;
+    font-size: 12px;
+  }
+
+  .item-rating-row {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 6px;
+  }
+  .item-rating {
+    font-size: 11px;
+    color: var(--gold);
+    font-weight: 700;
+    display: flex; align-items: center; gap: 3px;
+  }
+  .item-rating-count {
+    font-size: 11px;
+    color: var(--slate);
+  }
+  .item-desc {
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.5;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .item-desc.expanded {
+    -webkit-line-clamp: unset;
+  }
+  .item-desc-more {
+    color: var(--steel);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .customisable-tag {
+    font-size: 10px;
+    color: var(--steel);
+    margin-top: 6px;
+    display: flex; align-items: center; gap: 4px;
+  }
+
+  /* Right column: image + add button */
+  .item-image-col {
+    width: 110px;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .item-image {
+    width: 110px; height: 110px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 44px;
+    position: relative;
+    overflow: hidden;
+  }
+  .item-image::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 50%, rgba(0,0,0,0.1) 100%);
+    pointer-events: none;
+  }
+  .img-biryani { background: linear-gradient(135deg, #FFE9A8, #DE980D); }
+  .img-mutton { background: linear-gradient(135deg, #FCE4D6, #B85450); }
+  .img-veg { background: linear-gradient(135deg, #DEF3DF, #008D67); }
+  .img-starter { background: linear-gradient(135deg, #FFF8E1, #FFC01F); }
+  .img-curry { background: linear-gradient(135deg, #F3D4B5, #B85450); }
+  .img-bread { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+  .img-dessert { background: linear-gradient(135deg, #FCE4F3, #DC2626); }
+
+  /* Out of stock overlay */
+  .oos-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(2px);
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px;
+    z-index: 2;
+  }
+  .oos-text {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--danger);
+    background: white;
+    padding: 4px 10px;
+    border-radius: 100px;
+    border: 1px solid #fecaca;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* Add button */
+  .add-btn {
+    position: absolute;
+    bottom: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: white;
+    color: var(--forest);
+    border: 1.5px solid var(--mist);
+    border-radius: 10px;
+    height: 36px;
+    width: 90px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.10);
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .add-btn:active { transform: translateX(-50%) scale(0.95); }
+  .add-btn:hover {
+    border-color: var(--forest);
+    box-shadow: 0 4px 16px rgba(0,141,103,0.20);
+  }
+  .add-btn:disabled {
+    color: var(--slate);
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  /* Add button when item is in cart — quantity stepper */
+  .qty-stepper {
+    position: absolute;
+    bottom: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: white;
+    border: 1.5px solid var(--forest);
+    border-radius: 10px;
+    height: 36px;
+    width: 90px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 4px 12px rgba(0,141,103,0.20);
+    overflow: hidden;
+  }
+  .qty-btn {
+    width: 30px; height: 100%;
+    background: white;
+    border: none;
+    color: var(--forest);
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.1s;
+  }
+  .qty-btn:active { background: var(--frost); }
+  .qty-value {
+    color: var(--forest);
+    font-size: 14px;
+    font-weight: 700;
+    min-width: 24px;
+    text-align: center;
+  }
+
+  .customise-tag {
+    position: absolute;
+    bottom: -32px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--slate);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* Special instructions field */
+  .item-special {
+    background: var(--frost);
+    border: 1px solid var(--sage);
+    border-radius: 10px;
+    margin-top: 12px;
+    overflow: hidden;
+    display: none;
+  }
+  .item-special.visible { display: block; }
+  .item-special-toggle {
+    width: 100%;
+    background: var(--frost);
+    border: 1px solid var(--sage);
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-top: 10px;
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--pine);
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .item-special-toggle:hover { background: #d2e9d4; }
+  .item-special-toggle:active { transform: scale(0.99); }
+  .item-special-input-wrap {
+    padding: 10px 12px;
+    background: var(--frost);
+  }
+  .item-special-input {
+    width: 100%;
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    resize: none;
+    min-height: 56px;
+  }
+  .item-special-input:focus {
+    border-color: var(--forest);
+    box-shadow: 0 0 0 3px rgba(0,141,103,0.1);
+  }
+  .item-special-counter {
+    text-align: right;
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 4px;
+  }
+  .item-special-counter.warn { color: var(--gold); font-weight: 600; }
+  .item-special-counter.error { color: var(--danger); font-weight: 700; }
+
+  /* ── Floating cart bar ── */
+  .cart-bar {
+    position: absolute;
+    bottom: 80px; left: 8px; right: 8px;
+    background: var(--ink);
+    border-radius: 16px;
+    padding: 12px 16px;
+    display: none;
+    align-items: center; gap: 12px;
+    box-shadow: 0 12px 32px rgba(0,29,47,0.4);
+    z-index: 25;
+    cursor: pointer;
+    transition: all 0.18s;
+    animation: cartIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .cart-bar.visible { display: flex; }
+  @keyframes cartIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .cart-bar:active { transform: scale(0.98); }
+  .cart-bar-icon {
+    width: 36px; height: 36px;
+    background: var(--forest);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    flex-shrink: 0;
+  }
+  .cart-bar-info { flex: 1; color: white; }
+  .cart-bar-count {
+    font-size: 11px;
+    color: rgba(255,255,255,0.65);
+    margin-bottom: 1px;
+  }
+  .cart-bar-total {
+    font-size: 14px;
+    font-weight: 700;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .cart-bar-action {
+    color: var(--amber);
+    font-size: 13px;
+    font-weight: 700;
+    display: flex; align-items: center; gap: 4px;
+    flex-shrink: 0;
+  }
+
+  /* Tab bar */
+  .tab-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 80px;
+    background: white;
+    border-top: 1px solid var(--mist);
+    display: flex; align-items: center;
+    padding: 8px 8px 18px;
+    z-index: 10;
+  }
+  .tab-item {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 4px;
+    padding: 6px 4px;
+    cursor: pointer; color: var(--slate);
+  }
+  .tab-item.active { color: var(--forest); }
+  .tab-icon {
+    width: 26px; height: 26px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tab-label { font-size: 10px; font-weight: 600; }
+  .tab-item.active .tab-label { font-weight: 700; }
+
+  /* ── Skeleton ── */
+  .skeleton {
+    background: linear-gradient(90deg, #e8eaed 25%, #f5f5f5 50%, #e8eaed 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 8px;
+  }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* ── Bottom sheet (FSSAI info) ── */
+  .sheet-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.5);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+    animation: scrimIn 250ms ease-out both;
+  }
+  .sheet-overlay.active { display: block; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .bottom-sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 41;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+    max-height: 80%;
+    overflow-y: auto;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .bottom-sheet.active { transform: translateY(0); }
+  .bottom-sheet::-webkit-scrollbar { display: none; }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+  .sheet-content { padding: 18px 22px 28px; }
+  .sheet-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .sheet-title {
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .sheet-close {
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+  }
+  .info-section { margin-bottom: 20px; }
+  .info-section-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--slate);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .info-block {
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .info-block-icon {
+    width: 32px; height: 32px;
+    background: white;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--steel);
+    flex-shrink: 0;
+  }
+  .info-block-text { flex: 1; }
+  .info-block-label {
+    font-size: 11px;
+    color: var(--slate);
+    letter-spacing: 0.04em;
+    margin-bottom: 2px;
+  }
+  .info-block-value {
+    font-size: 14px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .info-block-value code {
+    font-family: 'DM Sans', monospace;
+    background: white;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+  .timing-row {
+    display: flex; justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--mist);
+    font-size: 13px;
+  }
+  .timing-row:last-child { border-bottom: none; }
+  .timing-day { color: var(--ink); font-weight: 500; }
+  .timing-day.today { color: var(--forest); font-weight: 700; }
+  .timing-hours { color: var(--slate); }
+  .timing-hours.today { color: var(--forest); font-weight: 600; }
+  .rating-bar-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 0;
+    font-size: 12px;
+  }
+  .rating-bar-num { color: var(--ink); font-weight: 600; min-width: 14px; }
+  .rating-bar-track {
+    flex: 1;
+    height: 6px;
+    background: var(--paper);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+  .rating-bar-fill {
+    height: 100%;
+    background: var(--forest);
+    border-radius: 100px;
+    transition: width 0.6s ease;
+  }
+  .rating-bar-pct { color: var(--slate); font-size: 11px; min-width: 32px; text-align: right; }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 170px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.3);
+    z-index: 50;
+    display: none;
+    max-width: 320px;
+  }
+  .toast.visible {
+    display: flex; align-items: center; gap: 8px;
+    animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 20px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Restaurant Detail + Menu</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 2 · Screen 7 of 12 · Food Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.3.2</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">🍽 Default (Open)</button>
+    <button class="scenario-btn" data-scenario="items-added">➕ Items Added</button>
+    <button class="scenario-btn" data-scenario="customisable">⚙️ Customisable</button>
+    <button class="scenario-btn warn" data-scenario="oos">🚫 Out of Stock</button>
+    <button class="scenario-btn danger" data-scenario="closed">🚪 Closed Restaurant</button>
+    <button class="scenario-btn" data-scenario="instructions">📝 Instructions</button>
+    <button class="scenario-btn" data-scenario="info-sheet">ℹ️ FSSAI Info Sheet</button>
+    <button class="scenario-btn" data-scenario="loading">⏳ Loading</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+      <!-- Top action overlay -->
+      <div class="top-actions">
+        <button class="icon-btn-overlay" id="backBtn" title="Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <div class="top-actions-right">
+          <button class="icon-btn-overlay" id="shareBtn" title="Share">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+          </button>
+          <button class="icon-btn-overlay" id="searchBtn" title="Search menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </button>
+          <button class="icon-btn-overlay" id="favBtn" title="Favourite">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Body scroll -->
+      <div class="body-scroll" id="bodyScroll">
+        <div id="screenContent">
+          <!-- Hero -->
+          <div class="hero">
+            <div class="hero-emoji">🍛</div>
+          </div>
+
+          <!-- Closed banner (toggled) -->
+          <div class="closed-banner" id="closedBanner" style="display:none;">
+            <div class="closed-icon-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </div>
+            <div class="closed-banner-text">
+              <div class="closed-banner-title">Restaurant is currently closed</div>
+              <div class="closed-banner-sub">Opens at <strong>11:00 AM</strong> today · You can browse the menu but cannot order</div>
+            </div>
+          </div>
+
+          <!-- Info card -->
+          <div class="info-card" id="infoCard">
+            <div class="info-row1">
+              <div class="info-name">Meghana Foods</div>
+              <div class="info-rating">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                4.4
+                <span class="info-rating-count">2.1k</span>
+              </div>
+            </div>
+            <div class="info-cuisine">Biryani · Andhra · South Indian · Hyderabadi</div>
+
+            <div class="info-meta-row">
+              <div class="info-meta">
+                <div class="info-meta-icon">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polyline points="12 6 12 12 16 14"/>
+                  </svg>
+                </div>
+                <div><strong>28 min</strong></div>
+              </div>
+              <div class="info-meta">
+                <div class="info-meta-icon">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                    <circle cx="12" cy="10" r="3"/>
+                  </svg>
+                </div>
+                <div><strong>1.2 km</strong></div>
+              </div>
+              <div class="info-meta">
+                <div>Min order <strong>₹99</strong></div>
+              </div>
+            </div>
+
+            <div class="info-link-row">
+              <button class="info-link" id="infoBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="12" y1="16" x2="12" y2="12"/>
+                  <line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+                More info
+              </button>
+              <button class="info-link">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/>
+                </svg>
+                Reviews
+              </button>
+            </div>
+          </div>
+
+          <!-- Offer banner -->
+          <div class="offer-banner" id="offerBanner">
+            <div class="offer-banner-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/>
+              </svg>
+            </div>
+            <div class="offer-banner-text">
+              <strong>50% OFF up to ₹150</strong> on orders above ₹299 · Use code <strong>NEW50</strong>
+            </div>
+          </div>
+
+          <!-- Sticky category bar -->
+          <div class="category-sticky">
+            <div class="category-row" id="categoryRow">
+              <div class="cat-pill active" data-section="bestsellers">⭐ Bestsellers <span class="count">4</span></div>
+              <div class="cat-pill" data-section="biryanis">🍛 Biryanis <span class="count">5</span></div>
+              <div class="cat-pill" data-section="starters">🍗 Starters <span class="count">3</span></div>
+              <div class="cat-pill" data-section="curries">🍖 Curries <span class="count">3</span></div>
+              <div class="cat-pill" data-section="breads">🍞 Breads <span class="count">2</span></div>
+              <div class="cat-pill" data-section="desserts">🍮 Desserts <span class="count">2</span></div>
+            </div>
+          </div>
+
+          <!-- Menu sections -->
+          <div class="menu-sections" id="menuSections">
+
+            <!-- Bestsellers -->
+            <div class="menu-section" id="section-bestsellers">
+              <div class="menu-section-header">
+                <div class="menu-section-title">Bestsellers</div>
+                <div class="menu-section-count">· 4 items</div>
+                <div class="menu-section-divider"></div>
+              </div>
+              <div id="items-bestsellers"></div>
+            </div>
+
+            <!-- Biryanis -->
+            <div class="menu-section" id="section-biryanis">
+              <div class="menu-section-header">
+                <div class="menu-section-title">Biryanis</div>
+                <div class="menu-section-count">· 5 items</div>
+                <div class="menu-section-divider"></div>
+              </div>
+              <div id="items-biryanis"></div>
+            </div>
+
+            <!-- Starters -->
+            <div class="menu-section" id="section-starters">
+              <div class="menu-section-header">
+                <div class="menu-section-title">Starters</div>
+                <div class="menu-section-count">· 3 items</div>
+                <div class="menu-section-divider"></div>
+              </div>
+              <div id="items-starters"></div>
+            </div>
+
+            <!-- Curries -->
+            <div class="menu-section" id="section-curries">
+              <div class="menu-section-header">
+                <div class="menu-section-title">Curries</div>
+                <div class="menu-section-count">· 3 items</div>
+                <div class="menu-section-divider"></div>
+              </div>
+              <div id="items-curries"></div>
+            </div>
+
+            <!-- Breads -->
+            <div class="menu-section" id="section-breads">
+              <div class="menu-section-header">
+                <div class="menu-section-title">Breads</div>
+                <div class="menu-section-count">· 2 items</div>
+                <div class="menu-section-divider"></div>
+              </div>
+              <div id="items-breads"></div>
+            </div>
+
+            <!-- Desserts -->
+            <div class="menu-section" id="section-desserts">
+              <div class="menu-section-header">
+                <div class="menu-section-title">Desserts</div>
+                <div class="menu-section-count">· 2 items</div>
+                <div class="menu-section-divider"></div>
+              </div>
+              <div id="items-desserts"></div>
+            </div>
+
+          </div>
+
+          <div style="height: 120px;"></div>
+        </div>
+      </div>
+
+      <!-- Floating cart bar -->
+      <div class="cart-bar" id="cartBar">
+        <div class="cart-bar-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="21" r="1"/>
+            <circle cx="20" cy="21" r="1"/>
+            <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
+          </svg>
+        </div>
+        <div class="cart-bar-info">
+          <div class="cart-bar-count" id="cartCount">2 items</div>
+          <div class="cart-bar-total" id="cartTotal">₹486</div>
+        </div>
+        <div class="cart-bar-action">
+          View Cart
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Tab bar -->
+      <div class="tab-bar">
+        <div class="tab-item active">
+          <div class="tab-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2h-4a1 1 0 01-1-1v-7H11v7a1 1 0 01-1 1H6a2 2 0 01-2-2z"/></svg>
+          </div>
+          <div class="tab-label">Home</div>
+        </div>
+        <div class="tab-item">
+          <div class="tab-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+          </div>
+          <div class="tab-label">Orders</div>
+        </div>
+        <div class="tab-item">
+          <div class="tab-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div class="tab-label">Profile</div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+      <!-- ═══════════ FSSAI INFO BOTTOM SHEET ═══════════ -->
+      <div class="sheet-overlay" id="sheetOverlay"></div>
+      <div class="bottom-sheet" id="infoSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title">About Meghana Foods</div>
+            <button class="sheet-close" id="sheetClose">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="info-section">
+            <div class="info-section-label">FSSAI License</div>
+            <div class="info-block">
+              <div class="info-block-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+              </div>
+              <div class="info-block-text">
+                <div class="info-block-label">Lic No.</div>
+                <div class="info-block-value"><code>10018022003851</code></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-section">
+            <div class="info-section-label">Address</div>
+            <div class="info-block">
+              <div class="info-block-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                  <circle cx="12" cy="10" r="3"/>
+                </svg>
+              </div>
+              <div class="info-block-text">
+                <div class="info-block-value">#5/1, 80 Feet Road, Koramangala 4th Block, Bengaluru, Karnataka 560034</div>
+              </div>
+            </div>
+            <div class="info-block">
+              <div class="info-block-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+                </svg>
+              </div>
+              <div class="info-block-text">
+                <div class="info-block-label">Phone</div>
+                <div class="info-block-value">+91 80 2553 2300</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-section">
+            <div class="info-section-label">Today's Timings</div>
+            <div style="background: var(--paper); border-radius: 12px; padding: 12px 14px;">
+              <div class="timing-row">
+                <span class="timing-day today">Monday (today)</span>
+                <span class="timing-hours today">11:00 AM – 11:30 PM</span>
+              </div>
+              <div class="timing-row">
+                <span class="timing-day">Tuesday</span>
+                <span class="timing-hours">11:00 AM – 11:30 PM</span>
+              </div>
+              <div class="timing-row">
+                <span class="timing-day">Wednesday</span>
+                <span class="timing-hours">11:00 AM – 11:30 PM</span>
+              </div>
+              <div class="timing-row">
+                <span class="timing-day">Thu – Sat</span>
+                <span class="timing-hours">11:00 AM – 12:00 AM</span>
+              </div>
+              <div class="timing-row">
+                <span class="timing-day">Sunday</span>
+                <span class="timing-hours">10:30 AM – 11:30 PM</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-section">
+            <div class="info-section-label">Rating Breakdown · 2,143 reviews</div>
+            <div style="background: var(--paper); border-radius: 12px; padding: 12px 14px;">
+              <div class="rating-bar-row">
+                <span class="rating-bar-num">5</span>
+                <div class="rating-bar-track"><div class="rating-bar-fill" style="width: 62%;"></div></div>
+                <span class="rating-bar-pct">62%</span>
+              </div>
+              <div class="rating-bar-row">
+                <span class="rating-bar-num">4</span>
+                <div class="rating-bar-track"><div class="rating-bar-fill" style="width: 24%;"></div></div>
+                <span class="rating-bar-pct">24%</span>
+              </div>
+              <div class="rating-bar-row">
+                <span class="rating-bar-num">3</span>
+                <div class="rating-bar-track"><div class="rating-bar-fill" style="width: 8%; background: var(--gold);"></div></div>
+                <span class="rating-bar-pct">8%</span>
+              </div>
+              <div class="rating-bar-row">
+                <span class="rating-bar-num">2</span>
+                <div class="rating-bar-track"><div class="rating-bar-fill" style="width: 4%; background: var(--gold);"></div></div>
+                <span class="rating-bar-pct">4%</span>
+              </div>
+              <div class="rating-bar-row">
+                <span class="rating-bar-num">1</span>
+                <div class="rating-bar-track"><div class="rating-bar-fill" style="width: 2%; background: var(--danger);"></div></div>
+                <span class="rating-bar-pct">2%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.3.2 alignment:</strong>
+  Cover image · name · cuisine · rating · delivery time · min order · info button with FSSAI · Scrollable category pills jump to menu section · Menu item: image · name · description · price · veg/non-veg · Add button · Out of stock greyed and not addable · Closed restaurant: banner with opening time · all Add buttons disabled · No-customisation item: direct add with toast · Special instructions per item: 100-char text field
+</div>
+
+<script>
+  // ── Menu Data — Meghana Foods ──
+  const menuData = {
+    bestsellers: [
+      { id: 'b1', name: 'Chicken Biryani (Boneless)', price: 320, oldPrice: null, isVeg: false, bestseller: true,
+        rating: 4.5, ratingCount: 1240, customisable: true,
+        desc: 'Aromatic basmati rice cooked dum-style with tender boneless chicken, signature Andhra spices, and fried onions. Served with raita and salan.',
+        img: 'img-biryani', emoji: '🍛' },
+      { id: 'b2', name: 'Mutton Biryani', price: 420, oldPrice: 480, isVeg: false, bestseller: true,
+        rating: 4.6, ratingCount: 980, customisable: true,
+        desc: 'Slow-cooked mutton biryani with hand-pounded spices, marinated overnight for that authentic Hyderabadi flavour.',
+        img: 'img-mutton', emoji: '🍖' },
+      { id: 'b3', name: 'Chicken 65', price: 240, oldPrice: null, isVeg: false, bestseller: true,
+        rating: 4.4, ratingCount: 856, customisable: false,
+        desc: 'Crispy fried chicken tossed in curry leaves, ginger, garlic, and red chilli. The signature Andhra starter.',
+        img: 'img-starter', emoji: '🍗' },
+      { id: 'b4', name: 'Andhra Chicken Curry', price: 290, oldPrice: null, isVeg: false, bestseller: true,
+        rating: 4.3, ratingCount: 624, customisable: false, outOfStock: true,
+        desc: 'Fiery Andhra-style chicken curry with red chillies, curry leaves, and freshly ground spices. Best with steamed rice or rotis.',
+        img: 'img-curry', emoji: '🍛' },
+    ],
+    biryanis: [
+      { id: 'br1', name: 'Chicken Biryani (Boneless)', price: 320, isVeg: false, bestseller: true, customisable: true,
+        rating: 4.5, ratingCount: 1240,
+        desc: 'Aromatic basmati rice cooked dum-style with tender boneless chicken pieces.', img: 'img-biryani', emoji: '🍛' },
+      { id: 'br2', name: 'Chicken Biryani (Bone)', price: 280, isVeg: false, customisable: true,
+        rating: 4.4, ratingCount: 720,
+        desc: 'Traditional bone-in chicken biryani with extra flavour from the bones.', img: 'img-biryani', emoji: '🍛' },
+      { id: 'br3', name: 'Mutton Biryani', price: 420, isVeg: false, bestseller: true, customisable: true,
+        rating: 4.6, ratingCount: 980,
+        desc: 'Slow-cooked mutton biryani with hand-pounded spices.', img: 'img-mutton', emoji: '🍖' },
+      { id: 'br4', name: 'Veg Biryani', price: 240, isVeg: true, customisable: true,
+        rating: 4.2, ratingCount: 412,
+        desc: 'Fragrant biryani with mixed vegetables, paneer, and aromatic spices.', img: 'img-veg', emoji: '🥘' },
+      { id: 'br5', name: 'Egg Biryani', price: 220, isVeg: false, customisable: false,
+        rating: 4.3, ratingCount: 380,
+        desc: 'Boiled eggs layered with biryani rice, perfect comfort food.', img: 'img-biryani', emoji: '🍛' },
+    ],
+    starters: [
+      { id: 's1', name: 'Chicken 65', price: 240, isVeg: false, bestseller: true, customisable: false,
+        rating: 4.4, ratingCount: 856,
+        desc: 'Crispy fried chicken tossed in curry leaves, ginger, garlic, and red chilli.', img: 'img-starter', emoji: '🍗' },
+      { id: 's2', name: 'Gobi 65', price: 180, isVeg: true, customisable: false,
+        rating: 4.1, ratingCount: 420,
+        desc: 'Cauliflower florets in a spicy Andhra-style batter, deep fried until crispy.', img: 'img-starter', emoji: '🥦' },
+      { id: 's3', name: 'Apollo Fish', price: 320, isVeg: false, customisable: false,
+        rating: 4.3, ratingCount: 290,
+        desc: 'Boneless fish marinated in spices and deep fried, tossed with curry leaves.', img: 'img-starter', emoji: '🐟' },
+    ],
+    curries: [
+      { id: 'c1', name: 'Andhra Chicken Curry', price: 290, isVeg: false, customisable: false, outOfStock: true,
+        rating: 4.3, ratingCount: 624,
+        desc: 'Fiery Andhra-style chicken curry with red chillies and curry leaves.', img: 'img-curry', emoji: '🍛' },
+      { id: 'c2', name: 'Hyderabadi Mutton Korma', price: 380, isVeg: false, customisable: false,
+        rating: 4.5, ratingCount: 510,
+        desc: 'Rich mutton korma in cashew and yogurt gravy, mild and aromatic.', img: 'img-curry', emoji: '🍖' },
+      { id: 'c3', name: 'Paneer Butter Masala', price: 240, isVeg: true, customisable: false,
+        rating: 4.2, ratingCount: 380,
+        desc: 'Paneer cubes simmered in tomato-based creamy gravy with butter and herbs.', img: 'img-veg', emoji: '🧀' },
+    ],
+    breads: [
+      { id: 'br_b1', name: 'Butter Naan', price: 50, isVeg: true, customisable: false,
+        rating: 4.4, ratingCount: 720,
+        desc: 'Soft tandoor-baked naan brushed with melted butter.', img: 'img-bread', emoji: '🫓' },
+      { id: 'br_b2', name: 'Tandoori Roti', price: 40, isVeg: true, customisable: false,
+        rating: 4.3, ratingCount: 540,
+        desc: 'Whole wheat roti baked in the tandoor, healthier than naan.', img: 'img-bread', emoji: '🫓' },
+    ],
+    desserts: [
+      { id: 'd1', name: 'Double Ka Meetha', price: 120, isVeg: true, customisable: false,
+        rating: 4.4, ratingCount: 280,
+        desc: 'Hyderabadi bread pudding soaked in cardamom-flavoured milk syrup.', img: 'img-dessert', emoji: '🍮' },
+      { id: 'd2', name: 'Qubani Ka Meetha', price: 140, isVeg: true, customisable: false, outOfStock: true,
+        rating: 4.5, ratingCount: 320,
+        desc: 'Sweet apricot dessert with cream and almonds, an Hyderabadi specialty.', img: 'img-dessert', emoji: '🍑' },
+    ],
+  };
+
+  // ── State ──
+  let activeScenario = 'default';
+  let cart = {}; // { itemId: qty }
+  let isClosed = false;
+  let showOosOnly = false;
+  let pendingScrollSection = null;
+
+  // ── Refs ──
+  const bodyScroll = document.getElementById('bodyScroll');
+  const closedBanner = document.getElementById('closedBanner');
+  const cartBar = document.getElementById('cartBar');
+  const cartCountEl = document.getElementById('cartCount');
+  const cartTotalEl = document.getElementById('cartTotal');
+  const sheetOverlay = document.getElementById('sheetOverlay');
+  const infoSheet = document.getElementById('infoSheet');
+  const sheetClose = document.getElementById('sheetClose');
+  const infoBtn = document.getElementById('infoBtn');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const categoryRow = document.getElementById('categoryRow');
+  const screenContent = document.getElementById('screenContent');
+  const toast = document.getElementById('toast');
+
+  // ── Toast ──
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Render menu item card ──
+  function renderItem(item, sectionKey) {
+    const inCart = cart[item.id] || 0;
+    const showOos = item.outOfStock;
+    const disabled = showOos || isClosed;
+
+    return `
+      <div class="menu-item ${disabled ? 'disabled' : ''}" data-item-id="${item.id}" data-section="${sectionKey}">
+        <div class="item-text">
+          <div class="item-row1">
+            <div class="item-dot ${item.isVeg ? 'veg' : 'nonveg'}"></div>
+            ${item.bestseller ? `
+              <div class="bestseller-tag">
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                BESTSELLER
+              </div>
+            ` : ''}
+          </div>
+          <div class="item-name">${item.name}</div>
+          <div class="item-price">
+            ₹${item.price}
+            ${item.oldPrice ? `<span class="strike">₹${item.oldPrice}</span>` : ''}
+          </div>
+          ${item.rating ? `
+            <div class="item-rating-row">
+              <div class="item-rating">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                ${item.rating}
+              </div>
+              <div class="item-rating-count">(${item.ratingCount})</div>
+            </div>
+          ` : ''}
+          <div class="item-desc">${item.desc}</div>
+          ${item.customisable && !disabled ? `
+            <div class="customisable-tag">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+              Customisable
+            </div>
+          ` : ''}
+
+          ${inCart > 0 && !disabled ? `
+            <button class="item-special-toggle" data-toggle-instructions="${item.id}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+              Add cooking instructions (optional)
+            </button>
+            <div class="item-special" id="special-${item.id}">
+              <div class="item-special-input-wrap">
+                <textarea class="item-special-input" data-special-id="${item.id}" placeholder="e.g. Less spicy, no onion..." maxlength="100"></textarea>
+                <div class="item-special-counter" data-counter-id="${item.id}">0 / 100</div>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+        <div class="item-image-col">
+          <div class="item-image ${item.img}">
+            ${item.emoji}
+            ${showOos ? `
+              <div class="oos-overlay">
+                <div class="oos-text">Out of stock</div>
+              </div>
+            ` : ''}
+          </div>
+          ${disabled ? `
+            <button class="add-btn" disabled>${showOos ? 'OOS' : 'CLOSED'}</button>
+          ` : (inCart > 0 ? `
+            <div class="qty-stepper">
+              <button class="qty-btn" data-qty-action="dec" data-item-id="${item.id}">−</button>
+              <span class="qty-value">${inCart}</span>
+              <button class="qty-btn" data-qty-action="inc" data-item-id="${item.id}">+</button>
+            </div>
+          ` : `
+            <button class="add-btn" data-add-id="${item.id}">ADD</button>
+          `)}
+          ${item.customisable && !disabled && inCart === 0 ? `
+            <div class="customise-tag">Customisable</div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAllItems() {
+    Object.keys(menuData).forEach(key => {
+      const container = document.getElementById('items-' + key);
+      if (container) {
+        container.innerHTML = menuData[key].map(item => renderItem(item, key)).join('');
+      }
+    });
+    attachItemListeners();
+    updateCartBar();
+  }
+
+  // ── Cart ──
+  function getAllItems() {
+    const all = [];
+    Object.values(menuData).forEach(arr => arr.forEach(item => {
+      if (!all.find(i => i.id === item.id)) all.push(item);
+    }));
+    return all;
+  }
+
+  function calcCart() {
+    const all = getAllItems();
+    let count = 0, total = 0;
+    Object.entries(cart).forEach(([id, qty]) => {
+      const item = all.find(i => i.id === id);
+      if (item) {
+        count += qty;
+        total += item.price * qty;
+      }
+    });
+    return { count, total };
+  }
+
+  function updateCartBar() {
+    const { count, total } = calcCart();
+    if (count > 0) {
+      cartBar.classList.add('visible');
+      cartCountEl.textContent = `${count} item${count === 1 ? '' : 's'}`;
+      cartTotalEl.textContent = `₹${total}`;
+    } else {
+      cartBar.classList.remove('visible');
+    }
+  }
+
+  function addItem(itemId) {
+    const all = getAllItems();
+    const item = all.find(i => i.id === itemId);
+    if (!item) return;
+
+    if (item.customisable) {
+      showToast('→ Customisation sheet (Sprint 2 · Screen 8)');
+      return;
+    }
+    cart[itemId] = (cart[itemId] || 0) + 1;
+    renderAllItems();
+    showToast(`${item.name} added to cart`, 'success');
+  }
+
+  function changeQty(itemId, delta) {
+    cart[itemId] = (cart[itemId] || 0) + delta;
+    if (cart[itemId] <= 0) delete cart[itemId];
+    renderAllItems();
+  }
+
+  // ── Item interactions ──
+  function attachItemListeners() {
+    document.querySelectorAll('[data-add-id]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        addItem(btn.getAttribute('data-add-id'));
+      });
+    });
+    document.querySelectorAll('[data-qty-action]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-item-id');
+        const action = btn.getAttribute('data-qty-action');
+        changeQty(id, action === 'inc' ? 1 : -1);
+      });
+    });
+    document.querySelectorAll('[data-toggle-instructions]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-toggle-instructions');
+        const panel = document.getElementById('special-' + id);
+        const isVisible = panel.classList.contains('visible');
+        panel.classList.toggle('visible');
+        btn.style.display = isVisible ? '' : 'none';
+        if (!isVisible) {
+          setTimeout(() => panel.querySelector('textarea').focus(), 50);
+        }
+      });
+    });
+    document.querySelectorAll('[data-special-id]').forEach(input => {
+      input.addEventListener('input', (e) => {
+        const id = e.target.getAttribute('data-special-id');
+        const counter = document.querySelector(`[data-counter-id="${id}"]`);
+        const len = e.target.value.length;
+        counter.textContent = `${len} / 100`;
+        counter.className = 'item-special-counter' +
+          (len >= 100 ? ' error' : len >= 80 ? ' warn' : '');
+      });
+    });
+  }
+
+  // ── Category pills ──
+  categoryRow.addEventListener('click', (e) => {
+    const pill = e.target.closest('.cat-pill');
+    if (!pill) return;
+    document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+
+    const section = pill.getAttribute('data-section');
+    const target = document.getElementById('section-' + section);
+    if (target) {
+      // Calculate position with sticky header offset
+      const top = target.offsetTop - 60;
+      bodyScroll.scrollTo({ top, behavior: 'smooth' });
+    }
+  });
+
+  // Auto-update active pill on scroll
+  bodyScroll.addEventListener('scroll', () => {
+    const sections = ['bestsellers', 'biryanis', 'starters', 'curries', 'breads', 'desserts'];
+    let currentSection = sections[0];
+    const scrollTop = bodyScroll.scrollTop;
+    sections.forEach(key => {
+      const el = document.getElementById('section-' + key);
+      if (el && el.offsetTop - 100 <= scrollTop) currentSection = key;
+    });
+    document.querySelectorAll('.cat-pill').forEach(p => {
+      p.classList.toggle('active', p.getAttribute('data-section') === currentSection);
+    });
+    // Scroll active pill into view
+    const activePill = document.querySelector('.cat-pill.active');
+    if (activePill) {
+      const pillRect = activePill.getBoundingClientRect();
+      const rowRect = categoryRow.getBoundingClientRect();
+      if (pillRect.left < rowRect.left || pillRect.right > rowRect.right) {
+        activePill.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      }
+    }
+  });
+
+  // ── Top action buttons ──
+  document.getElementById('backBtn').addEventListener('click', () => {
+    showToast('← Back to Restaurant List');
+  });
+  document.getElementById('shareBtn').addEventListener('click', () => {
+    showToast('Share sheet opens here');
+  });
+  document.getElementById('searchBtn').addEventListener('click', () => {
+    showToast('Search within menu — opens here');
+  });
+  document.getElementById('favBtn').addEventListener('click', (e) => {
+    const heart = e.currentTarget.querySelector('svg path');
+    const isActive = e.currentTarget.classList.toggle('active-fav');
+    if (isActive) {
+      e.currentTarget.style.color = 'var(--danger)';
+      heart.setAttribute('fill', 'currentColor');
+      showToast('Added to favourites', 'success');
+    } else {
+      e.currentTarget.style.color = '';
+      heart.setAttribute('fill', 'none');
+      showToast('Removed from favourites');
+    }
+  });
+
+  // ── Cart bar tap ──
+  cartBar.addEventListener('click', () => {
+    showToast('→ Cart screen (Screen 9)');
+  });
+
+  // ── FSSAI info sheet ──
+  function openInfoSheet() {
+    sheetOverlay.classList.add('active');
+    infoSheet.classList.add('active');
+  }
+  function closeInfoSheet() {
+    sheetOverlay.classList.remove('active');
+    infoSheet.classList.remove('active');
+  }
+  infoBtn.addEventListener('click', openInfoSheet);
+  sheetOverlay.addEventListener('click', closeInfoSheet);
+  sheetClose.addEventListener('click', closeInfoSheet);
+
+  // Reviews link
+  document.querySelectorAll('.info-link').forEach(link => {
+    if (link.id !== 'infoBtn') {
+      link.addEventListener('click', () => {
+        showToast('Reviews section opens here');
+      });
+    }
+  });
+
+  // ── Tab bar ──
+  document.querySelectorAll('.tab-item').forEach((tab, i) => {
+    tab.addEventListener('click', () => {
+      const labels = ['Home', 'Orders', 'Profile'];
+      if (i !== 0) showToast(`${labels[i]} tab — Sprint 6`);
+    });
+  });
+
+  // ── Skeleton ──
+  function renderSkeleton() {
+    let html = `
+      <div style="position:relative; height: 200px;" class="skeleton"></div>
+      <div style="margin: -28px 12px 0; background: white; border-radius: 20px; padding: 18px; box-shadow: 0 8px 24px rgba(0,29,47,0.08); position: relative; z-index: 5;">
+        <div class="skeleton" style="height: 22px; width: 60%; margin-bottom: 10px;"></div>
+        <div class="skeleton" style="height: 14px; width: 80%; margin-bottom: 16px;"></div>
+        <div class="skeleton" style="height: 40px; border-radius: 8px;"></div>
+      </div>
+      <div style="padding: 18px 16px; display:flex; gap:8px;">
+        ${[1,2,3,4].map(() => `<div class="skeleton" style="height: 36px; width: 90px; border-radius: 100px;"></div>`).join('')}
+      </div>
+      <div style="padding: 0 16px;">
+        ${[1,2,3].map(() => `
+          <div style="background: white; border-radius: 16px; padding: 14px; margin-bottom: 10px; display: flex; gap: 12px;">
+            <div style="flex: 1;">
+              <div class="skeleton" style="height: 16px; width: 80px; margin-bottom: 8px;"></div>
+              <div class="skeleton" style="height: 16px; width: 60%; margin-bottom: 8px;"></div>
+              <div class="skeleton" style="height: 12px; width: 40px; margin-bottom: 8px;"></div>
+              <div class="skeleton" style="height: 12px; width: 90%; margin-bottom: 4px;"></div>
+              <div class="skeleton" style="height: 12px; width: 70%;"></div>
+            </div>
+            <div class="skeleton" style="width: 110px; height: 110px; flex-shrink: 0; border-radius: 12px;"></div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    screenContent.innerHTML = html;
+  }
+
+  // ── Scenarios ──
+  function reset() {
+    cart = {};
+    isClosed = false;
+    closedBanner.style.display = 'none';
+    closeInfoSheet();
+    cartBar.classList.remove('visible');
+    document.getElementById('favBtn').classList.remove('active-fav');
+    document.getElementById('favBtn').style.color = '';
+    bodyScroll.scrollTop = 0;
+
+    // Reset Out of Stock state on items in case it was forced
+    Object.values(menuData).forEach(arr => arr.forEach(item => {
+      if (item._origOos !== undefined) {
+        item.outOfStock = item._origOos;
+        delete item._origOos;
+      }
+    }));
+  }
+
+  function rebuildScreenIfNeeded() {
+    // If we replaced screenContent for skeleton, restore the original layout
+    if (!document.getElementById('infoCard')) {
+      location.reload(); // simplest path — re-init scenario clean
+    }
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      renderAllItems();
+    }
+    else if (scenario === 'items-added') {
+      // Add a couple of items to the cart
+      cart = { 'b1': 1, 's1': 1 }; // Chicken Biryani + Chicken 65 = 320 + 240 = 560
+      renderAllItems();
+      setTimeout(() => {
+        showToast('Cart populated with 2 items', 'success');
+      }, 200);
+    }
+    else if (scenario === 'customisable') {
+      renderAllItems();
+      setTimeout(() => {
+        // Auto-tap a customisable item's Add button
+        const addBtn = document.querySelector('[data-add-id="b1"]');
+        if (addBtn) addBtn.click();
+      }, 600);
+    }
+    else if (scenario === 'oos') {
+      renderAllItems();
+      setTimeout(() => {
+        // Scroll to bestsellers where OOS items are visible
+        const target = document.getElementById('section-bestsellers');
+        if (target) bodyScroll.scrollTo({ top: target.offsetTop - 60, behavior: 'smooth' });
+      }, 200);
+      setTimeout(() => {
+        showToast('Some items are out of stock');
+      }, 800);
+    }
+    else if (scenario === 'closed') {
+      isClosed = true;
+      closedBanner.style.display = '';
+      renderAllItems();
+      setTimeout(() => {
+        showToast('You can browse the menu but cannot order');
+      }, 400);
+    }
+    else if (scenario === 'instructions') {
+      cart = { 'br_b1': 1 }; // Butter Naan, no customisation = direct add
+      renderAllItems();
+      setTimeout(() => {
+        // Scroll to breads
+        const target = document.getElementById('section-breads');
+        if (target) bodyScroll.scrollTo({ top: target.offsetTop - 60, behavior: 'smooth' });
+      }, 200);
+      setTimeout(() => {
+        // Tap the instructions toggle for that item
+        const toggle = document.querySelector('[data-toggle-instructions="br_b1"]');
+        if (toggle) toggle.click();
+      }, 900);
+    }
+    else if (scenario === 'info-sheet') {
+      renderAllItems();
+      setTimeout(() => {
+        openInfoSheet();
+      }, 400);
+    }
+    else if (scenario === 'loading') {
+      renderSkeleton();
+      // After a few seconds, automatically rebuild screen
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      // If the previous scenario was 'loading', rebuild the original screen first
+      if (activeScenario === 'loading' && btn.dataset.scenario !== 'loading') {
+        location.reload();
+        return;
+      }
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    if (activeBtn.dataset.scenario === 'loading') {
+      runScenario('loading');
+    } else {
+      // Reload to clean state, then keep selected scenario
+      const scenario = activeBtn.dataset.scenario;
+      reset();
+      runScenario(scenario);
+    }
+  });
+
+  // ── Init ──
+  runScenario('default');
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S03 — Delivery Slot Picker</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* ── Top nav ── */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 14px;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 5;
+  }
+  .top-nav-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 14px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .icon-btn:hover { background: var(--mist); }
+  .top-nav-text { flex: 1; min-width: 0; }
+  .top-nav-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .top-nav-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .top-nav-sub strong { color: var(--ink); font-weight: 600; }
+
+  /* Mode toggle (segmented) */
+  .mode-toggle {
+    display: flex;
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 4px;
+    gap: 2px;
+  }
+  .mode-pill {
+    flex: 1;
+    padding: 11px 10px;
+    text-align: center;
+    border-radius: 9px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--slate);
+    transition: all 0.18s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .mode-pill:active { transform: scale(0.98); }
+  .mode-pill.active {
+    background: white;
+    color: var(--ink);
+    box-shadow: 0 2px 8px rgba(0,29,47,0.10);
+  }
+  .mode-pill svg { color: var(--slate); }
+  .mode-pill.active svg { color: var(--forest); }
+
+  /* ── Body scroll ── */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 0 0 200px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* ────────────── INSTANT PANEL ────────────── */
+  .instant-panel {
+    display: none;
+    flex-direction: column;
+  }
+  .instant-panel.active { display: flex; }
+
+  .instant-hero {
+    background: linear-gradient(180deg, var(--forest) 0%, var(--pine) 100%);
+    padding: 32px 20px 28px;
+    text-align: center;
+    color: white;
+    position: relative;
+    overflow: hidden;
+  }
+  .instant-hero::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 180px; height: 180px;
+    background: rgba(146,202,175,0.4);
+    border-radius: 50%;
+    filter: blur(40px);
+  }
+  .instant-hero::after {
+    content: '';
+    position: absolute;
+    bottom: -30px; left: -30px;
+    width: 140px; height: 140px;
+    background: rgba(255,192,31,0.3);
+    border-radius: 50%;
+    filter: blur(40px);
+  }
+  .instant-bolt-circle {
+    width: 96px; height: 96px;
+    background: var(--amber);
+    border-radius: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink);
+    margin-bottom: 16px;
+    position: relative;
+    z-index: 2;
+    box-shadow: 0 12px 30px rgba(255,192,31,0.30);
+  }
+  .instant-bolt-circle::before, .instant-bolt-circle::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border: 2px solid rgba(255,192,31,0.4);
+    border-radius: 32px;
+    animation: pulseRing 2s ease-out infinite;
+  }
+  .instant-bolt-circle::after { animation-delay: 1s; }
+  @keyframes pulseRing {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+
+  .instant-eta-label {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 6px;
+    position: relative;
+    z-index: 2;
+  }
+  .instant-eta-value {
+    font-family: 'Fraunces', serif;
+    font-size: 42px;
+    font-weight: 500;
+    line-height: 1.05;
+    margin-bottom: 8px;
+    position: relative;
+    z-index: 2;
+    letter-spacing: -0.02em;
+  }
+  .instant-eta-value strong { color: var(--amber); font-weight: 600; }
+  .instant-eta-sub {
+    font-size: 14px;
+    color: rgba(255,255,255,0.85);
+    position: relative;
+    z-index: 2;
+  }
+  .instant-eta-sub strong { color: white; font-weight: 600; }
+
+  /* Peak banner inside instant hero */
+  .peak-banner {
+    background: var(--gold);
+    color: white;
+    padding: 8px 14px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    position: relative;
+    z-index: 2;
+    box-shadow: 0 4px 12px rgba(222,152,13,0.30);
+  }
+
+  /* Instant features grid */
+  .instant-features {
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .feature-card {
+    background: white;
+    border-radius: 14px;
+    padding: 14px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .feature-icon {
+    width: 40px; height: 40px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .feature-icon.green {
+    background: var(--frost);
+    color: var(--forest);
+  }
+  .feature-icon.amber {
+    background: #FFF8E1;
+    color: var(--gold);
+  }
+  .feature-icon.steel {
+    background: #E0F1FA;
+    color: var(--steel);
+  }
+  .feature-text { flex: 1; }
+  .feature-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+  .feature-sub {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.4;
+  }
+  .feature-sub strong { color: var(--ink); font-weight: 600; }
+
+  /* ────────────── SCHEDULE PANEL ────────────── */
+  .schedule-panel {
+    display: none;
+    flex-direction: column;
+  }
+  .schedule-panel.active { display: flex; }
+
+  /* Date row (sticky) */
+  .date-row-wrap {
+    background: white;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--mist);
+    position: sticky;
+    top: 0;
+    z-index: 4;
+  }
+  .date-row {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 0 16px;
+  }
+  .date-row::-webkit-scrollbar { display: none; }
+  .date-card {
+    flex-shrink: 0;
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    padding: 10px 14px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.18s;
+    min-width: 76px;
+    position: relative;
+  }
+  .date-card:active { transform: scale(0.97); }
+  .date-card:hover:not(.active) { border-color: var(--slate); }
+  .date-card.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.20);
+  }
+  .date-card.full {
+    opacity: 0.5;
+  }
+  .date-day-label {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .date-card.active .date-day-label { color: rgba(255,255,255,0.7); }
+  .date-num {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+  .date-card.active .date-num { color: white; }
+  .date-month {
+    font-size: 9px;
+    color: var(--slate);
+    margin-top: 2px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .date-card.active .date-month { color: rgba(255,255,255,0.6); }
+
+  .date-availability-dot {
+    position: absolute;
+    top: 4px; right: 4px;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+  }
+  .date-availability-dot.fast { background: var(--gold); }
+  .date-availability-dot.full { background: var(--danger); }
+
+  /* Slot section */
+  .slot-section {
+    padding: 16px;
+  }
+  .slot-section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .slot-section-title {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .slot-section-title em { color: var(--forest); font-style: italic; }
+  .slot-section-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+
+  /* Slot legend */
+  .slot-legend {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    background: white;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    font-size: 10px;
+    color: var(--slate);
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 4px;
+  }
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid var(--mist);
+    background: white;
+  }
+  .legend-dot.fast { border-color: var(--gold); background: var(--gold); }
+  .legend-dot.full { border-color: var(--danger); background: var(--danger); }
+
+  /* Slot grid */
+  .slot-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .slot-cell {
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    padding: 12px 10px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .slot-cell:active:not(.disabled):not(.selected) { transform: scale(0.97); }
+  .slot-cell:hover:not(.disabled):not(.selected) { border-color: var(--slate); }
+
+  .slot-cell.selected {
+    background: var(--ink);
+    border-color: var(--ink);
+    box-shadow: 0 4px 12px rgba(0,29,47,0.20);
+  }
+  .slot-cell.fast {
+    border-color: var(--gold);
+    background: #FFF8E1;
+  }
+  .slot-cell.fast.selected {
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  .slot-cell.full {
+    background: #fef2f2;
+    border-color: #fecaca;
+    cursor: not-allowed;
+    pointer-events: none;
+    opacity: 0.7;
+  }
+  .slot-cell.past {
+    background: var(--paper);
+    border-color: var(--mist);
+    cursor: not-allowed;
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  .slot-time {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .slot-cell.selected .slot-time { color: white; }
+  .slot-status {
+    font-size: 9.5px;
+    color: var(--slate);
+    letter-spacing: 0.04em;
+    font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    gap: 3px;
+  }
+  .slot-status.available { color: var(--forest); }
+  .slot-status.fast { color: var(--gold); font-weight: 700; }
+  .slot-status.full { color: var(--danger); font-weight: 700; }
+  .slot-status.past { color: var(--slate); }
+  .slot-cell.selected .slot-status { color: rgba(255,255,255,0.85); }
+
+  .slot-fee-info {
+    font-size: 9px;
+    color: var(--slate);
+    margin-top: 4px;
+    font-style: italic;
+  }
+  .slot-cell.selected .slot-fee-info { color: rgba(255,255,255,0.5); }
+
+  /* No slots empty */
+  .no-slots {
+    background: white;
+    border-radius: 14px;
+    padding: 32px 24px;
+    text-align: center;
+    border: 1px dashed var(--mist);
+  }
+  .no-slots-icon {
+    width: 64px; height: 64px;
+    background: var(--paper);
+    border-radius: 18px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--slate);
+    margin-bottom: 12px;
+  }
+  .no-slots-title {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .no-slots-desc {
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.5;
+    margin-bottom: 16px;
+  }
+  .no-slots-btn {
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* Cancellation policy */
+  .policy-card {
+    margin: 16px 16px 0;
+    background: white;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex; align-items: flex-start; gap: 10px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .policy-icon {
+    width: 24px; height: 24px;
+    color: var(--steel);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .policy-text {
+    flex: 1;
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.5;
+  }
+  .policy-text strong { color: var(--ink); font-weight: 600; }
+  .policy-text a {
+    color: var(--steel);
+    text-decoration: underline;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* ── Sticky bottom action bar ── */
+  .action-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    padding: 12px 16px 24px;
+    border-top: 1px solid var(--mist);
+    box-shadow: 0 -8px 24px rgba(0,29,47,0.06);
+    z-index: 10;
+  }
+  .action-selected {
+    background: var(--frost);
+    border: 1px dashed var(--sage);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+  }
+  .action-selected.visible { display: flex; }
+  .action-selected-icon {
+    width: 32px; height: 32px;
+    background: var(--forest);
+    color: white;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .action-selected-text { flex: 1; }
+  .action-selected-label {
+    font-size: 10px;
+    color: var(--pine);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .action-selected-value {
+    font-size: 13px;
+    color: var(--pine);
+    font-weight: 700;
+    margin-top: 1px;
+  }
+
+  .confirm-btn {
+    width: 100%;
+    height: 52px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.20);
+    transition: all 0.18s;
+  }
+  .confirm-btn:active:not(:disabled) { transform: scale(0.98); }
+  .confirm-btn:disabled {
+    background: var(--mist);
+    color: var(--slate);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 110px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Delivery Slot Picker</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 3 · Screen 17 of 20 · Grocery Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.4.2</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="instant">⚡ Instant (Default)</button>
+    <button class="scenario-btn" data-scenario="schedule-today">📅 Schedule Today</button>
+    <button class="scenario-btn" data-scenario="tomorrow-picked">⚡ Tomorrow Picked</button>
+    <button class="scenario-btn warn" data-scenario="fast-filling">🔥 Fast Filling</button>
+    <button class="scenario-btn danger" data-scenario="full-day">🚫 Full Day</button>
+    <button class="scenario-btn" data-scenario="late-day">🌙 Day 5 (Sat)</button>
+    <button class="scenario-btn warn" data-scenario="peak-instant">⚡ Peak Demand</button>
+    <button class="scenario-btn danger" data-scenario="no-slots">❌ No Slots</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="icon-btn" id="backBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </div>
+          <div class="top-nav-text">
+            <div class="top-nav-title">Choose delivery time</div>
+            <div class="top-nav-sub">to <strong>Koramangala 1st Block</strong></div>
+          </div>
+          <div class="icon-btn" id="closeBtn" title="Close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Mode toggle -->
+        <div class="mode-toggle">
+          <button class="mode-pill active" data-mode="instant">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+            Instant
+          </button>
+          <button class="mode-pill" data-mode="schedule">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            Schedule
+          </button>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- ════════ INSTANT PANEL ════════ -->
+        <div class="instant-panel active" id="instantPanel">
+
+          <div class="instant-hero">
+            <div class="instant-bolt-circle">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+            </div>
+            <div class="instant-eta-label">DELIVERY IN</div>
+            <div class="instant-eta-value" id="instantEta"><strong>20–25 min</strong></div>
+            <div class="instant-eta-sub" id="instantSub">to <strong>Koramangala 1st Block</strong> · No extra charge</div>
+            <div class="peak-banner" id="peakBanner" style="display:none;">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span>PEAK DEMAND · DELIVERY DELAYED</span>
+            </div>
+          </div>
+
+          <div class="instant-features">
+            <div class="feature-card">
+              <div class="feature-icon green">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div class="feature-text">
+                <div class="feature-title">Free delivery</div>
+                <div class="feature-sub">Above ₹499 · You're in. Saves <strong>₹25</strong></div>
+              </div>
+            </div>
+            <div class="feature-card">
+              <div class="feature-icon amber">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="1" y="3" width="15" height="13" rx="2"/>
+                  <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+                  <circle cx="5.5" cy="18.5" r="2.5"/>
+                  <circle cx="18.5" cy="18.5" r="2.5"/>
+                </svg>
+              </div>
+              <div class="feature-text">
+                <div class="feature-title">Tracked delivery</div>
+                <div class="feature-sub">Live updates from packing to your door</div>
+              </div>
+            </div>
+            <div class="feature-card">
+              <div class="feature-icon steel">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="2" x2="12" y2="22"/>
+                  <line x1="5" y1="5" x2="19" y2="19"/>
+                  <line x1="19" y1="5" x2="5" y2="19"/>
+                </svg>
+              </div>
+              <div class="feature-text">
+                <div class="feature-title">Cold-chain delivery</div>
+                <div class="feature-sub">All temperature-sensitive items kept fresh</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="policy-card">
+            <div class="policy-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="16" x2="12" y2="12"/>
+                <line x1="12" y1="8" x2="12.01" y2="8"/>
+              </svg>
+            </div>
+            <div class="policy-text">
+              <strong>How instant works:</strong> We pack from our nearby dark store and a partner heads to you. ETA varies with demand and is updated live. <a href="#">Learn more</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- ════════ SCHEDULE PANEL ════════ -->
+        <div class="schedule-panel" id="schedulePanel">
+
+          <!-- Date row sticky -->
+          <div class="date-row-wrap">
+            <div class="date-row" id="dateRow"></div>
+          </div>
+
+          <div class="slot-section">
+
+            <div class="slot-section-header">
+              <div>
+                <div class="slot-section-title" id="slotSectionTitle">Slots for <em>Today</em></div>
+                <div class="slot-section-sub" id="slotSectionSub">Tap a 1-hour window that works for you</div>
+              </div>
+            </div>
+
+            <div class="slot-legend">
+              <div class="legend-item">
+                <span class="legend-dot"></span>
+                <span>Available</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot fast"></span>
+                <span>Fast filling</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot full"></span>
+                <span>Full</span>
+              </div>
+              <div class="legend-item">
+                <span style="color:var(--slate);">⊘</span>
+                <span>Past / Unavailable</span>
+              </div>
+            </div>
+
+            <div class="slot-grid" id="slotGrid"></div>
+
+            <div class="no-slots" id="noSlots" style="display:none;">
+              <div class="no-slots-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+                </svg>
+              </div>
+              <div class="no-slots-title" id="noSlotsTitle">No slots available</div>
+              <div class="no-slots-desc" id="noSlotsDesc">All slots for this day are fully booked. Try a different day or switch to instant delivery.</div>
+              <button class="no-slots-btn" id="switchInstantBtn">Switch to Instant</button>
+            </div>
+          </div>
+
+          <div class="policy-card">
+            <div class="policy-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="16" x2="12" y2="12"/>
+                <line x1="12" y1="8" x2="12.01" y2="8"/>
+              </svg>
+            </div>
+            <div class="policy-text">
+              <strong>Schedule policy:</strong> You can book a slot up to <strong>7 days</strong> in advance. Cancel for free up to 1 hour before your slot. <a href="#">Read more</a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sticky bottom action -->
+      <div class="action-bar">
+        <div class="action-selected" id="actionSelected">
+          <div class="action-selected-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <div class="action-selected-text">
+            <div class="action-selected-label" id="actionSelectedLabel">SELECTED</div>
+            <div class="action-selected-value" id="actionSelectedValue">Instant · 20–25 min</div>
+          </div>
+        </div>
+        <button class="confirm-btn" id="confirmBtn">
+          <span id="confirmLabel">Confirm Slot</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.4.2 alignment:</strong>
+  <strong>Instant delivery default</strong>, 20–60 min depending on demand · <strong>Scheduled delivery</strong> 1-hour slots, up to <strong>7 days in advance</strong> · Slot availability: <strong>Fast Filling amber, Full red and unselectable</strong> · Cancellation policy disclosed · Switch easily between instant and scheduled
+</div>
+
+<script>
+  // ── Date data ──
+  const today = new Date(2026, 3, 27); // Mon 27 Apr 2026
+  const dayLabels = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const monthLabels = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+
+  function generateDates() {
+    const dates = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() + i);
+      dates.push({
+        index: i,
+        day: dayLabels[d.getDay()],
+        dayNum: d.getDate(),
+        month: monthLabels[d.getMonth()],
+        label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : `${dayLabels[d.getDay()][0]+dayLabels[d.getDay()].slice(1).toLowerCase()}, ${d.getDate()} ${monthLabels[d.getMonth()][0]+monthLabels[d.getMonth()].slice(1).toLowerCase()}`,
+      });
+    }
+    return dates;
+  }
+
+  // ── Slot generators ──
+  // 1-hour slots from 7 AM to 10 PM (15 slots)
+  function formatHour(h) {
+    if (h === 0) return '12 AM';
+    if (h < 12) return `${h} AM`;
+    if (h === 12) return '12 PM';
+    return `${h - 12} PM`;
+  }
+  function generateSlots(dayIndex, scenario) {
+    const slots = [];
+    const now = 9; // current hour for "today" simulation = 9 AM
+    for (let h = 7; h <= 21; h++) {
+      const time = `${formatHour(h)} – ${formatHour(h + 1)}`;
+      let status = 'available';
+
+      if (dayIndex === 0 && h <= now) {
+        status = 'past';
+      } else {
+        // Scenario-specific
+        if (scenario === 'full-day' && dayIndex === 1) {
+          // Tomorrow all slots full
+          status = h % 5 === 4 ? 'fast' : 'full';
+        } else if (scenario === 'no-slots') {
+          // All days full
+          status = 'full';
+        } else if (scenario === 'fast-filling') {
+          // Many fast filling slots today
+          if (h === 11 || h === 12 || h === 17 || h === 18) status = 'fast';
+          else if (h === 13 || h === 19) status = 'full';
+        } else {
+          // Default — sprinkle states
+          if (dayIndex === 0) {
+            if (h === 11 || h === 18) status = 'fast';
+            if (h === 12) status = 'full';
+          } else if (dayIndex === 1) {
+            if (h === 9 || h === 19) status = 'fast';
+            if (h === 13 || h === 14) status = 'full';
+          } else if (dayIndex === 5) {
+            // Saturday — mix
+            if (h === 8 || h === 9 || h === 10) status = 'fast';
+            if (h === 11 || h === 12 || h === 13) status = 'full';
+          } else {
+            if (h === 12 || h === 19) status = 'fast';
+            if (h === 14) status = 'full';
+          }
+        }
+      }
+      slots.push({ time, status, hour: h });
+    }
+    return slots;
+  }
+
+  // ── State ──
+  let activeScenario = 'instant';
+  let mode = 'instant';
+  let selectedDayIndex = 0;
+  let selectedSlot = null;
+
+  // ── Refs ──
+  const instantPanel = document.getElementById('instantPanel');
+  const schedulePanel = document.getElementById('schedulePanel');
+  const dateRow = document.getElementById('dateRow');
+  const slotGrid = document.getElementById('slotGrid');
+  const noSlots = document.getElementById('noSlots');
+  const noSlotsTitle = document.getElementById('noSlotsTitle');
+  const noSlotsDesc = document.getElementById('noSlotsDesc');
+  const slotSectionTitle = document.getElementById('slotSectionTitle');
+  const slotSectionSub = document.getElementById('slotSectionSub');
+  const peakBanner = document.getElementById('peakBanner');
+  const instantEta = document.getElementById('instantEta');
+  const instantSub = document.getElementById('instantSub');
+  const actionSelected = document.getElementById('actionSelected');
+  const actionSelectedLabel = document.getElementById('actionSelectedLabel');
+  const actionSelectedValue = document.getElementById('actionSelectedValue');
+  const confirmBtn = document.getElementById('confirmBtn');
+  const confirmLabel = document.getElementById('confirmLabel');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Render dates ──
+  function renderDates() {
+    const dates = generateDates();
+    dateRow.innerHTML = dates.map(d => {
+      // Compute availability indicator: any fast filling? full only?
+      const slots = generateSlots(d.index, activeScenario);
+      const allFull = slots.every(s => s.status === 'full' || s.status === 'past');
+      const anyFast = slots.some(s => s.status === 'fast');
+      const isFull = activeScenario === 'no-slots' || (activeScenario === 'full-day' && d.index === 1);
+
+      let dotHtml = '';
+      if (isFull || allFull) {
+        dotHtml = '<span class="date-availability-dot full"></span>';
+      } else if (anyFast) {
+        dotHtml = '<span class="date-availability-dot fast"></span>';
+      }
+
+      return `
+        <div class="date-card ${d.index === selectedDayIndex ? 'active' : ''} ${(isFull || allFull) ? 'full' : ''}" data-day-index="${d.index}">
+          ${dotHtml}
+          <div class="date-day-label">${d.index === 0 ? 'Today' : d.index === 1 ? 'Tomorrow' : d.day}</div>
+          <div class="date-num">${d.dayNum}</div>
+          <div class="date-month">${d.month}</div>
+        </div>
+      `;
+    }).join('');
+
+    document.querySelectorAll('.date-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const idx = parseInt(card.getAttribute('data-day-index'));
+        selectedDayIndex = idx;
+        selectedSlot = null;
+        renderDates();
+        renderSlots();
+        updateActionBar();
+      });
+    });
+  }
+
+  // ── Render slots ──
+  function renderSlots() {
+    const slots = generateSlots(selectedDayIndex, activeScenario);
+    const dates = generateDates();
+    const dayLabel = dates[selectedDayIndex].label;
+
+    // Update title
+    if (selectedDayIndex === 0) {
+      slotSectionTitle.innerHTML = `Slots for <em>Today</em>`;
+    } else if (selectedDayIndex === 1) {
+      slotSectionTitle.innerHTML = `Slots for <em>Tomorrow</em>`;
+    } else {
+      slotSectionTitle.innerHTML = `Slots for <em>${dayLabel}</em>`;
+    }
+    slotSectionSub.textContent = `Tap a 1-hour window that works for you`;
+
+    // Check if all full
+    const allFull = slots.every(s => s.status === 'full' || s.status === 'past');
+    const isFullDayScenario = (activeScenario === 'full-day' && selectedDayIndex === 1) || activeScenario === 'no-slots';
+
+    if (allFull || isFullDayScenario) {
+      slotGrid.style.display = 'none';
+      noSlots.style.display = 'block';
+      if (activeScenario === 'no-slots') {
+        noSlotsTitle.textContent = 'All slots fully booked';
+        noSlotsDesc.textContent = 'No slots available across the next 7 days. Switch to instant delivery to get your order in 20-25 minutes.';
+      } else {
+        noSlotsTitle.textContent = 'No slots available';
+        noSlotsDesc.textContent = 'All slots for this day are fully booked. Try a different day or switch to instant delivery.';
+      }
+      return;
+    }
+
+    slotGrid.style.display = 'grid';
+    noSlots.style.display = 'none';
+
+    slotGrid.innerHTML = slots.map((s, i) => {
+      const isSelected = selectedSlot && selectedSlot.dayIndex === selectedDayIndex && selectedSlot.hour === s.hour;
+      let statusText = '';
+      let statusIcon = '';
+      switch (s.status) {
+        case 'available':
+          statusText = 'Available';
+          statusIcon = '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+          break;
+        case 'fast':
+          statusText = 'Fast filling';
+          statusIcon = '<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
+          break;
+        case 'full':
+          statusText = 'Full';
+          break;
+        case 'past':
+          statusText = 'Past';
+          break;
+      }
+      return `
+        <div class="slot-cell ${s.status} ${isSelected ? 'selected' : ''}" data-hour="${s.hour}">
+          <div class="slot-time">${s.time}</div>
+          <div class="slot-status ${s.status}">${statusIcon} ${statusText}</div>
+          ${s.status === 'fast' ? `<div class="slot-fee-info">Limited capacity</div>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    document.querySelectorAll('.slot-cell:not(.full):not(.past)').forEach(cell => {
+      cell.addEventListener('click', () => {
+        const hour = parseInt(cell.getAttribute('data-hour'));
+        const slot = slots.find(s => s.hour === hour);
+        selectedSlot = { dayIndex: selectedDayIndex, hour, time: slot.time, label: dayLabel };
+        renderSlots();
+        updateActionBar();
+        showToast(`Slot ${slot.time}, ${dayLabel} selected`, 'success');
+      });
+    });
+  }
+
+  // ── Mode switching ──
+  function setMode(newMode) {
+    mode = newMode;
+    document.querySelectorAll('.mode-pill').forEach(p => p.classList.toggle('active', p.dataset.mode === newMode));
+    if (newMode === 'instant') {
+      instantPanel.classList.add('active');
+      schedulePanel.classList.remove('active');
+    } else {
+      instantPanel.classList.remove('active');
+      schedulePanel.classList.add('active');
+      renderDates();
+      renderSlots();
+    }
+    updateActionBar();
+    bodyScroll.scrollTop = 0;
+  }
+
+  document.querySelectorAll('.mode-pill').forEach(pill => {
+    pill.addEventListener('click', () => setMode(pill.dataset.mode));
+  });
+
+  // ── Action bar ──
+  function updateActionBar() {
+    if (mode === 'instant') {
+      const isPeak = activeScenario === 'peak-instant';
+      actionSelected.classList.add('visible');
+      actionSelectedLabel.textContent = 'INSTANT DELIVERY';
+      actionSelectedValue.textContent = isPeak ? 'Instant · 45–60 min' : 'Instant · 20–25 min';
+      confirmLabel.textContent = 'Confirm Instant';
+      confirmBtn.disabled = false;
+    } else {
+      // schedule
+      if (selectedSlot) {
+        actionSelected.classList.add('visible');
+        actionSelectedLabel.textContent = 'SCHEDULED FOR';
+        actionSelectedValue.textContent = `${selectedSlot.label} · ${selectedSlot.time}`;
+        confirmLabel.textContent = 'Confirm Slot';
+        confirmBtn.disabled = false;
+      } else {
+        actionSelected.classList.remove('visible');
+        confirmLabel.textContent = 'Pick a slot to continue';
+        confirmBtn.disabled = true;
+      }
+    }
+  }
+
+  // ── Confirm ──
+  confirmBtn.addEventListener('click', () => {
+    if (confirmBtn.disabled) return;
+    if (mode === 'instant') {
+      showToast('→ Continuing to checkout with Instant delivery', 'success');
+    } else {
+      showToast(`→ Continuing to checkout with slot ${selectedSlot.time}, ${selectedSlot.label}`, 'success');
+    }
+  });
+
+  // ── Top buttons ──
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back'));
+  document.getElementById('closeBtn').addEventListener('click', () => showToast('Slot picker closed'));
+
+  // No slots: switch to instant
+  document.getElementById('switchInstantBtn').addEventListener('click', () => {
+    setMode('instant');
+    showToast('Switched to Instant delivery', 'success');
+  });
+
+  // ── Scenarios ──
+  function reset() {
+    selectedDayIndex = 0;
+    selectedSlot = null;
+    peakBanner.style.display = 'none';
+    instantEta.innerHTML = '<strong>20–25 min</strong>';
+    instantSub.innerHTML = 'to <strong>Koramangala 1st Block</strong> · No extra charge';
+    bodyScroll.scrollTop = 0;
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'instant') {
+      setMode('instant');
+    }
+    else if (scenario === 'schedule-today') {
+      setMode('schedule');
+      selectedDayIndex = 0;
+      renderDates();
+      renderSlots();
+      updateActionBar();
+    }
+    else if (scenario === 'tomorrow-picked') {
+      setMode('schedule');
+      selectedDayIndex = 1;
+      renderDates();
+      // Auto-select 9 AM tomorrow
+      setTimeout(() => {
+        const slots = generateSlots(1, scenario);
+        const slot = slots.find(s => s.hour === 9);
+        selectedSlot = { dayIndex: 1, hour: 9, time: slot.time, label: 'Tomorrow' };
+        renderSlots();
+        updateActionBar();
+      }, 400);
+    }
+    else if (scenario === 'fast-filling') {
+      setMode('schedule');
+      selectedDayIndex = 0;
+      renderDates();
+      renderSlots();
+      updateActionBar();
+      setTimeout(() => showToast('4 slots filling fast — pick one soon!', 'warn'), 600);
+    }
+    else if (scenario === 'full-day') {
+      setMode('schedule');
+      selectedDayIndex = 1;
+      renderDates();
+      renderSlots();
+      updateActionBar();
+      setTimeout(() => showToast('Tomorrow is fully booked — try another day', 'warn'), 600);
+    }
+    else if (scenario === 'late-day') {
+      setMode('schedule');
+      selectedDayIndex = 5; // Sat (5 days out)
+      renderDates();
+      renderSlots();
+      updateActionBar();
+      // Scroll the date row to Sat
+      setTimeout(() => {
+        const targetDate = document.querySelector('[data-day-index="5"]');
+        if (targetDate) targetDate.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      }, 400);
+    }
+    else if (scenario === 'peak-instant') {
+      setMode('instant');
+      peakBanner.style.display = 'inline-flex';
+      instantEta.innerHTML = '<strong style="color:white;">45–60 min</strong>';
+      instantSub.innerHTML = 'High demand · still delivering · No extra charge';
+      updateActionBar();
+      setTimeout(() => showToast('Higher demand right now — slightly longer ETA', 'warn'), 400);
+    }
+    else if (scenario === 'no-slots') {
+      setMode('schedule');
+      selectedDayIndex = 0;
+      renderDates();
+      renderSlots();
+      updateActionBar();
+      setTimeout(() => showToast('All slots booked — try Instant delivery', 'warn'), 600);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('instant');
+</script>
+
+</body>
+</html>

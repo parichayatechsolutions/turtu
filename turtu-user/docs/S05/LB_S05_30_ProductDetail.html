@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S05 — Product Detail</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: white;
+    text-shadow: 0 1px 4px rgba(0,29,47,0.4);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Body scroll */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding-bottom: 110px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── Hero image ── */
+  .hero {
+    position: relative;
+    height: 320px;
+    background:
+      radial-gradient(circle at 50% 40%, rgba(255,255,255,0.4), transparent 65%),
+      linear-gradient(135deg, #FCE4D6 0%, #B85450 100%);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0,29,47,0.2) 0%, transparent 25%);
+    z-index: 1;
+  }
+  .hero-emoji {
+    font-size: 180px;
+    filter: drop-shadow(0 8px 24px rgba(0,29,47,0.30));
+    z-index: 0;
+    transition: transform 0.6s ease;
+  }
+  .hero-emoji.shrink {
+    transform: scale(0.85) translateX(-16px);
+  }
+  .hero-emoji.grow {
+    transform: scale(1.15) translateX(16px);
+  }
+
+  /* No-image fallback for hero */
+  .hero.fallback {
+    background: var(--paper);
+  }
+  .hero.fallback .hero-emoji {
+    display: none;
+  }
+  .hero-fallback-content {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    z-index: 2;
+  }
+  .hero.fallback .hero-fallback-content {
+    display: flex;
+  }
+  .hero-fallback-logo {
+    width: 100px; height: 100px;
+    background: white;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-size: 48px;
+    font-weight: 600;
+    color: var(--ink);
+    box-shadow: 0 8px 20px rgba(0,29,47,0.12);
+  }
+  .hero-fallback-name {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--slate);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .hero-fallback-note {
+    background: white;
+    border: 1px dashed var(--mist);
+    color: var(--slate);
+    padding: 5px 12px;
+    border-radius: 100px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  /* Top action bar */
+  .top-actions {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    padding: 47px 16px 12px;
+    display: flex; align-items: center;
+    z-index: 10;
+  }
+  .top-action-btn {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(8px);
+    border: none;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0,29,47,0.10);
+    transition: transform 0.15s;
+  }
+  .top-action-btn:active { transform: scale(0.92); }
+  .top-actions .spacer { flex: 1; }
+  .top-action-btn + .top-action-btn { margin-left: 8px; }
+  .top-action-btn.saved {
+    background: var(--amber);
+    color: var(--ink);
+  }
+
+  /* Image dots indicator */
+  .hero-dots {
+    position: absolute;
+    bottom: 14px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; gap: 4px;
+    z-index: 5;
+  }
+  .hero-dot {
+    width: 6px; height: 6px;
+    background: rgba(255,255,255,0.5);
+    border-radius: 50%;
+    transition: all 0.18s;
+  }
+  .hero-dot.active {
+    background: white;
+    width: 18px;
+    border-radius: 100px;
+  }
+
+  /* Bestseller pill on hero */
+  .hero-tag {
+    position: absolute;
+    top: 100px; left: 16px;
+    background: var(--ink);
+    color: var(--amber);
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    z-index: 5;
+    display: flex; align-items: center; gap: 4px;
+    box-shadow: 0 4px 10px rgba(0,29,47,0.20);
+  }
+  .hero-tag svg { width: 10px; height: 10px; }
+
+  /* ── Product info card (overlaps hero) ── */
+  .info-card {
+    margin: -20px 16px 0;
+    background: white;
+    border-radius: 18px;
+    padding: 16px;
+    position: relative;
+    z-index: 4;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.08);
+  }
+
+  .store-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--paper);
+    padding: 4px 10px 4px 6px;
+    border-radius: 100px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .store-link:hover { background: var(--mist); }
+  .store-link:active { transform: scale(0.97); }
+  .store-link-emoji {
+    width: 22px; height: 22px;
+    background: linear-gradient(135deg, #F5E6D3, #C9A87C);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+  }
+  .store-link-name {
+    font-size: 11px;
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .store-link-arrow {
+    color: var(--slate);
+    font-size: 10px;
+  }
+
+  .product-name-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    margin-bottom: 6px;
+  }
+  .veg-mark {
+    width: 16px; height: 16px;
+    background: white;
+    border: 1.5px solid var(--forest);
+    border-radius: 3px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+  .veg-mark::before {
+    content: '';
+    width: 7px; height: 7px;
+    background: var(--forest);
+    border-radius: 50%;
+  }
+  .product-name {
+    font-family: 'Fraunces', serif;
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    flex: 1;
+  }
+
+  .product-rating-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 12px;
+  }
+  /* Product-level rating (separate from store - PRD 9.6.2) */
+  .prod-rating-pill {
+    background: var(--forest);
+    color: white;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .prod-rating-pill svg { color: white; }
+  .prod-rating-meta {
+    font-size: 11px;
+    color: var(--slate);
+  }
+  .prod-rating-meta strong { color: var(--ink); font-weight: 700; }
+
+  .price-row {
+    display: flex; align-items: baseline; gap: 8px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--mist);
+  }
+  .price-current {
+    font-family: 'Fraunces', serif;
+    font-size: 30px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .price-old {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--slate);
+    text-decoration: line-through;
+  }
+  .price-discount {
+    background: var(--frost);
+    color: var(--pine);
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .price-unit {
+    font-size: 11px;
+    color: var(--slate);
+    margin-left: auto;
+    font-weight: 600;
+  }
+
+  /* ── Section title ── */
+  .section-title {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    margin-bottom: 10px;
+  }
+  .section-title em { color: var(--forest); font-style: italic; }
+  .section-required {
+    background: var(--paper);
+    color: var(--slate);
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.06em;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .section-required.req {
+    background: #fef2f2;
+    color: var(--danger);
+  }
+
+  /* Card */
+  .card {
+    margin: 12px 16px 0;
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+
+  /* ── Variant selector ── */
+  .variant-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px;
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .variant-row:active { transform: scale(0.99); }
+  .variant-row:hover:not(.selected) { border-color: var(--slate); }
+  .variant-row.selected {
+    border-color: var(--forest);
+    background: var(--frost);
+  }
+  .variant-radio {
+    width: 22px; height: 22px;
+    border: 2px solid var(--mist);
+    border-radius: 50%;
+    background: white;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .variant-row.selected .variant-radio {
+    border-color: var(--forest);
+    background: var(--forest);
+  }
+  .variant-row.selected .variant-radio::after {
+    content: '';
+    width: 8px; height: 8px;
+    background: white;
+    border-radius: 50%;
+  }
+  .variant-text { flex: 1; }
+  .variant-title-row {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .variant-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .variant-row.selected .variant-title { color: var(--pine); }
+  .variant-tag {
+    background: var(--amber);
+    color: var(--ink);
+    font-size: 8.5px;
+    font-weight: 700;
+    padding: 1.5px 5px;
+    border-radius: 3px;
+    letter-spacing: 0.06em;
+  }
+  .variant-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .variant-row.selected .variant-sub { color: var(--pine); }
+  .variant-price {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .variant-row.selected .variant-price { color: var(--pine); }
+
+  /* ── Customisation ── */
+  .custom-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px;
+    background: var(--paper);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .custom-row:active { transform: scale(0.99); }
+  .custom-icon {
+    width: 36px; height: 36px;
+    background: white;
+    color: var(--steel);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 18px;
+  }
+  .custom-text { flex: 1; }
+  .custom-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .custom-sub {
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .custom-sub strong { color: var(--ink); font-weight: 700; }
+  .custom-action {
+    flex-shrink: 0;
+  }
+
+  /* Toggle switch */
+  .toggle {
+    position: relative;
+    width: 44px; height: 24px;
+    background: var(--mist);
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 20px; height: 20px;
+    background: white;
+    border-radius: 50%;
+    transition: all 0.18s;
+    box-shadow: 0 2px 4px rgba(0,29,47,0.15);
+  }
+  .toggle.on {
+    background: var(--forest);
+  }
+  .toggle.on::after {
+    transform: translateX(20px);
+  }
+
+  .custom-add-price {
+    font-size: 12px;
+    color: var(--forest);
+    font-weight: 700;
+    margin-left: 4px;
+  }
+
+  /* Cake message input */
+  .msg-input-display {
+    background: white;
+    border: 1px solid var(--mist);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 11px;
+    color: var(--ink);
+    font-weight: 600;
+    max-width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .msg-input-display.empty {
+    color: var(--slate);
+    font-weight: 500;
+    font-style: italic;
+  }
+  .custom-arrow {
+    color: var(--slate);
+    flex-shrink: 0;
+  }
+
+  /* ── Description ── */
+  .desc-text {
+    font-size: 12.5px;
+    color: var(--slate);
+    line-height: 1.6;
+    margin-bottom: 12px;
+  }
+  .desc-text strong { color: var(--ink); font-weight: 700; }
+
+  .desc-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .desc-meta-cell {
+    background: var(--paper);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .desc-meta-label {
+    font-size: 9px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .desc-meta-value {
+    font-size: 11.5px;
+    color: var(--ink);
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .allergen-row {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 10px 12px;
+    background: #FFF8E1;
+    border: 1px solid var(--gold);
+    border-radius: 10px;
+    margin-top: 10px;
+  }
+  .allergen-row svg {
+    color: var(--gold);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .allergen-text {
+    font-size: 11px;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  .allergen-text strong { font-weight: 700; }
+
+  /* ── Product reviews ── */
+  .product-reviews-card {
+    margin: 12px 16px 0;
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .pr-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .pr-title {
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .pr-explainer {
+    background: var(--frost);
+    color: var(--pine);
+    border-radius: 100px;
+    padding: 3px 8px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .pr-summary {
+    display: flex; align-items: center; gap: 14px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px dashed var(--mist);
+  }
+  .pr-rating-num {
+    font-family: 'Fraunces', serif;
+    font-size: 32px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .pr-stars { color: var(--gold); font-size: 12px; }
+  .pr-count { font-size: 10px; color: var(--slate); margin-top: 4px; font-weight: 600; }
+  .pr-vs {
+    flex: 1;
+    font-size: 10.5px;
+    color: var(--slate);
+    line-height: 1.5;
+  }
+  .pr-vs strong { color: var(--ink); font-weight: 700; }
+
+  .pr-tag-row {
+    display: flex; flex-wrap: wrap; gap: 5px;
+    margin-bottom: 12px;
+  }
+  .pr-tag {
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    color: var(--ink);
+    border-radius: 100px;
+    padding: 4px 9px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .pr-tag strong { font-weight: 700; }
+
+  .pr-review {
+    padding-bottom: 10px;
+    border-bottom: 1px dashed var(--mist);
+    margin-bottom: 10px;
+  }
+  .pr-review:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+  }
+  .pr-review-header {
+    display: flex; align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .pr-avatar {
+    width: 26px; height: 26px;
+    background: linear-gradient(135deg, var(--steel), var(--ink));
+    color: white;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .pr-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .pr-stars-small { color: var(--gold); font-size: 9px; }
+  .pr-date { font-size: 9px; color: var(--slate); margin-left: auto; }
+  .pr-text {
+    font-size: 11.5px;
+    color: var(--slate);
+    line-height: 1.5;
+  }
+
+  /* ── Related products ── */
+  .related-row {
+    display: flex; gap: 10px;
+    overflow-x: auto;
+    padding: 0 16px;
+  }
+  .related-row::-webkit-scrollbar { display: none; }
+  .related-card {
+    flex-shrink: 0;
+    width: 140px;
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,29,47,0.04);
+    transition: all 0.18s;
+  }
+  .related-card:active { transform: scale(0.97); }
+  .related-img {
+    width: 100%; height: 90px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+  }
+  .related-img.cake { background: linear-gradient(135deg, #FCE4D6, #B85450); }
+  .related-img.pastry { background: linear-gradient(135deg, #DEF3DF, #92CAAF); }
+  .related-img.cookies { background: linear-gradient(135deg, #FFE9A8, #DE980D); }
+  .related-body {
+    padding: 8px 10px;
+  }
+  .related-name {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.25;
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    min-height: 28px;
+  }
+  .related-price-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 4px;
+  }
+  .related-price {
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .related-rating {
+    font-size: 9.5px;
+    color: var(--slate);
+    font-weight: 600;
+    display: flex; align-items: center; gap: 2px;
+  }
+  .related-rating svg { color: var(--gold); }
+
+  /* ── Sticky bottom bar ── */
+  .sticky-bottom {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    padding: 12px 16px 24px;
+    border-top: 1px solid var(--mist);
+    box-shadow: 0 -8px 24px rgba(0,29,47,0.06);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .qty-stepper {
+    display: flex; align-items: center;
+    background: var(--paper);
+    border-radius: 100px;
+    padding: 4px;
+    flex-shrink: 0;
+  }
+  .qty-stepper-btn {
+    width: 32px; height: 32px;
+    background: white;
+    border: none;
+    border-radius: 50%;
+    color: var(--ink);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 1px 3px rgba(0,29,47,0.08);
+    transition: all 0.15s;
+  }
+  .qty-stepper-btn:active { transform: scale(0.92); }
+  .qty-stepper-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: transparent;
+    box-shadow: none;
+  }
+  .qty-stepper-num {
+    min-width: 32px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .add-cart-btn {
+    flex: 1;
+    height: 50px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.20);
+    transition: all 0.15s;
+  }
+  .add-cart-btn:active { transform: scale(0.98); }
+  .add-cart-btn.added {
+    background: var(--forest);
+  }
+  .add-cart-btn-price {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .add-cart-btn-divider {
+    width: 1px;
+    height: 18px;
+    background: rgba(255,255,255,0.30);
+  }
+
+  /* ── Cake message modal ── */
+  .modal-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 50;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.active {
+    display: flex;
+    animation: scrimIn 250ms ease-out;
+  }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    background: white;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 320px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,29,47,0.30);
+    animation: modalIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-content { padding: 20px; }
+  .modal-icon-wrap {
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, #FFE9A8, #FFC01F);
+    color: var(--ink);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 12px;
+  }
+  .modal-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 4px;
+    letter-spacing: -0.01em;
+  }
+  .modal-sub {
+    font-size: 11.5px;
+    color: var(--slate);
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+  .modal-textarea {
+    width: 100%;
+    background: var(--paper);
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    resize: none;
+    height: 76px;
+    outline: none;
+    transition: all 0.15s;
+  }
+  .modal-textarea:focus {
+    border-color: var(--forest);
+    background: white;
+  }
+  .modal-counter {
+    text-align: right;
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 4px;
+  }
+  .modal-counter strong { color: var(--ink); font-weight: 700; }
+
+  .modal-actions {
+    display: flex; gap: 8px;
+    margin-top: 14px;
+  }
+  .modal-btn {
+    flex: 1;
+    height: 44px;
+    border: none;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .modal-btn:active { transform: scale(0.97); }
+  .modal-btn.cancel {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .modal-btn.confirm {
+    background: var(--ink);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.20);
+  }
+
+  /* ── Cross-store conflict modal ── */
+  .conflict-modal-icon {
+    width: 52px; height: 52px;
+    background: #FFF8E1;
+    color: var(--gold);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px;
+  }
+  .conflict-store-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    background: var(--paper);
+    border-radius: 12px;
+    margin-bottom: 8px;
+  }
+  .conflict-store-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .conflict-store-icon.glens { background: linear-gradient(135deg, #FFE9A8, #DE980D); }
+  .conflict-store-icon.magnolia { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+  .conflict-store-text { flex: 1; }
+  .conflict-store-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .conflict-store-sub {
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 1px;
+  }
+  .conflict-store-tag {
+    background: var(--frost);
+    color: var(--pine);
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+  .conflict-explainer {
+    background: var(--frost);
+    border: 1px solid var(--sage);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 10.5px;
+    color: var(--pine);
+    line-height: 1.5;
+    margin-top: 8px;
+    display: flex; align-items: flex-start; gap: 8px;
+  }
+  .conflict-explainer svg { color: var(--forest); flex-shrink: 0; margin-top: 1px; }
+  .conflict-explainer strong { color: var(--ink); font-weight: 700; }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 100px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Product Detail · Red Velvet Cake</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 5 · Screen 30 of 34 · Local Stores Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.6.1 · 9.6.2</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">🎂 Default View</button>
+    <button class="scenario-btn" data-scenario="variant">📏 Switch to 1kg</button>
+    <button class="scenario-btn" data-scenario="eggless">🥚 Eggless Toggle</button>
+    <button class="scenario-btn" data-scenario="message">✏️ Cake Message</button>
+    <button class="scenario-btn" data-scenario="reviews">⭐ Product Reviews</button>
+    <button class="scenario-btn" data-scenario="fallback">🖼 Image Fallback</button>
+    <button class="scenario-btn" data-scenario="add-cart">🛒 Add to Cart</button>
+    <button class="scenario-btn warn" data-scenario="conflict">🏪 Cross-Store</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Hero -->
+        <div class="hero" id="hero">
+          <div class="hero-emoji" id="heroEmoji">🎂</div>
+          <div class="hero-fallback-content">
+            <div class="hero-fallback-logo">M</div>
+            <div class="hero-fallback-name">MAGNOLIA BAKERY</div>
+            <div class="hero-fallback-note">📷 Photo coming soon</div>
+          </div>
+          <div class="hero-tag">
+            <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+            BESTSELLER
+          </div>
+          <div class="hero-dots">
+            <div class="hero-dot active"></div>
+            <div class="hero-dot"></div>
+            <div class="hero-dot"></div>
+          </div>
+        </div>
+
+        <!-- Top action bar -->
+        <div class="top-actions">
+          <button class="top-action-btn" id="backBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </button>
+          <div class="spacer"></div>
+          <button class="top-action-btn" id="shareBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+          </button>
+          <button class="top-action-btn" id="bookmarkBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Info card -->
+        <div class="info-card">
+          <div class="store-link" id="storeLink">
+            <div class="store-link-emoji">🍞</div>
+            <div class="store-link-name">Magnolia Bakery</div>
+            <span class="store-link-arrow">→</span>
+          </div>
+
+          <div class="product-name-row">
+            <div class="veg-mark"></div>
+            <div class="product-name" id="productName">Red Velvet Cake</div>
+          </div>
+
+          <div class="product-rating-row">
+            <div class="prod-rating-pill">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+              4.7
+            </div>
+            <div class="prod-rating-meta"><strong>412 ratings</strong> for this product</div>
+          </div>
+
+          <div class="price-row">
+            <div class="price-current" id="priceCurrent">₹685</div>
+            <div class="price-old">₹780</div>
+            <div class="price-discount">12% OFF</div>
+            <div class="price-unit" id="priceUnit">500g · serves 4–5</div>
+          </div>
+        </div>
+
+        <!-- Variant selector -->
+        <div class="card">
+          <div class="section-title">Choose <em>size</em><span class="section-required req">REQUIRED</span></div>
+
+          <div class="variant-row selected" data-variant="500g" data-price="685">
+            <div class="variant-radio"></div>
+            <div class="variant-text">
+              <div class="variant-title-row">
+                <div class="variant-title">500g</div>
+                <div class="variant-tag">POPULAR</div>
+              </div>
+              <div class="variant-sub">Serves 4–5 · Round 6 inch</div>
+            </div>
+            <div class="variant-price">₹685</div>
+          </div>
+
+          <div class="variant-row" data-variant="1kg" data-price="1250">
+            <div class="variant-radio"></div>
+            <div class="variant-text">
+              <div class="variant-title">1 kg</div>
+              <div class="variant-sub">Serves 8–10 · Round 8 inch</div>
+            </div>
+            <div class="variant-price">₹1,250</div>
+          </div>
+
+          <div class="variant-row" data-variant="1.5kg" data-price="1750">
+            <div class="variant-radio"></div>
+            <div class="variant-text">
+              <div class="variant-title">1.5 kg</div>
+              <div class="variant-sub">Serves 12–14 · Round 10 inch</div>
+            </div>
+            <div class="variant-price">₹1,750</div>
+          </div>
+        </div>
+
+        <!-- Customisation -->
+        <div class="card">
+          <div class="section-title">Customise<span class="section-required">OPTIONAL</span></div>
+
+          <!-- Eggless toggle -->
+          <div class="custom-row" id="egglessRow">
+            <div class="custom-icon">🥚</div>
+            <div class="custom-text">
+              <div class="custom-title">Make it eggless</div>
+              <div class="custom-sub">Available on request <span class="custom-add-price">+ ₹50</span></div>
+            </div>
+            <div class="custom-action">
+              <div class="toggle" id="egglessToggle"></div>
+            </div>
+          </div>
+
+          <!-- Cake message -->
+          <div class="custom-row" id="messageRow">
+            <div class="custom-icon">✏️</div>
+            <div class="custom-text">
+              <div class="custom-title">Message on cake</div>
+              <div class="custom-sub">Up to 30 characters · <strong>Free</strong></div>
+            </div>
+            <div class="custom-action" style="display:flex;align-items:center;gap:6px;">
+              <div class="msg-input-display empty" id="msgDisplay">Add message</div>
+              <svg class="custom-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="card">
+          <div class="section-title">About this <em>cake</em></div>
+
+          <div class="desc-text">
+            <strong>Magnolia's signature Red Velvet Cake</strong> — soft, moist sponge with a vibrant cocoa hue, layered with rich cream cheese frosting. Made fresh on the day of delivery using <strong>premium imported chocolate and locally-sourced dairy</strong>.
+          </div>
+
+          <div class="desc-meta">
+            <div class="desc-meta-cell">
+              <div class="desc-meta-label">SHELF LIFE</div>
+              <div class="desc-meta-value">2 days · Refrigerate</div>
+            </div>
+            <div class="desc-meta-cell">
+              <div class="desc-meta-label">TYPE</div>
+              <div class="desc-meta-value">Pure veg · Halal</div>
+            </div>
+            <div class="desc-meta-cell">
+              <div class="desc-meta-label">WEIGHT</div>
+              <div class="desc-meta-value" id="metaWeight">500g</div>
+            </div>
+            <div class="desc-meta-cell">
+              <div class="desc-meta-label">SERVES</div>
+              <div class="desc-meta-value" id="metaServes">4–5 people</div>
+            </div>
+          </div>
+
+          <div class="allergen-row">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <div class="allergen-text">
+              <strong>Contains:</strong> <span id="allergenList">Wheat · Dairy · Egg · Soy</span>. Made in a kitchen handling all major allergens.
+            </div>
+          </div>
+        </div>
+
+        <!-- Product reviews (PRD: separate from store rating) -->
+        <div class="product-reviews-card" id="reviewsSection">
+          <div class="pr-header">
+            <div class="pr-title">Reviews for this <em style="color:var(--forest);font-style:italic;">cake</em></div>
+            <div class="pr-explainer">PRODUCT-LEVEL</div>
+          </div>
+
+          <div class="pr-summary">
+            <div>
+              <div class="pr-rating-num">4.7</div>
+              <div class="pr-stars">★★★★★</div>
+              <div class="pr-count">412 reviews</div>
+            </div>
+            <div class="pr-vs">
+              <strong>This cake rates higher than the store average</strong> (Magnolia Bakery: 4.5 across 2,840 reviews)
+            </div>
+          </div>
+
+          <div class="pr-tag-row">
+            <div class="pr-tag">Moist <strong>· 89%</strong></div>
+            <div class="pr-tag">Fresh <strong>· 84%</strong></div>
+            <div class="pr-tag">Eggless OK <strong>· 76%</strong></div>
+            <div class="pr-tag">Worth it <strong>· 71%</strong></div>
+          </div>
+
+          <div class="pr-review">
+            <div class="pr-review-header">
+              <div class="pr-avatar">P</div>
+              <div class="pr-name">Priya M.</div>
+              <span class="pr-stars-small">★★★★★</span>
+              <span class="pr-date">3d ago</span>
+            </div>
+            <div class="pr-text">Got the eggless 1kg for my mom's birthday. Honestly couldn't tell it was eggless — same softness, same flavour. Cream cheese frosting is the star.</div>
+          </div>
+
+          <div class="pr-review">
+            <div class="pr-review-header">
+              <div class="pr-avatar">R</div>
+              <div class="pr-name">Rohit K.</div>
+              <span class="pr-stars-small">★★★★</span>
+              <span class="pr-date">1w ago</span>
+            </div>
+            <div class="pr-text">Cake was good but slightly dry on the edges. Frosting was excellent though. Would order again but ask for less baking time.</div>
+          </div>
+        </div>
+
+        <!-- Related products -->
+        <div class="section-title" style="margin: 18px 16px 10px;">You may <em>also like</em></div>
+        <div class="related-row">
+          <div class="related-card" data-related="Chocolate Truffle">
+            <div class="related-img cake">🍫</div>
+            <div class="related-body">
+              <div class="related-name">Chocolate Truffle · 500g</div>
+              <div class="related-price-row">
+                <div class="related-price">₹595</div>
+                <div class="related-rating">
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                  4.6
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="related-card" data-related="Almond Croissant">
+            <div class="related-img pastry">🥐</div>
+            <div class="related-body">
+              <div class="related-name">Almond Croissant · 1 pc</div>
+              <div class="related-price-row">
+                <div class="related-price">₹220</div>
+                <div class="related-rating">
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                  4.5
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="related-card" data-related="Choc Chip Cookies">
+            <div class="related-img cookies">🍪</div>
+            <div class="related-body">
+              <div class="related-name">Choc Chip Cookies · 6 pcs</div>
+              <div class="related-price-row">
+                <div class="related-price">₹240</div>
+                <div class="related-rating">
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                  4.7
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sticky bottom -->
+      <div class="sticky-bottom">
+        <div class="qty-stepper">
+          <button class="qty-stepper-btn" id="qtyMinus" disabled>−</button>
+          <span class="qty-stepper-num" id="qtyNum">1</span>
+          <button class="qty-stepper-btn" id="qtyPlus">+</button>
+        </div>
+        <button class="add-cart-btn" id="addCartBtn">
+          <span>Add to cart</span>
+          <span class="add-cart-btn-divider"></span>
+          <span class="add-cart-btn-price" id="cartBtnPrice">₹685</span>
+        </button>
+      </div>
+
+      <!-- Cake message modal -->
+      <div class="modal-overlay" id="messageModal">
+        <div class="modal">
+          <div class="modal-content">
+            <div class="modal-icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+            </div>
+            <div class="modal-title">Message on cake</div>
+            <div class="modal-sub">We'll write this on top of the cake in icing. Up to <strong style="color:var(--ink);font-weight:700;">30 characters</strong>.</div>
+
+            <textarea class="modal-textarea" id="msgTextarea" placeholder="e.g. Happy Birthday Mom 🎉" maxlength="30"></textarea>
+            <div class="modal-counter"><strong id="msgCount">0</strong> / 30 characters</div>
+
+            <div class="modal-actions">
+              <button class="modal-btn cancel" id="msgCancel">Cancel</button>
+              <button class="modal-btn confirm" id="msgConfirm">Add message</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cross-store conflict modal -->
+      <div class="modal-overlay" id="conflictModal">
+        <div class="modal">
+          <div class="modal-content">
+            <div class="conflict-modal-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l1-5h16l1 5M3 9v11h6v-7h6v7h6V9M3 9h18"/>
+              </svg>
+            </div>
+            <div class="modal-title" style="text-align:center;">Adding from a second store?</div>
+            <div class="modal-sub" style="text-align:center;">Your cart will have items from both stores. Each will be delivered separately by their own delivery partner.</div>
+
+            <div class="conflict-store-row">
+              <div class="conflict-store-icon glens">🥐</div>
+              <div class="conflict-store-text">
+                <div class="conflict-store-name">Glen's Bakehouse</div>
+                <div class="conflict-store-sub">2 items · ₹420 · 25 min</div>
+              </div>
+              <div class="conflict-store-tag">IN CART</div>
+            </div>
+
+            <div class="conflict-store-row">
+              <div class="conflict-store-icon magnolia">🍞</div>
+              <div class="conflict-store-text">
+                <div class="conflict-store-name">Magnolia Bakery</div>
+                <div class="conflict-store-sub">+ Red Velvet Cake · ₹685 · 30 min</div>
+              </div>
+              <div class="conflict-store-tag" style="background:var(--amber);color:var(--ink);">ADDING</div>
+            </div>
+
+            <div class="conflict-explainer">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="16" x2="12" y2="12"/>
+                <line x1="12" y1="8" x2="12.01" y2="8"/>
+              </svg>
+              <div><strong>One checkout, two deliveries</strong> · Pay once · Track each store separately. Independent fulfilment per PRD 9.6.2.</div>
+            </div>
+
+            <div class="modal-actions">
+              <button class="modal-btn cancel" id="conflictCancel">Keep just Glen's</button>
+              <button class="modal-btn confirm" id="conflictConfirm">Add both</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.6.1 + 9.6.2 alignment:</strong>
+  Hero with parallax-scale variant feedback · Top actions overlay · Store link chip · <strong>Product-level rating</strong> (separate pill — 4.7 / 412) clearly distinct from store rating · <strong>Variant selector</strong> with PRICE shown · <strong>Customisation</strong> (eggless toggle +₹50, message-on-cake modal) · Description with shelf life, type, weight, serves · <strong>Allergen disclosure</strong> · <strong>Product reviews</strong> with comparison ("rates higher than store average") · Sentiment tag chips · <strong>Related products</strong> · Sticky qty stepper + add-to-cart with running total · <strong>Cross-store conflict modal</strong> (multi-store cart per PRD 9.6.2)
+</div>
+
+<script>
+  // ── Mock data ──
+  const VARIANTS = {
+    '500g': { price: 685, weight: '500g', serves: '4–5 people', desc: '500g · serves 4–5' },
+    '1kg':  { price: 1250, weight: '1 kg', serves: '8–10 people', desc: '1 kg · serves 8–10' },
+    '1.5kg':{ price: 1750, weight: '1.5 kg', serves: '12–14 people', desc: '1.5 kg · serves 12–14' },
+  };
+
+  // ── State ──
+  let activeScenario = 'default';
+  let selectedVariant = '500g';
+  let isEggless = false;
+  let cakeMessage = '';
+  let qty = 1;
+  let bookmarked = false;
+
+  // ── Refs ──
+  const hero = document.getElementById('hero');
+  const heroEmoji = document.getElementById('heroEmoji');
+  const priceCurrent = document.getElementById('priceCurrent');
+  const priceUnit = document.getElementById('priceUnit');
+  const metaWeight = document.getElementById('metaWeight');
+  const metaServes = document.getElementById('metaServes');
+  const allergenList = document.getElementById('allergenList');
+  const egglessToggle = document.getElementById('egglessToggle');
+  const egglessRow = document.getElementById('egglessRow');
+  const messageRow = document.getElementById('messageRow');
+  const msgDisplay = document.getElementById('msgDisplay');
+  const messageModal = document.getElementById('messageModal');
+  const conflictModal = document.getElementById('conflictModal');
+  const msgTextarea = document.getElementById('msgTextarea');
+  const msgCount = document.getElementById('msgCount');
+  const qtyNum = document.getElementById('qtyNum');
+  const qtyMinus = document.getElementById('qtyMinus');
+  const qtyPlus = document.getElementById('qtyPlus');
+  const addCartBtn = document.getElementById('addCartBtn');
+  const cartBtnPrice = document.getElementById('cartBtnPrice');
+  const bookmarkBtn = document.getElementById('bookmarkBtn');
+  const reviewsSection = document.getElementById('reviewsSection');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Recalculate total ──
+  function getUnitPrice() {
+    let price = VARIANTS[selectedVariant].price;
+    if (isEggless) price += 50;
+    return price;
+  }
+
+  function recalc() {
+    const variant = VARIANTS[selectedVariant];
+    priceCurrent.textContent = `₹${getUnitPrice().toLocaleString('en-IN')}`;
+    priceUnit.textContent = variant.desc + (isEggless ? ' · eggless' : '');
+    metaWeight.textContent = variant.weight;
+    metaServes.textContent = variant.serves;
+    allergenList.textContent = isEggless ? 'Wheat · Dairy · Soy' : 'Wheat · Dairy · Egg · Soy';
+
+    const total = getUnitPrice() * qty;
+    cartBtnPrice.textContent = `₹${total.toLocaleString('en-IN')}`;
+    qtyNum.textContent = qty;
+    qtyMinus.disabled = qty <= 1;
+  }
+
+  // ── Variant ──
+  document.querySelectorAll('.variant-row').forEach(row => {
+    row.addEventListener('click', () => {
+      document.querySelectorAll('.variant-row').forEach(r => r.classList.remove('selected'));
+      row.classList.add('selected');
+      const variant = row.getAttribute('data-variant');
+      selectedVariant = variant;
+      // Visual hero feedback
+      heroEmoji.classList.remove('shrink', 'grow');
+      void heroEmoji.offsetWidth;
+      if (variant === '500g') heroEmoji.classList.add('shrink');
+      else if (variant === '1.5kg') heroEmoji.classList.add('grow');
+      recalc();
+    });
+  });
+
+  // ── Eggless toggle ──
+  function toggleEggless() {
+    isEggless = !isEggless;
+    egglessToggle.classList.toggle('on', isEggless);
+    recalc();
+    if (isEggless) showToast('Eggless · +₹50 added', 'success');
+    else showToast('Eggless removed');
+  }
+  egglessRow.addEventListener('click', toggleEggless);
+
+  // ── Cake message modal ──
+  function openMessageModal() {
+    messageModal.classList.add('active');
+    msgTextarea.value = cakeMessage;
+    msgCount.textContent = cakeMessage.length;
+    setTimeout(() => msgTextarea.focus(), 200);
+  }
+  function closeMessageModal() {
+    messageModal.classList.remove('active');
+  }
+  messageRow.addEventListener('click', openMessageModal);
+  document.getElementById('msgCancel').addEventListener('click', closeMessageModal);
+  document.getElementById('msgConfirm').addEventListener('click', () => {
+    cakeMessage = msgTextarea.value.trim();
+    if (cakeMessage) {
+      msgDisplay.textContent = cakeMessage;
+      msgDisplay.classList.remove('empty');
+      showToast(`"${cakeMessage}" will be written on top`, 'success');
+    } else {
+      msgDisplay.textContent = 'Add message';
+      msgDisplay.classList.add('empty');
+    }
+    closeMessageModal();
+  });
+  msgTextarea.addEventListener('input', () => {
+    msgCount.textContent = msgTextarea.value.length;
+  });
+
+  // ── Qty stepper ──
+  qtyMinus.addEventListener('click', () => {
+    if (qty > 1) {
+      qty--;
+      recalc();
+    }
+  });
+  qtyPlus.addEventListener('click', () => {
+    qty++;
+    recalc();
+  });
+
+  // ── Add to cart ──
+  addCartBtn.addEventListener('click', () => {
+    addCartBtn.classList.add('added');
+    showToast(`Added to cart · ${qty}× Red Velvet Cake (${selectedVariant})${isEggless ? ' · eggless' : ''}`, 'success');
+    setTimeout(() => addCartBtn.classList.remove('added'), 1200);
+  });
+
+  // ── Bookmark ──
+  bookmarkBtn.addEventListener('click', () => {
+    bookmarked = !bookmarked;
+    bookmarkBtn.classList.toggle('saved', bookmarked);
+    showToast(bookmarked ? 'Added to favourites' : 'Removed from favourites', bookmarked ? 'success' : 'default');
+  });
+
+  // ── Cross-store conflict ──
+  function openConflictModal() {
+    conflictModal.classList.add('active');
+  }
+  function closeConflictModal() {
+    conflictModal.classList.remove('active');
+  }
+  document.getElementById('conflictCancel').addEventListener('click', () => {
+    closeConflictModal();
+    showToast('Kept Glen\'s items only · Magnolia not added');
+  });
+  document.getElementById('conflictConfirm').addEventListener('click', () => {
+    closeConflictModal();
+    showToast('Both stores added · Independent delivery per store', 'success');
+  });
+
+  // ── Other ──
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to Magnolia Bakery'));
+  document.getElementById('shareBtn').addEventListener('click', () => showToast('→ Share product'));
+  document.getElementById('storeLink').addEventListener('click', () => showToast('→ Magnolia Bakery (Screen 29)', 'success'));
+
+  document.querySelectorAll('.related-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const name = card.getAttribute('data-related');
+      showToast(`→ ${name} (Product Detail)`, 'success');
+    });
+  });
+
+  // ── Scenarios ──
+  function reset() {
+    selectedVariant = '500g';
+    isEggless = false;
+    cakeMessage = '';
+    qty = 1;
+    bookmarked = false;
+
+    document.querySelectorAll('.variant-row').forEach(r => r.classList.remove('selected'));
+    document.querySelector('.variant-row[data-variant="500g"]').classList.add('selected');
+    egglessToggle.classList.remove('on');
+    msgDisplay.textContent = 'Add message';
+    msgDisplay.classList.add('empty');
+    addCartBtn.classList.remove('added');
+    bookmarkBtn.classList.remove('saved');
+    hero.classList.remove('fallback');
+    heroEmoji.classList.remove('shrink', 'grow');
+
+    messageModal.classList.remove('active');
+    conflictModal.classList.remove('active');
+
+    bodyScroll.scrollTop = 0;
+    recalc();
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      // default
+    }
+    else if (scenario === 'variant') {
+      setTimeout(() => {
+        document.querySelector('.variant-row[data-variant="1kg"]').click();
+        showToast('Switched to 1 kg · Price ₹1,250', 'success');
+      }, 400);
+    }
+    else if (scenario === 'eggless') {
+      setTimeout(() => {
+        toggleEggless();
+        egglessRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 400);
+    }
+    else if (scenario === 'message') {
+      setTimeout(() => {
+        openMessageModal();
+        // Auto-type a sample message
+        const sample = 'Happy Birthday Mom 🎉';
+        let i = 0;
+        msgTextarea.value = '';
+        msgCount.textContent = '0';
+        const typer = setInterval(() => {
+          if (i >= sample.length) {
+            clearInterval(typer);
+            return;
+          }
+          msgTextarea.value = sample.substring(0, i + 1);
+          msgCount.textContent = msgTextarea.value.length;
+          i++;
+        }, 90);
+      }, 500);
+    }
+    else if (scenario === 'reviews') {
+      setTimeout(() => {
+        reviewsSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('Product-level reviews · Separate from store rating', 'success');
+      }, 400);
+    }
+    else if (scenario === 'fallback') {
+      hero.classList.add('fallback');
+      document.getElementById('productName').textContent = 'Almond Croissant';
+      priceCurrent.textContent = '₹220';
+      document.querySelector('.price-old').style.display = 'none';
+      document.querySelector('.price-discount').style.display = 'none';
+      priceUnit.textContent = '1 piece · 80g';
+      setTimeout(() => showToast('No image yet → store logo placeholder (PRD)', 'success'), 500);
+    }
+    else if (scenario === 'add-cart') {
+      setTimeout(() => {
+        qtyPlus.click();
+      }, 400);
+      setTimeout(() => {
+        addCartBtn.click();
+      }, 1000);
+    }
+    else if (scenario === 'conflict') {
+      setTimeout(() => {
+        openConflictModal();
+      }, 500);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('default');
+</script>
+
+</body>
+</html>

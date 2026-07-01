@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S08 — Error & Failure States</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+    --danger-bg: #FEE2E2;
+    --warn-bg: #FEF3C7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: #15181B; min-height: 100vh; padding: 32px 16px 80px; color: white; }
+
+  /* Toolbar */
+  .toolbar { max-width: 1100px; margin: 0 auto 28px; background: #25282B; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 18px 22px; }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.06); }
+  .toolbar-label { font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4); letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px; }
+  .scenario-btn { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 7px 12px; font-size: 11.5px; font-weight: 500; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .scenario-btn:hover { background: rgba(255,255,255,0.09); color: white; border-color: rgba(255,255,255,0.18); }
+  .scenario-btn.active { background: var(--forest); color: white; border-color: var(--forest); box-shadow: 0 2px 12px rgba(0,141,103,0.35); }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); color: white; border-color: var(--danger); }
+  .replay-btn { background: rgba(255,192,31,0.12); color: var(--amber); border: 1px solid rgba(255,192,31,0.3); border-radius: 8px; padding: 7px 12px; font-size: 11.5px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto; }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone { width: 390px; height: 844px; background: var(--paper); border-radius: 50px; border: 11px solid #0a0c0e; overflow: hidden; position: relative; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.6), 0 60px 120px rgba(0,0,0,0.4); }
+  .phone::before { content: ''; position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 122px; height: 32px; background: #0a0c0e; border-radius: 0 0 18px 18px; z-index: 100; }
+  .status-bar { position: absolute; top: 0; left: 0; right: 0; height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px 0 28px; z-index: 101; font-size: 14px; font-weight: 600; color: var(--ink); pointer-events: none; }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen { position: absolute; inset: 0; background: var(--paper); overflow: hidden; display: flex; flex-direction: column; }
+
+  /* Top nav */
+  .top-nav { background: white; padding: 47px 16px 12px; border-bottom: 1px solid var(--mist); flex-shrink: 0; z-index: 5; display: flex; align-items: center; gap: 12px; }
+  .icon-btn { width: 38px; height: 38px; background: var(--paper); border: 1px solid var(--mist); border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--ink); flex-shrink: 0; }
+  .icon-btn:active { transform: scale(0.94); }
+  .top-nav-title-wrap { flex: 1; }
+  .top-nav-title { font-family: 'Fraunces', serif; font-size: 22px; font-weight: 500; color: var(--ink); letter-spacing: -0.01em; line-height: 1.1; }
+  .top-nav-sub { font-size: 11px; color: var(--slate); margin-top: 2px; }
+  .top-nav-sub strong { color: var(--ink); font-weight: 700; }
+
+  /* Severity strip */
+  .severity-strip {
+    color: white;
+    padding: 8px 16px;
+    display: flex; align-items: center; gap: 8px;
+    flex-shrink: 0;
+    z-index: 4;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .severity-strip.warn { background: linear-gradient(135deg, var(--gold), #B8800B); color: white; }
+  .severity-strip.danger { background: linear-gradient(135deg, var(--danger), #991B1B); }
+  .severity-strip.info { background: linear-gradient(135deg, var(--steel), var(--ink)); }
+  .severity-strip svg { flex-shrink: 0; }
+  .severity-strip-code {
+    margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: rgba(255,255,255,0.85);
+    background: rgba(0,0,0,0.20);
+    padding: 2px 7px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+  }
+
+  /* Body */
+  .body-scroll { flex: 1; overflow-y: auto; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 24px 24px 32px; text-align: center; position: relative; }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* Error state */
+  .error-state {
+    max-width: 320px;
+    width: 100%;
+    animation: fadeUp 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Illustration */
+  .illu-wrap {
+    width: 180px; height: 180px;
+    margin: 0 auto 20px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .illu-bg-blob {
+    position: absolute;
+    inset: 12px;
+    border-radius: 50%;
+    background: var(--warn-bg);
+    opacity: 0.7;
+    animation: blobBreathe 4s ease-in-out infinite;
+  }
+  .illu-bg-blob.danger { background: var(--danger-bg); }
+  .illu-bg-blob.info { background: rgba(51,97,126,0.10); }
+  @keyframes blobBreathe {
+    0%, 100% { transform: scale(1); opacity: 0.7; }
+    50% { transform: scale(1.06); opacity: 0.9; }
+  }
+  .illu { position: relative; z-index: 2; }
+
+  /* Hero text */
+  .error-headline {
+    font-family: 'Fraunces', serif;
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+  .error-headline em {
+    font-style: italic;
+    font-weight: 600;
+  }
+  .error-headline em.warn { color: var(--gold); }
+  .error-headline em.danger { color: var(--danger); }
+  .error-headline em.info { color: var(--steel); }
+
+  .error-body {
+    font-size: 13px;
+    color: var(--slate);
+    line-height: 1.55;
+    margin-bottom: 18px;
+    padding: 0 4px;
+  }
+  .error-body strong { color: var(--ink); font-weight: 700; }
+
+  /* Reassurance card */
+  .reassure {
+    background: white;
+    border: 1px solid var(--mist);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    display: flex; align-items: flex-start; gap: 10px;
+    text-align: left;
+  }
+  .reassure-icon {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .reassure-icon.success { background: var(--frost); color: var(--forest); }
+  .reassure-icon.info { background: rgba(51,97,126,0.12); color: var(--steel); }
+  .reassure-text {
+    font-size: 11.5px;
+    color: var(--ink);
+    line-height: 1.45;
+    font-weight: 600;
+    flex: 1;
+  }
+  .reassure-text strong { font-weight: 700; }
+  .reassure-text em { font-style: normal; color: var(--forest); font-weight: 700; }
+
+  /* Diagnostic chip row */
+  .diag-row {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    justify-content: center;
+    margin-bottom: 18px;
+  }
+  .diag-chip {
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    color: var(--slate);
+    border-radius: 100px;
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .diag-chip svg { color: var(--slate); }
+  .diag-chip strong { color: var(--ink); font-weight: 700; }
+  .diag-chip.live svg { color: var(--danger); }
+  .diag-chip.live::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--danger);
+    border-radius: 50%;
+    display: inline-block;
+    animation: livePulse 1.2s ease-in-out infinite;
+  }
+  @keyframes livePulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.85); }
+  }
+
+  /* CTAs */
+  .cta-stack {
+    display: flex; flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+  .primary-cta {
+    width: 100%;
+    height: 52px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,29,47,0.25);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: all 0.18s;
+  }
+  .primary-cta:hover { background: #0A2E47; }
+  .primary-cta:active { transform: scale(0.98); }
+  .primary-cta.amber {
+    background: linear-gradient(135deg, var(--amber), var(--gold));
+    color: var(--ink);
+    box-shadow: 0 4px 14px rgba(222,152,13,0.30);
+  }
+  .primary-cta.danger {
+    background: linear-gradient(135deg, var(--danger), #991B1B);
+    box-shadow: 0 4px 14px rgba(220,38,38,0.30);
+  }
+  .primary-cta.forest {
+    background: linear-gradient(135deg, var(--forest), var(--pine));
+    box-shadow: 0 4px 14px rgba(0,141,103,0.30);
+  }
+
+  .secondary-cta {
+    width: 100%;
+    height: 48px;
+    background: white;
+    color: var(--ink);
+    border: 1.5px solid var(--mist);
+    border-radius: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: all 0.18s;
+  }
+  .secondary-cta:hover { border-color: var(--ink); }
+  .secondary-cta:active { transform: scale(0.98); }
+  .secondary-cta svg { color: var(--slate); }
+
+  /* Support chip */
+  .support-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px;
+    color: var(--steel);
+    margin-top: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 8px 12px;
+    border-radius: 100px;
+    background: rgba(51,97,126,0.08);
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .support-link:hover { background: rgba(51,97,126,0.16); color: var(--ink); }
+  .support-link:active { transform: scale(0.97); }
+  .support-link svg { color: var(--steel); }
+
+  /* OTP-specific input row */
+  .otp-row {
+    display: flex; gap: 8px; justify-content: center;
+    margin: 8px 0 14px;
+  }
+  .otp-cell {
+    width: 38px; height: 46px;
+    border: 1.5px solid var(--mist);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+    background: white;
+  }
+  .otp-cell.filled {
+    border-color: var(--danger);
+    background: var(--danger-bg);
+    color: var(--danger);
+    animation: shake 320ms ease-in-out;
+  }
+  .otp-cell.filled-correct {
+    border-color: var(--forest);
+    background: var(--frost);
+    color: var(--forest);
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+  }
+
+  /* OOS items list */
+  .oos-list {
+    background: white;
+    border: 1px solid var(--mist);
+    border-radius: 14px;
+    padding: 10px;
+    margin-bottom: 18px;
+    text-align: left;
+  }
+  .oos-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 6px;
+  }
+  .oos-item + .oos-item {
+    border-top: 1px solid var(--mist);
+  }
+  .oos-thumb {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    background: var(--paper);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 18px;
+    border: 1px solid var(--mist);
+  }
+  .oos-info { flex: 1; min-width: 0; }
+  .oos-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    text-decoration: line-through;
+    text-decoration-color: var(--danger);
+    text-decoration-thickness: 1.5px;
+  }
+  .oos-status {
+    font-size: 10.5px;
+    color: var(--danger);
+    margin-top: 2px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .oos-status.alt { color: var(--forest); }
+  .oos-action {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--steel);
+    cursor: pointer;
+    background: var(--paper);
+    border: none;
+    padding: 5px 10px;
+    border-radius: 100px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .oos-action:hover { background: var(--mist); }
+
+  /* Toast */
+  .toast { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); background: var(--ink); color: white; padding: 12px 16px; border-radius: 12px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,29,47,0.4); z-index: 70; display: none; max-width: 320px; align-items: center; gap: 8px; }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card { max-width: 1100px; margin: 24px auto 0; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-left: 3px solid var(--forest); border-radius: 8px; padding: 14px 18px; font-size: 12px; color: rgba(255,255,255,0.7); line-height: 1.7; }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Error & Failure States 🚨</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 8 · Screen 49 of 51 · Polish & Edge Cases</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>10.2</span> · 8 error states</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Error State</span>
+    <button class="scenario-btn warn active" data-scenario="payment">💳 Payment Failed</button>
+    <button class="scenario-btn warn" data-scenario="timeout">⏱ Order Timeout</button>
+    <button class="scenario-btn" data-scenario="network">📡 Network Error</button>
+    <button class="scenario-btn warn" data-scenario="agent">🛵 No Agent</button>
+    <button class="scenario-btn" data-scenario="location">📍 Location Denied</button>
+    <button class="scenario-btn danger" data-scenario="otp">🔢 OTP Failed</button>
+    <button class="scenario-btn warn" data-scenario="oos">🚫 Items OOS</button>
+    <button class="scenario-btn warn" data-scenario="address">🏠 Bad Address</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <div class="top-nav">
+        <div class="icon-btn" id="backBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </div>
+        <div class="top-nav-title-wrap">
+          <div class="top-nav-title" id="navTitle">Payment</div>
+          <div class="top-nav-sub" id="navSub"><strong>Step 4 of 4</strong> · Final review</div>
+        </div>
+      </div>
+
+      <!-- Severity strip -->
+      <div class="severity-strip warn" id="sevStrip">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <span id="sevLabel">SOMETHING WENT WRONG</span>
+        <span class="severity-strip-code" id="sevCode">E_PAY_DECLINED_402</span>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll">
+        <div class="error-state" id="errorState">
+          <!-- Filled by JS -->
+        </div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<div class="prd-card">
+  <strong>PRD 10.2 alignment:</strong>
+  Standardised error/failure state pattern across <strong>8 contexts</strong> (payment / order timeout / network / no agent / location / OTP / out-of-stock / invalid address) — all using consistent anatomy: <strong>severity strip</strong> at top (warn amber / danger red / info steel) with severity label + monospace error code chip · <strong>180×180 illustration</strong> communicating failure (broken card, hourglass, signal, bike with sad face, pin question, locked OTP, X-marked items, address with question) · <strong>Fraunces 24px headline</strong> with italic colored emphasis · <strong>Reassurance card</strong> ("No charge yet" / "We retried 2 times" / "Order #ID is safe in your cart") with checkmark icon · <strong>Diagnostic chips</strong> showing context (last attempt time, payment method, store name, peak hour indicator) · <strong>Primary recovery CTA</strong> 52px (Retry payment / Try different method / Switch network / Find another agent) in semantic color · <strong>Secondary CTA</strong> 48px outlined (alternative path) · <strong>Support escape hatch</strong> chip ("Chat with us" / "Call the team") at bottom · State-specific extras: OTP cells with shake animation on wrong attempts, OOS items list with strikethrough names and "Find similar" actions · All 8 errors use real Bengaluru context (Koramangala addresses, ICICI/HDFC banks, Meghana Foods, peak hour 19:30-21:30 IST messaging)
+</div>
+
+<script>
+  const STATES = {
+    payment: {
+      sev: 'warn', sevLabel: 'PAYMENT DECLINED', sevCode: 'E_PAY_DECLINED_402',
+      navTitle: 'Payment', navSub: '<strong>Step 4 of 4</strong> · Final review',
+      blob: '',
+      illu: `
+        <svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="90" cy="155" rx="50" ry="6" fill="#001D2F" opacity="0.06"/>
+          <!-- Card body tilted -->
+          <g transform="rotate(-8 90 90)">
+            <rect x="36" y="55" width="108" height="68" rx="10" fill="#FFC01F" stroke="#001D2F" stroke-width="2.5"/>
+            <rect x="36" y="68" width="108" height="14" fill="#DE980D"/>
+            <rect x="48" y="93" width="40" height="6" rx="1" fill="#001D2F" opacity="0.5"/>
+            <rect x="48" y="103" width="64" height="4" rx="1" fill="#001D2F" opacity="0.3"/>
+            <circle cx="124" cy="105" r="6" fill="#001D2F" opacity="0.6"/>
+            <circle cx="132" cy="105" r="6" fill="#001D2F" opacity="0.4"/>
+          </g>
+          <!-- X overlay circle -->
+          <circle cx="135" cy="55" r="22" fill="#DC2626" stroke="white" stroke-width="3"/>
+          <line x1="125" y1="45" x2="145" y2="65" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="145" y1="45" x2="125" y2="65" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
+          <!-- Floating stress lines -->
+          <path d="M30 40 L36 44" stroke="#DC2626" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+          <path d="M22 60 L30 60" stroke="#DC2626" stroke-width="2.5" stroke-linecap="round" opacity="0.4"/>
+          <path d="M28 80 L34 76" stroke="#DC2626" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
+        </svg>`,
+      headline: 'Your <em class="warn">payment was declined</em>',
+      body: 'Your bank refused the transaction for ₹487. This usually means insufficient balance, a daily limit hit, or your bank temporarily blocking online payments.',
+      reassure: { icon: 'success', text: '<em>No money was charged.</em> Your cart and address are saved · the order will place once payment goes through' },
+      diagChips: [
+        { live: false, text: '🏦 HDFC •••• <strong>4729</strong>' },
+        { live: false, text: '⏱ <strong>2 sec</strong> ago' },
+        { live: false, text: '₹<strong>487</strong> · COD ineligible' }
+      ],
+      primary: { text: 'Try a different method', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>', style: 'amber' },
+      secondary: { text: 'Retry with same card', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>' },
+      extra: ''
+    },
+
+    timeout: {
+      sev: 'warn', sevLabel: 'ORDER PLACEMENT TIMEOUT', sevCode: 'E_ORD_TIMEOUT_504',
+      navTitle: 'Placing order', navSub: '<strong>Step 4 of 4</strong> · Confirming with restaurant',
+      blob: '',
+      illu: `
+        <svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="90" cy="155" rx="55" ry="6" fill="#001D2F" opacity="0.06"/>
+          <!-- Hourglass frame -->
+          <rect x="58" y="32" width="64" height="6" rx="2" fill="#001D2F"/>
+          <rect x="58" y="142" width="64" height="6" rx="2" fill="#001D2F"/>
+          <!-- Hourglass body -->
+          <path d="M62 38 L118 38 L96 90 L118 142 L62 142 L84 90 Z" fill="white" stroke="#001D2F" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- Top sand -->
+          <path d="M64 40 L116 40 L96 88 Z" fill="#FFC01F" opacity="0.85"/>
+          <!-- Bottom sand growing -->
+          <path d="M70 130 L110 130 L106 142 L74 142 Z" fill="#DE980D">
+            <animate attributeName="d" values="M70 130 L110 130 L106 142 L74 142 Z;M68 126 L112 126 L106 142 L74 142 Z;M70 130 L110 130 L106 142 L74 142 Z" dur="3s" repeatCount="indefinite"/>
+          </path>
+          <!-- Falling sand -->
+          <line x1="90" y1="92" x2="90" y2="128" stroke="#DE980D" stroke-width="2.5">
+            <animate attributeName="opacity" values="1;0.3;1" dur="0.8s" repeatCount="indefinite"/>
+          </line>
+          <!-- Pulse rings -->
+          <circle cx="90" cy="90" r="60" fill="none" stroke="#DC2626" stroke-width="2" opacity="0">
+            <animate attributeName="r" values="40;72;40" dur="2.5s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0;0.6;0" dur="2.5s" repeatCount="indefinite"/>
+          </circle>
+        </svg>`,
+      headline: 'Took <em class="warn">longer than expected</em>',
+      body: 'We couldn\'t reach <strong>Meghana Foods, Koramangala</strong> in 30 seconds. They might be busy with peak-hour orders. We\'ve already retried twice.',
+      reassure: { icon: 'success', text: '<em>No charge yet.</em> Your wallet, UPI, and cards are untouched · we\'ll only debit if the order is confirmed' },
+      diagChips: [
+        { live: false, text: '🏪 <strong>Meghana Foods</strong>' },
+        { live: false, text: '🔁 Retried <strong>2/3</strong>' },
+        { live: true, text: '🔴 Peak <strong>19:30-21:30</strong>' }
+      ],
+      primary: { text: 'Try once more', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>', style: 'amber' },
+      secondary: { text: 'Pick a different restaurant', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' },
+      extra: ''
+    },
+
+    network: {
+      sev: 'info', sevLabel: 'NO INTERNET CONNECTION', sevCode: 'E_NET_OFFLINE',
+      navTitle: 'Connection issue', navSub: 'Last sync · <strong>2 min ago</strong>',
+      blob: 'info',
+      illu: `
+        <svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="90" cy="155" rx="55" ry="6" fill="#001D2F" opacity="0.06"/>
+          <!-- WiFi arcs (gray = disabled) -->
+          <path d="M40 100 Q90 50 140 100" fill="none" stroke="#5C8198" stroke-width="6" stroke-linecap="round" opacity="0.30"/>
+          <path d="M55 110 Q90 75 125 110" fill="none" stroke="#5C8198" stroke-width="6" stroke-linecap="round" opacity="0.40"/>
+          <path d="M70 120 Q90 100 110 120" fill="none" stroke="#5C8198" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+          <!-- WiFi dot -->
+          <circle cx="90" cy="132" r="6" fill="#5C8198" opacity="0.7"/>
+          <!-- Strikethrough diagonal slash -->
+          <line x1="40" y1="50" x2="140" y2="150" stroke="#DC2626" stroke-width="6" stroke-linecap="round"/>
+          <line x1="40" y1="50" x2="140" y2="150" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+          <!-- Surrounding signal bursts -->
+          <circle cx="35" cy="40" r="3" fill="#5C8198" opacity="0.5"/>
+          <circle cx="145" cy="55" r="2.5" fill="#5C8198" opacity="0.5"/>
+          <circle cx="160" cy="120" r="3" fill="#5C8198" opacity="0.5"/>
+          <circle cx="25" cy="125" r="2.5" fill="#5C8198" opacity="0.5"/>
+        </svg>`,
+      headline: 'You\'re <em class="info">offline</em>',
+      body: 'Can\'t reach LocalBites servers. Check your <strong>WiFi or mobile data</strong>. Your last-viewed restaurants and cart are still here, cached locally.',
+      reassure: { icon: 'info', text: '<em>Cached browsing works.</em> Your cart is saved · we\'ll auto-sync the moment you\'re back online' },
+      diagChips: [
+        { live: false, text: '📶 <strong>0</strong> bars' },
+        { live: false, text: '📡 Last ping <strong>2 min</strong> ago' },
+        { live: false, text: '💾 <strong>4</strong> items cached' }
+      ],
+      primary: { text: 'Try reconnecting', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>', style: 'ink' },
+      secondary: { text: 'Browse cached menu', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>' },
+      extra: ''
+    },
+
+    agent: {
+      sev: 'warn', sevLabel: 'NO AGENTS NEAR YOU', sevCode: 'E_AGT_NONE_NEAR',
+      navTitle: 'Order placed', navSub: '#LB28A4F71 · Awaiting agent',
+      blob: '',
+      illu: `
+        <svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="90" cy="158" rx="55" ry="5" fill="#001D2F" opacity="0.06"/>
+          <!-- Bike body -->
+          <path d="M48 110 L70 90 L100 90 L120 110 Z" fill="#FFC01F" stroke="#001D2F" stroke-width="2.5" stroke-linejoin="round"/>
+          <rect x="92" y="70" width="14" height="22" rx="2" fill="#DE980D" stroke="#001D2F" stroke-width="2"/>
+          <!-- Wheels -->
+          <circle cx="55" cy="125" r="16" fill="white" stroke="#001D2F" stroke-width="2.5"/>
+          <circle cx="55" cy="125" r="6" fill="#5C8198"/>
+          <circle cx="115" cy="125" r="16" fill="white" stroke="#001D2F" stroke-width="2.5"/>
+          <circle cx="115" cy="125" r="6" fill="#5C8198"/>
+          <!-- Headlight -->
+          <circle cx="125" cy="100" r="4" fill="#FFC01F" stroke="#001D2F" stroke-width="1.5"/>
+          <!-- Box on back -->
+          <rect x="35" y="78" width="30" height="22" rx="3" fill="#008D67" stroke="#001D2F" stroke-width="2"/>
+          <text x="50" y="93" font-family="Fraunces, serif" font-size="10" font-weight="700" fill="white" text-anchor="middle">LB</text>
+          <!-- Sad face on rider area -->
+          <circle cx="99" cy="56" r="14" fill="white" stroke="#001D2F" stroke-width="2.5"/>
+          <circle cx="94" cy="55" r="1.5" fill="#001D2F"/>
+          <circle cx="104" cy="55" r="1.5" fill="#001D2F"/>
+          <path d="M93 64 Q99 60 105 64" stroke="#001D2F" stroke-width="2" stroke-linecap="round" fill="none"/>
+          <!-- Question marks -->
+          <text x="35" y="48" font-family="Fraunces, serif" font-size="22" font-weight="700" fill="#DC2626" opacity="0.7">?</text>
+          <text x="148" y="60" font-family="Fraunces, serif" font-size="18" font-weight="700" fill="#DE980D" opacity="0.6">?</text>
+          <text x="155" y="100" font-family="Fraunces, serif" font-size="16" font-weight="700" fill="#5C8198" opacity="0.6">?</text>
+        </svg>`,
+      headline: 'No <em class="warn">delivery agents</em> nearby',
+      body: 'All agents within 3 km of <strong>Meghana Foods</strong> are currently busy. Peak hours mean longer waits — we\'re actively dispatching one for your order.',
+      reassure: { icon: 'success', text: '<em>Order is confirmed.</em> Restaurant has started preparing · we\'ll auto-assign an agent within 5 minutes' },
+      diagChips: [
+        { live: false, text: '🛵 <strong>0</strong> available' },
+        { live: false, text: '📍 Within <strong>3 km</strong>' },
+        { live: true, text: '🔴 Peak <strong>20:15</strong>' }
+      ],
+      primary: { text: 'Wait for auto-assign', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>', style: 'amber' },
+      secondary: { text: 'Cancel & full refund', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' },
+      extra: ''
+    },
+
+    location: {
+      sev: 'info', sevLabel: 'LOCATION ACCESS DENIED', sevCode: 'E_LOC_DENIED',
+      navTitle: 'Set delivery location', navSub: 'We need to know where to send your order',
+      blob: 'info',
+      illu: `
+        <svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="90" cy="155" rx="50" ry="5" fill="#001D2F" opacity="0.06"/>
+          <!-- Map background -->
+          <rect x="30" y="40" width="120" height="100" rx="8" fill="#DEF3DF" stroke="#92CAAF" stroke-width="2" stroke-dasharray="4 3"/>
+          <path d="M40 80 Q90 60 145 90" stroke="white" stroke-width="3" fill="none"/>
+          <path d="M55 110 L65 140" stroke="white" stroke-width="2" fill="none"/>
+          <path d="M115 50 L130 130" stroke="white" stroke-width="2" fill="none"/>
+          <!-- Pin (with lock instead of you) -->
+          <path d="M90 30 C 72 30 60 42 60 60 C 60 80 90 110 90 110 C 90 110 120 80 120 60 C 120 42 108 30 90 30 Z" fill="#5C8198" stroke="#001D2F" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="90" cy="60" r="14" fill="white" stroke="#001D2F" stroke-width="2"/>
+          <!-- Lock icon -->
+          <rect x="84" y="58" width="12" height="9" rx="1.5" fill="#001D2F"/>
+          <path d="M86 58 V 54 a 4 4 0 0 1 8 0 V 58" stroke="#001D2F" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <!-- Sparkle dots fading -->
+          <circle cx="40" cy="50" r="2.5" fill="#92CAAF" opacity="0.5"/>
+          <circle cx="155" cy="60" r="3" fill="#FFC01F" opacity="0.6"/>
+          <circle cx="155" cy="115" r="2.5" fill="#5C8198" opacity="0.5"/>
+        </svg>`,
+      headline: 'Location <em class="info">access blocked</em>',
+      body: 'We can\'t auto-detect your address because location is turned off. Either <strong>enable location in Settings</strong>, or just type your address manually — both work fine.',
+      reassure: { icon: 'info', text: '<em>Privacy first.</em> We only use location at the moment of order — never tracked in the background, never sold' },
+      diagChips: [
+        { live: false, text: '🔒 Permission <strong>denied</strong>' },
+        { live: false, text: '📱 iOS <strong>Settings</strong>' }
+      ],
+      primary: { text: 'Open Settings', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>', style: 'ink' },
+      secondary: { text: 'Type address manually', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' },
+      extra: ''
+    },
+
+    otp: {
+      sev: 'danger', sevLabel: 'WRONG OTP · 3rd ATTEMPT', sevCode: 'E_OTP_INVALID_3X',
+      navTitle: 'Verify phone', navSub: 'OTP sent to <strong>+91 9876543210</strong>',
+      blob: 'danger',
+      illu: `
+        <svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="90" cy="158" rx="55" ry="5" fill="#001D2F" opacity="0.06"/>
+          <!-- Phone -->
+          <rect x="62" y="32" width="56" height="106" rx="10" fill="#001D2F" stroke="#001D2F" stroke-width="2"/>
+          <rect x="66" y="44" width="48" height="78" rx="3" fill="white"/>
+          <circle cx="90" cy="130" r="3" fill="white" opacity="0.4"/>
+          <!-- Locked center -->
+          <rect x="80" y="76" width="20" height="20" rx="3" fill="#DC2626"/>
+          <path d="M83 76 V 71 a 7 7 0 0 1 14 0 V 76" stroke="#DC2626" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <circle cx="90" cy="86" r="2.5" fill="white"/>
+          <!-- X tries above -->
+          <text x="74" y="62" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="#DC2626">×</text>
+          <text x="84" y="62" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="#DC2626">×</text>
+          <text x="94" y="62" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="#DC2626">×</text>
+          <!-- Ripples (alarming) -->
+          <circle cx="90" cy="86" r="40" fill="none" stroke="#DC2626" stroke-width="2" opacity="0">
+            <animate attributeName="r" values="20;55;20" dur="2.5s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0;0.5;0" dur="2.5s" repeatCount="indefinite"/>
+          </circle>
+        </svg>`,
+      headline: 'That OTP is <em class="danger">wrong</em>',
+      body: 'You\'ve tried <strong>3 times</strong>. For security, we\'ve paused new OTP requests for 60 seconds. Make sure the SMS sender ID is <strong>VK-LOCBTS</strong> — anything else is fraud.',
+      reassure: { icon: 'info', text: '<em>Account is safe.</em> No login was created · the 60-second cooldown protects you from brute-force attempts' },
+      diagChips: [
+        { live: false, text: '🔢 Tried <strong>3/3</strong>' },
+        { live: true, text: '🔴 Locked <strong>60s</strong>' },
+        { live: false, text: '📩 Sender <strong>VK-LOCBTS</strong>' }
+      ],
+      primary: { text: 'Resend in 0:60', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>', style: 'danger' },
+      secondary: { text: 'Get OTP via call instead', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/></svg>' },
+      extra: `
+        <div class="otp-row">
+          <div class="otp-cell filled">9</div>
+          <div class="otp-cell filled">2</div>
+          <div class="otp-cell filled">3</div>
+          <div class="otp-cell filled">1</div>
+        </div>
+      `
+    },
+
+    oos: {
+      sev: 'warn', sevLabel: 'ITEMS NO LONGER AVAILABLE', sevCode: 'E_INV_OOS',
+      navTitle: 'Cart updated', navSub: '<strong>2 items</strong> need attention',
+      blob: '',
+      illu: `
+        <svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="90" cy="155" rx="55" ry="6" fill="#001D2F" opacity="0.06"/>
+          <!-- Shelf back -->
+          <rect x="30" y="60" width="120" height="80" rx="6" fill="white" stroke="#001D2F" stroke-width="2.5"/>
+          <line x1="30" y1="100" x2="150" y2="100" stroke="#001D2F" stroke-width="2"/>
+          <!-- Empty slots with dashed outlines -->
+          <rect x="42" y="68" width="22" height="26" rx="3" fill="none" stroke="#DC2626" stroke-width="2" stroke-dasharray="3 3" opacity="0.6"/>
+          <rect x="78" y="68" width="22" height="26" rx="3" fill="none" stroke="#DC2626" stroke-width="2" stroke-dasharray="3 3" opacity="0.6"/>
+          <rect x="114" y="68" width="22" height="26" rx="3" fill="#FFC01F" stroke="#001D2F" stroke-width="2"/>
+          <text x="125" y="85" font-family="DM Sans, sans-serif" font-size="9" font-weight="700" fill="#001D2F" text-anchor="middle">1</text>
+          <!-- Bottom shelf -->
+          <rect x="42" y="106" width="22" height="26" rx="3" fill="#008D67" stroke="#001D2F" stroke-width="2"/>
+          <rect x="78" y="106" width="22" height="26" rx="3" fill="none" stroke="#DC2626" stroke-width="2" stroke-dasharray="3 3" opacity="0.6"/>
+          <rect x="114" y="106" width="22" height="26" rx="3" fill="#92CAAF" stroke="#001D2F" stroke-width="2"/>
+          <!-- X marks on empty -->
+          <line x1="46" y1="72" x2="60" y2="90" stroke="#DC2626" stroke-width="2" opacity="0.7"/>
+          <line x1="60" y1="72" x2="46" y2="90" stroke="#DC2626" stroke-width="2" opacity="0.7"/>
+          <line x1="82" y1="72" x2="96" y2="90" stroke="#DC2626" stroke-width="2" opacity="0.7"/>
+          <line x1="96" y1="72" x2="82" y2="90" stroke="#DC2626" stroke-width="2" opacity="0.7"/>
+          <line x1="82" y1="110" x2="96" y2="128" stroke="#DC2626" stroke-width="2" opacity="0.7"/>
+          <line x1="96" y1="110" x2="82" y2="128" stroke="#DC2626" stroke-width="2" opacity="0.7"/>
+          <!-- Hover card -->
+          <circle cx="50" cy="42" r="14" fill="#DC2626" stroke="white" stroke-width="2"/>
+          <text x="50" y="47" font-family="Fraunces, serif" font-size="14" font-weight="700" fill="white" text-anchor="middle">!</text>
+        </svg>`,
+      headline: 'Some items are <em class="warn">out of stock</em>',
+      body: '<strong>Magnolia Bakery</strong> just updated their inventory while you were checking out. We\'ve removed the unavailable items and suggested similar in-stock alternatives.',
+      reassure: { icon: 'success', text: '<em>Cart total adjusted.</em> Removed items refunded if pre-paid · stock checked again right before placing order' },
+      diagChips: [],
+      primary: { text: 'Continue with available', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>', style: 'forest' },
+      secondary: { text: 'Pick all alternatives', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>' },
+      extra: `
+        <div class="oos-list">
+          <div class="oos-item">
+            <div class="oos-thumb">🍰</div>
+            <div class="oos-info">
+              <div class="oos-name">Tiramisu Cake — 500g</div>
+              <div class="oos-status">OUT OF STOCK · ₹450</div>
+            </div>
+            <button class="oos-action">FIND SIMILAR</button>
+          </div>
+          <div class="oos-item">
+            <div class="oos-thumb">🥐</div>
+            <div class="oos-info">
+              <div class="oos-name">Chocolate Croissants × 4</div>
+              <div class="oos-status alt">↳ ALT: BUTTER CROISSANTS · ₹240</div>
+            </div>
+            <button class="oos-action">SWAP</button>
+          </div>
+        </div>
+      `
+    },
+
+    address: {
+      sev: 'warn', sevLabel: 'ADDRESS NOT DELIVERABLE', sevCode: 'E_ADDR_INVALID',
+      navTitle: 'Delivery address', navSub: 'We can\'t deliver to this location',
+      blob: '',
+      illu: `
+        <svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="90" cy="155" rx="55" ry="6" fill="#001D2F" opacity="0.06"/>
+          <!-- Coverage circle -->
+          <circle cx="65" cy="100" r="46" fill="#DEF3DF" stroke="#92CAAF" stroke-width="2" stroke-dasharray="4 3"/>
+          <text x="65" y="80" font-family="DM Sans, sans-serif" font-size="9" font-weight="700" fill="#306B30" text-anchor="middle">SERVICED</text>
+          <text x="65" y="93" font-family="DM Sans, sans-serif" font-size="11" font-weight="700" fill="#001D2F" text-anchor="middle">Koramangala</text>
+          <!-- Pin inside coverage -->
+          <path d="M55 100 C 50 100 45 105 45 112 C 45 120 55 130 55 130 C 55 130 65 120 65 112 C 65 105 60 100 55 100 Z" fill="#008D67" stroke="#001D2F" stroke-width="2"/>
+          <circle cx="55" cy="111" r="3.5" fill="white"/>
+          <!-- Pin outside (red, with X) -->
+          <path d="M138 50 C 124 50 114 60 114 72 C 114 88 138 110 138 110 C 138 110 162 88 162 72 C 162 60 152 50 138 50 Z" fill="#DC2626" stroke="#001D2F" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="138" cy="73" r="11" fill="white" stroke="#001D2F" stroke-width="2"/>
+          <line x1="133" y1="68" x2="143" y2="78" stroke="#DC2626" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="143" y1="68" x2="133" y2="78" stroke="#DC2626" stroke-width="2.5" stroke-linecap="round"/>
+          <!-- Connecting dashed -->
+          <line x1="65" y1="100" x2="138" y2="73" stroke="#5C8198" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.4"/>
+          <text x="105" y="92" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#5C8198">12 km</text>
+        </svg>`,
+      headline: 'We don\'t <em class="warn">deliver here yet</em>',
+      body: 'Your address <strong>Whitefield Main Road, 560066</strong> is outside our current 6 km service radius from Meghana Foods Koramangala. We\'re expanding fast — usually <strong>2-3 new pin codes per week</strong>.',
+      reassure: { icon: 'success', text: '<em>Order not charged.</em> Try a closer address, switch to a Whitefield-area restaurant, or join the waitlist for this pin code' },
+      diagChips: [
+        { live: false, text: '📍 <strong>560066</strong>' },
+        { live: false, text: '📏 <strong>12 km</strong> away' },
+        { live: false, text: '🎯 Max <strong>6 km</strong>' }
+      ],
+      primary: { text: 'Pick a different address', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>', style: 'amber' },
+      secondary: { text: 'Notify me when you arrive', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>' },
+      extra: ''
+    }
+  };
+
+  const navTitle = document.getElementById('navTitle');
+  const navSub = document.getElementById('navSub');
+  const sevStrip = document.getElementById('sevStrip');
+  const sevLabel = document.getElementById('sevLabel');
+  const sevCode = document.getElementById('sevCode');
+  const errorState = document.getElementById('errorState');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  function renderState(key) {
+    const s = STATES[key];
+    if (!s) return;
+
+    // Update nav + severity
+    navTitle.textContent = s.navTitle;
+    navSub.innerHTML = s.navSub;
+    sevStrip.className = 'severity-strip ' + s.sev;
+    sevLabel.textContent = s.sevLabel;
+    sevCode.textContent = s.sevCode;
+
+    // Diag chips
+    const diagHtml = s.diagChips.length === 0 ? '' : `
+      <div class="diag-row">
+        ${s.diagChips.map(c => `<div class="diag-chip${c.live ? ' live' : ''}">${c.text}</div>`).join('')}
+      </div>
+    `;
+
+    errorState.innerHTML = `
+      <div class="illu-wrap">
+        <div class="illu-bg-blob ${s.blob}"></div>
+        <div class="illu">${s.illu}</div>
+      </div>
+      <div class="error-headline">${s.headline}</div>
+      <div class="error-body">${s.body}</div>
+      ${s.extra}
+      <div class="reassure">
+        <div class="reassure-icon ${s.reassure.icon}">
+          ${s.reassure.icon === 'success'
+            ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+            : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
+          }
+        </div>
+        <div class="reassure-text">${s.reassure.text}</div>
+      </div>
+      ${diagHtml}
+      <div class="cta-stack">
+        <button class="primary-cta ${s.primary.style}" id="primaryCta">
+          ${s.primary.icon}
+          <span>${s.primary.text}</span>
+        </button>
+        <button class="secondary-cta" id="secondaryCta">
+          ${s.secondary.icon}
+          <span>${s.secondary.text}</span>
+        </button>
+      </div>
+      <button class="support-link" id="supportLink">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/>
+        </svg>
+        <span>Chat with support · avg <strong>2 min</strong> reply</span>
+      </button>
+    `;
+
+    document.getElementById('primaryCta').addEventListener('click', () => {
+      showToast(`→ ${s.primary.text}`, s.sev === 'danger' ? 'danger' : s.sev === 'warn' ? 'warn' : 'success');
+    });
+    document.getElementById('secondaryCta').addEventListener('click', () => {
+      showToast(`→ ${s.secondary.text}`);
+    });
+    document.getElementById('supportLink').addEventListener('click', () => {
+      showToast('💬 Opening live chat with support', 'success');
+    });
+    document.querySelectorAll('.oos-action').forEach(b => {
+      b.addEventListener('click', () => showToast(`→ ${b.textContent.trim()}`, 'success'));
+    });
+  }
+
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to checkout'));
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderState(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    renderState(activeBtn.dataset.scenario);
+  });
+
+  renderState('payment');
+</script>
+
+</body>
+</html>

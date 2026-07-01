@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S03 — Grocery Checkout</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Top nav */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 0;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 5;
+  }
+  .top-nav-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 12px;
+  }
+  .back-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .back-btn:active { transform: scale(0.94); }
+  .top-nav-text { flex: 1; }
+  .top-nav-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .top-nav-step {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+    letter-spacing: 0.04em;
+  }
+  .top-nav-step strong { color: var(--ink); font-weight: 700; }
+
+  .step-progress {
+    display: flex;
+    height: 4px;
+    margin: 0 -16px;
+  }
+  .step-bar {
+    flex: 1;
+    background: var(--mist);
+    transition: background 320ms ease;
+  }
+  .step-bar.active { background: var(--ink); }
+  .step-bar.complete { background: var(--forest); }
+
+  /* Body scroll */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 16px 16px 220px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* Section card */
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title-icon {
+    width: 26px; height: 26px;
+    background: var(--paper);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--steel);
+    flex-shrink: 0;
+  }
+  .card-action {
+    background: transparent;
+    border: none;
+    color: var(--forest);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    padding: 4px 6px;
+    border-radius: 6px;
+  }
+  .card-action:hover { background: rgba(0,141,103,0.08); }
+
+  /* ── Address rows ── */
+  .address-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px;
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 8px;
+    background: white;
+  }
+  .address-row:active { transform: scale(0.99); }
+  .address-row:hover:not(.disabled) { border-color: var(--slate); }
+  .address-row.selected { border-color: var(--forest); background: var(--frost); }
+  .address-radio {
+    width: 22px; height: 22px;
+    border: 2px solid var(--mist);
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 2px;
+    background: white;
+  }
+  .address-row.selected .address-radio {
+    border-color: var(--forest);
+    background: var(--forest);
+  }
+  .address-row.selected .address-radio::after {
+    content: '';
+    width: 8px; height: 8px;
+    background: white;
+    border-radius: 50%;
+  }
+  .address-content { flex: 1; }
+  .address-row1 {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 4px;
+  }
+  .address-label {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .address-label.home { background: var(--frost); color: var(--pine); }
+  .address-label.work { background: #E0F1FA; color: var(--steel); }
+  .address-label.other { background: #FFF4E0; color: var(--gold); }
+  .default-badge {
+    background: var(--ink);
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .address-text {
+    font-size: 13px;
+    color: var(--ink);
+    line-height: 1.4;
+    margin-bottom: 4px;
+  }
+  .address-text strong { font-weight: 600; }
+  .address-distance {
+    font-size: 11px;
+    color: var(--slate);
+  }
+  .address-distance strong { color: var(--ink); font-weight: 600; }
+
+  .out-of-range-warn {
+    background: #fef2f2;
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin-top: 8px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px;
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  .add-address {
+    width: 100%;
+    background: white;
+    border: 1.5px dashed var(--mist);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--steel);
+    font-family: 'DM Sans', sans-serif;
+  }
+  .add-address:hover { border-color: var(--steel); background: var(--paper); }
+  .add-address:active { transform: scale(0.99); }
+  .add-address-icon {
+    width: 32px; height: 32px;
+    background: var(--paper);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--steel);
+    flex-shrink: 0;
+  }
+  .add-address-text { flex: 1; }
+  .add-address-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .add-address-sub {
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 1px;
+  }
+
+  /* ── Outside radius error banner ── */
+  .error-banner {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: none;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .error-banner.visible { display: flex; }
+  .error-icon {
+    width: 32px; height: 32px;
+    background: var(--danger);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    flex-shrink: 0;
+  }
+  .error-text { flex: 1; }
+  .error-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--danger);
+    margin-bottom: 2px;
+  }
+  .error-sub {
+    font-size: 11px;
+    color: var(--danger);
+    line-height: 1.4;
+    margin-bottom: 8px;
+  }
+  .error-action {
+    background: var(--danger);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* ── Slot toggle (embedded) ── */
+  .slot-toggle {
+    display: flex;
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 4px;
+    gap: 2px;
+    margin-bottom: 12px;
+  }
+  .slot-pill {
+    flex: 1;
+    padding: 11px 8px;
+    text-align: center;
+    border-radius: 9px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--slate);
+    transition: all 0.18s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .slot-pill:active { transform: scale(0.98); }
+  .slot-pill.active {
+    background: white;
+    color: var(--ink);
+    box-shadow: 0 2px 8px rgba(0,29,47,0.10);
+  }
+  .slot-pill svg { color: var(--slate); }
+  .slot-pill.active svg { color: var(--forest); }
+
+  /* Instant info block */
+  .instant-info {
+    background: linear-gradient(135deg, var(--frost), #B8DBC9);
+    border: 1px solid var(--sage);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .instant-info.hidden { display: none; }
+  .instant-info-bolt {
+    width: 44px; height: 44px;
+    background: var(--ink);
+    color: var(--amber);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.15);
+  }
+  .instant-info-text { flex: 1; }
+  .instant-info-title {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 2px;
+  }
+  .instant-info-sub {
+    font-size: 11px;
+    color: var(--pine);
+    line-height: 1.4;
+    font-weight: 500;
+  }
+  .instant-info-sub strong { font-weight: 700; }
+
+  /* Schedule slot summary */
+  .slot-summary {
+    background: var(--frost);
+    border: 1px solid var(--sage);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: none;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .slot-summary.visible { display: flex; }
+  .slot-summary-icon {
+    width: 36px; height: 36px;
+    background: var(--forest);
+    color: white;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .slot-summary-text { flex: 1; }
+  .slot-summary-label {
+    font-size: 10px;
+    color: var(--pine);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .slot-summary-value {
+    font-size: 14px;
+    color: var(--pine);
+    font-weight: 700;
+    margin-top: 1px;
+  }
+  .slot-summary-change {
+    background: white;
+    border: 1px solid var(--sage);
+    color: var(--pine);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* Schedule slot picker (compact) */
+  .schedule-picker {
+    display: none;
+  }
+  .schedule-picker.visible { display: block; }
+
+  .date-row-mini {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 0 0 8px;
+    margin-bottom: 12px;
+  }
+  .date-row-mini::-webkit-scrollbar { display: none; }
+  .date-card-mini {
+    flex-shrink: 0;
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 10px;
+    padding: 8px 12px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+    min-width: 64px;
+  }
+  .date-card-mini:active { transform: scale(0.97); }
+  .date-card-mini:hover:not(.active) { border-color: var(--slate); }
+  .date-card-mini.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: white;
+  }
+  .date-day-mini {
+    font-size: 9px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .date-card-mini.active .date-day-mini { color: rgba(255,255,255,0.7); }
+  .date-num-mini {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .date-card-mini.active .date-num-mini { color: white; }
+
+  .slot-grid-mini {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .slot-cell-mini {
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 10px;
+    padding: 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .slot-cell-mini:active { transform: scale(0.97); }
+  .slot-cell-mini:hover:not(.full):not(.selected) { border-color: var(--slate); }
+  .slot-cell-mini.selected {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: white;
+  }
+  .slot-cell-mini.fast {
+    border-color: var(--gold);
+    background: #FFF8E1;
+  }
+  .slot-cell-mini.fast.selected {
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  .slot-cell-mini.full {
+    background: #fef2f2;
+    border-color: #fecaca;
+    cursor: not-allowed;
+    pointer-events: none;
+    opacity: 0.6;
+  }
+  .slot-cell-mini-time {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+  .slot-cell-mini.selected .slot-cell-mini-time { color: white; }
+  .slot-cell-mini-status {
+    font-size: 8.5px;
+    color: var(--slate);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .slot-cell-mini-status.fast { color: var(--gold); font-weight: 700; }
+  .slot-cell-mini-status.full { color: var(--danger); font-weight: 700; }
+  .slot-cell-mini.selected .slot-cell-mini-status { color: rgba(255,255,255,0.85); }
+
+  /* Address summary on Step 2 */
+  .summary-block {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px;
+    background: var(--paper);
+    border-radius: 12px;
+  }
+  .summary-icon {
+    width: 36px; height: 36px;
+    background: var(--frost);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--forest);
+    flex-shrink: 0;
+  }
+  .summary-content { flex: 1; }
+  .summary-row1 { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+  .summary-text {
+    font-size: 12px;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  .summary-meta {
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 4px;
+  }
+
+  /* ── Substitution preferences ── */
+  .sub-pref {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px;
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: white;
+  }
+  .sub-pref:active { transform: scale(0.99); }
+  .sub-pref:hover:not(.selected) { border-color: var(--slate); }
+  .sub-pref.selected {
+    border-color: var(--forest);
+    background: var(--frost);
+  }
+  .sub-pref-radio {
+    width: 22px; height: 22px;
+    border: 2px solid var(--mist);
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 2px;
+    background: white;
+  }
+  .sub-pref.selected .sub-pref-radio {
+    border-color: var(--forest);
+    background: var(--forest);
+  }
+  .sub-pref.selected .sub-pref-radio::after {
+    content: '';
+    width: 8px; height: 8px;
+    background: white;
+    border-radius: 50%;
+  }
+  .sub-pref-content { flex: 1; }
+  .sub-pref-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+  .sub-pref.selected .sub-pref-title { color: var(--pine); }
+  .sub-pref-desc {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.4;
+  }
+
+  /* Sub callouts */
+  .sub-callout {
+    background: var(--frost);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    display: none;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--pine);
+    line-height: 1.4;
+  }
+  .sub-callout.visible { display: flex; }
+  .sub-callout svg { color: var(--forest); flex-shrink: 0; margin-top: 1px; }
+  .sub-callout strong { font-weight: 700; }
+
+  .sub-callout-warn {
+    background: #FFF8E1;
+    color: #92400E;
+  }
+  .sub-callout-warn svg { color: var(--gold); }
+
+  /* ── Payment methods ── */
+  .pay-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 12px;
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    cursor: pointer;
+    background: white;
+    margin-bottom: 8px;
+    transition: all 0.15s;
+  }
+  .pay-row:active { transform: scale(0.99); }
+  .pay-row:hover:not(.disabled) { border-color: var(--slate); }
+  .pay-row.selected {
+    border-color: var(--forest);
+    background: var(--frost);
+  }
+  .pay-row.disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: var(--paper);
+  }
+  .pay-radio {
+    width: 22px; height: 22px;
+    border: 2px solid var(--mist);
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: white;
+  }
+  .pay-row.selected .pay-radio {
+    border-color: var(--forest);
+    background: var(--forest);
+  }
+  .pay-row.selected .pay-radio::after {
+    content: ''; width: 8px; height: 8px;
+    background: white; border-radius: 50%;
+  }
+  .pay-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .pay-icon.upi { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); color: white; font-size: 12px; font-weight: 700; }
+  .pay-icon.card { background: linear-gradient(135deg, #FFE9A8, #DE980D); color: var(--ink); }
+  .pay-icon.netbanking { background: linear-gradient(135deg, #DEF3DF, #008D67); color: white; }
+  .pay-icon.cod { background: linear-gradient(135deg, #FCE4D6, #B85450); color: white; }
+  .pay-icon.wallet { background: linear-gradient(135deg, #E0F1FA, #33617E); color: white; }
+  .pay-text { flex: 1; min-width: 0; }
+  .pay-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 2px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .recommended-badge {
+    background: var(--forest);
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .pay-sub {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.4;
+  }
+  .pay-sub strong { color: var(--ink); font-weight: 600; }
+  .pay-disabled-note {
+    font-size: 10px;
+    color: var(--danger);
+    font-weight: 600;
+    margin-top: 2px;
+  }
+  .pay-arrow { color: var(--slate); flex-shrink: 0; }
+
+  /* ── Bill summary ── */
+  .bill-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 0;
+    font-size: 12px;
+    color: var(--slate);
+  }
+  .bill-row .bill-value {
+    color: var(--ink); font-weight: 600;
+  }
+  .bill-row.discount .bill-value { color: var(--forest); font-weight: 700; }
+  .bill-row.free .bill-value { color: var(--forest); font-weight: 700; text-transform: uppercase; }
+  .bill-total {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 10px;
+    margin-top: 6px;
+    border-top: 1.5px dashed var(--mist);
+  }
+  .bill-total-label {
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .bill-total-value {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .savings-mini {
+    font-size: 10px;
+    color: var(--forest);
+    font-weight: 700;
+    margin-top: 4px;
+    text-align: right;
+  }
+
+  /* Sticky bottom action */
+  .action-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    padding: 12px 16px 24px;
+    border-top: 1px solid var(--mist);
+    box-shadow: 0 -8px 24px rgba(0,29,47,0.06);
+    z-index: 10;
+  }
+  .action-bar-row {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .action-bar-total { flex-shrink: 0; }
+  .action-bar-total-label {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .action-bar-total-value {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+  .action-bar-method {
+    font-size: 10px;
+    color: var(--forest);
+    font-weight: 700;
+    margin-top: 2px;
+    display: none;
+  }
+  .action-bar-method.visible { display: block; }
+  .primary-btn {
+    flex: 1;
+    height: 52px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.20);
+    transition: all 0.18s;
+  }
+  .primary-btn:active:not(:disabled) { transform: scale(0.98); }
+  .primary-btn:disabled {
+    background: var(--mist);
+    color: var(--slate);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2.5px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 110px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 60;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* Step views */
+  .step-view {
+    display: none;
+  }
+  .step-view.active {
+    display: block;
+    animation: stepIn 320ms cubic-bezier(0,0,0.2,1) both;
+  }
+  @keyframes stepIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Grocery Checkout</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 3 · Screen 18 of 20 · Grocery Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.4.2 · 9.4.3</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="step1">📍 Step 1 · Address+Slot</button>
+    <button class="scenario-btn" data-scenario="schedule">📅 Slot Scheduled</button>
+    <button class="scenario-btn danger" data-scenario="outside-radius">❌ Outside Radius</button>
+    <button class="scenario-btn" data-scenario="step2">💳 Step 2 · Payment</button>
+    <button class="scenario-btn" data-scenario="sub-auto">🔄 Sub: Auto</button>
+    <button class="scenario-btn warn" data-scenario="sub-none">🚫 Sub: None</button>
+    <button class="scenario-btn warn" data-scenario="cod-disabled">💰 COD Disabled</button>
+    <button class="scenario-btn danger" data-scenario="payment-fail">⚠️ Payment Fail</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="back-btn" id="backBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </div>
+          <div class="top-nav-text">
+            <div class="top-nav-title">Checkout</div>
+            <div class="top-nav-step">Step <strong id="stepNum">1</strong> of 2 · <span id="stepLabel">Address & Delivery time</span></div>
+          </div>
+        </div>
+        <div class="step-progress">
+          <div class="step-bar active" id="stepBar1"></div>
+          <div class="step-bar" id="stepBar2"></div>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Outside radius error -->
+        <div class="error-banner" id="errorBanner">
+          <div class="error-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+              <line x1="3" y1="3" x2="21" y2="21"/>
+            </svg>
+          </div>
+          <div class="error-text">
+            <div class="error-title">Outside grocery delivery radius</div>
+            <div class="error-sub">This address is <strong>15 km</strong> from our nearest dark store. Grocery delivers within 12 km.</div>
+            <button class="error-action">Change Address</button>
+          </div>
+        </div>
+
+        <!-- ════════════ STEP 1 — ADDRESS + SLOT ════════════ -->
+        <div class="step-view active" id="stepView1">
+
+          <!-- Saved addresses -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <div class="card-title-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                    <circle cx="12" cy="10" r="3"/>
+                  </svg>
+                </div>
+                Deliver to
+              </div>
+            </div>
+
+            <div id="addressList">
+              <div class="address-row selected" data-addr-id="home" data-distance="1.2">
+                <div class="address-radio"></div>
+                <div class="address-content">
+                  <div class="address-row1">
+                    <div class="address-label home">
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+                      HOME
+                    </div>
+                    <div class="default-badge">DEFAULT</div>
+                  </div>
+                  <div class="address-text"><strong>Koramangala 1st Block</strong>, 5th Cross, Bengaluru, Karnataka 560034</div>
+                  <div class="address-distance">📍 <strong>1.2 km</strong> from dark store</div>
+                </div>
+              </div>
+
+              <div class="address-row" data-addr-id="work" data-distance="8.5">
+                <div class="address-radio"></div>
+                <div class="address-content">
+                  <div class="address-row1">
+                    <div class="address-label work">
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+                      WORK
+                    </div>
+                  </div>
+                  <div class="address-text"><strong>Manyata Tech Park</strong>, Block H, Hebbal 560045</div>
+                  <div class="address-distance">📍 <strong>8.5 km</strong> from dark store</div>
+                </div>
+              </div>
+
+              <div class="address-row" data-addr-id="other" data-distance="3.4">
+                <div class="address-radio"></div>
+                <div class="address-content">
+                  <div class="address-row1">
+                    <div class="address-label other">
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                      MOM'S
+                    </div>
+                  </div>
+                  <div class="address-text"><strong>Indiranagar 12th Main</strong>, 4th Cross, Bengaluru 560038</div>
+                  <div class="address-distance">📍 <strong>3.4 km</strong> from dark store</div>
+                </div>
+              </div>
+
+              <div class="address-row" id="addrFar" data-addr-id="whitefield" data-distance="15.0" style="display:none;">
+                <div class="address-radio"></div>
+                <div class="address-content">
+                  <div class="address-row1">
+                    <div class="address-label other">📍 FRIEND'S</div>
+                  </div>
+                  <div class="address-text"><strong>Whitefield Phase 3</strong>, ITPL Main Road 560066</div>
+                  <div class="address-distance">📍 <strong>15.0 km</strong> from dark store</div>
+                  <div class="out-of-range-warn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10"/>
+                      <line x1="12" y1="8" x2="12" y2="12"/>
+                      <line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                    <span>Outside grocery delivery radius (max 12 km)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button class="add-address" id="addAddressBtn">
+              <div class="add-address-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19"/>
+                  <line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+              </div>
+              <div class="add-address-text">
+                <div class="add-address-title">Add new address</div>
+                <div class="add-address-sub">Drop a pin on the map</div>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Slot embedded card -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <div class="card-title-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polyline points="12 6 12 12 16 14"/>
+                  </svg>
+                </div>
+                When should we deliver?
+              </div>
+            </div>
+
+            <!-- Mode toggle -->
+            <div class="slot-toggle">
+              <button class="slot-pill active" data-mode="instant">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                </svg>
+                Instant
+              </button>
+              <button class="slot-pill" data-mode="schedule">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2"/>
+                  <line x1="16" y1="2" x2="16" y2="6"/>
+                  <line x1="8" y1="2" x2="8" y2="6"/>
+                  <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+                Schedule
+              </button>
+            </div>
+
+            <!-- Instant info -->
+            <div class="instant-info" id="instantInfo">
+              <div class="instant-info-bolt">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                </svg>
+              </div>
+              <div class="instant-info-text">
+                <div class="instant-info-title">Arriving in 20–25 min</div>
+                <div class="instant-info-sub">to <strong>Koramangala 1st Block</strong> · Free delivery (above ₹499)</div>
+              </div>
+            </div>
+
+            <!-- Schedule picker -->
+            <div class="schedule-picker" id="schedulePicker">
+              <!-- Slot summary (when slot selected) -->
+              <div class="slot-summary" id="slotSummary">
+                <div class="slot-summary-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                </div>
+                <div class="slot-summary-text">
+                  <div class="slot-summary-label">SCHEDULED FOR</div>
+                  <div class="slot-summary-value" id="slotSummaryValue">Tomorrow · 9 AM – 10 AM</div>
+                </div>
+                <button class="slot-summary-change" id="slotChangeBtn">CHANGE</button>
+              </div>
+
+              <!-- Date row -->
+              <div class="date-row-mini" id="dateRowMini">
+                <div class="date-card-mini" data-day="0">
+                  <div class="date-day-mini">TODAY</div>
+                  <div class="date-num-mini">27</div>
+                </div>
+                <div class="date-card-mini active" data-day="1">
+                  <div class="date-day-mini">TOMORROW</div>
+                  <div class="date-num-mini">28</div>
+                </div>
+                <div class="date-card-mini" data-day="2">
+                  <div class="date-day-mini">WED</div>
+                  <div class="date-num-mini">29</div>
+                </div>
+                <div class="date-card-mini" data-day="3">
+                  <div class="date-day-mini">THU</div>
+                  <div class="date-num-mini">30</div>
+                </div>
+                <div class="date-card-mini" data-day="4">
+                  <div class="date-day-mini">FRI</div>
+                  <div class="date-num-mini">1</div>
+                </div>
+                <div class="date-card-mini" data-day="5">
+                  <div class="date-day-mini">SAT</div>
+                  <div class="date-num-mini">2</div>
+                </div>
+                <div class="date-card-mini" data-day="6">
+                  <div class="date-day-mini">SUN</div>
+                  <div class="date-num-mini">3</div>
+                </div>
+              </div>
+
+              <!-- Slot grid -->
+              <div class="slot-grid-mini" id="slotGridMini">
+                <div class="slot-cell-mini selected" data-hour="9">
+                  <div class="slot-cell-mini-time">9 AM – 10 AM</div>
+                  <div class="slot-cell-mini-status">Available</div>
+                </div>
+                <div class="slot-cell-mini" data-hour="10">
+                  <div class="slot-cell-mini-time">10 AM – 11 AM</div>
+                  <div class="slot-cell-mini-status">Available</div>
+                </div>
+                <div class="slot-cell-mini fast" data-hour="11">
+                  <div class="slot-cell-mini-time">11 AM – 12 PM</div>
+                  <div class="slot-cell-mini-status fast">⚡ Fast filling</div>
+                </div>
+                <div class="slot-cell-mini full" data-hour="12">
+                  <div class="slot-cell-mini-time">12 PM – 1 PM</div>
+                  <div class="slot-cell-mini-status full">Full</div>
+                </div>
+                <div class="slot-cell-mini" data-hour="13">
+                  <div class="slot-cell-mini-time">1 PM – 2 PM</div>
+                  <div class="slot-cell-mini-status">Available</div>
+                </div>
+                <div class="slot-cell-mini fast" data-hour="14">
+                  <div class="slot-cell-mini-time">2 PM – 3 PM</div>
+                  <div class="slot-cell-mini-status fast">⚡ Fast filling</div>
+                </div>
+              </div>
+
+              <div style="font-size: 10px; color: var(--slate); margin-top: 10px; text-align: center;">
+                Showing 6 of 14 slots · <a href="#" style="color: var(--forest); font-weight: 700; text-decoration: none;" id="seeAllSlots">See all slots →</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Order summary mini -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" style="font-size: 12px;">Order summary · 5 items · 2.4 kg</div>
+              <button class="card-action" id="viewDetailsBtn">View</button>
+            </div>
+            <div class="bill-row">
+              <div>Item total</div>
+              <div class="bill-value">₹814</div>
+            </div>
+            <div class="bill-row discount">
+              <div>Coupon (FRESH100) + deals</div>
+              <div class="bill-value" style="color: var(--forest); font-weight: 700;">– ₹176</div>
+            </div>
+            <div class="bill-row free">
+              <div>Delivery fee</div>
+              <div class="bill-value">FREE</div>
+            </div>
+            <div class="bill-row">
+              <div>Handling · GST · Tip</div>
+              <div class="bill-value">₹76</div>
+            </div>
+            <div class="bill-total">
+              <div class="bill-total-label">To pay</div>
+              <div class="bill-total-value" id="step1Total">₹714</div>
+            </div>
+            <div class="savings-mini">SAVED ₹176</div>
+          </div>
+
+        </div>
+
+        <!-- ════════════ STEP 2 — PAYMENT + SUBSTITUTION ════════════ -->
+        <div class="step-view" id="stepView2">
+
+          <!-- Address summary -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--slate);">Delivering to</div>
+              <button class="card-action" id="changeAddrBtn">Change</button>
+            </div>
+            <div class="summary-block">
+              <div class="summary-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+                </svg>
+              </div>
+              <div class="summary-content">
+                <div class="summary-row1">
+                  <div class="address-label home">HOME</div>
+                </div>
+                <div class="summary-text"><strong>Koramangala 1st Block</strong>, 5th Cross, 560034</div>
+                <div class="summary-meta">Arjun Sharma · +91 9876543210</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slot summary -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--slate);">Delivery time</div>
+              <button class="card-action" id="changeSlotBtn">Change</button>
+            </div>
+            <div class="summary-block">
+              <div class="summary-icon" style="background: rgba(255,192,31,0.18); color: var(--gold);">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                </svg>
+              </div>
+              <div class="summary-content">
+                <div class="summary-text" id="slotSummaryStep2">
+                  <strong>Instant delivery</strong> · 20–25 min
+                </div>
+                <div class="summary-meta">Free delivery · Cold-chain enabled</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Substitution preferences -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <div class="card-title-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="17 1 21 5 17 9"/>
+                    <path d="M3 11V9a4 4 0 014-4h14"/>
+                    <polyline points="7 23 3 19 7 15"/>
+                    <path d="M21 13v2a4 4 0 01-4 4H3"/>
+                  </svg>
+                </div>
+                If items are out of stock at packing
+              </div>
+            </div>
+
+            <div class="sub-pref" data-sub-pref="ask">
+              <div class="sub-pref-radio"></div>
+              <div class="sub-pref-content">
+                <div class="sub-pref-title">Ask before substituting</div>
+                <div class="sub-pref-desc">We'll send a quick notification with alternatives. <strong>Default · Recommended.</strong></div>
+              </div>
+            </div>
+
+            <div class="sub-pref selected" data-sub-pref="auto">
+              <div class="sub-pref-radio"></div>
+              <div class="sub-pref-content">
+                <div class="sub-pref-title">Auto-substitute (best alternative)</div>
+                <div class="sub-pref-desc">We'll pick the closest match. Cheaper subs auto-refunded.</div>
+              </div>
+            </div>
+
+            <div class="sub-pref" data-sub-pref="none">
+              <div class="sub-pref-radio"></div>
+              <div class="sub-pref-content">
+                <div class="sub-pref-title">Don't substitute</div>
+                <div class="sub-pref-desc">Skip unavailable items and refund. Order continues with rest.</div>
+              </div>
+            </div>
+
+            <div class="sub-callout visible" id="subCalloutAuto">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              <div><strong>We'll pick the best alternatives at packing time.</strong> If a substitute costs less, the difference is refunded automatically.</div>
+            </div>
+          </div>
+
+          <!-- Payment -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <div class="card-title-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="5" width="20" height="14" rx="2"/>
+                    <line x1="2" y1="10" x2="22" y2="10"/>
+                  </svg>
+                </div>
+                Pay with
+              </div>
+            </div>
+
+            <div class="pay-row selected" data-pay="upi">
+              <div class="pay-radio"></div>
+              <div class="pay-icon upi">UPI</div>
+              <div class="pay-text">
+                <div class="pay-name">UPI <span class="recommended-badge">Recommended</span></div>
+                <div class="pay-sub"><strong>9876543210@paytm</strong></div>
+              </div>
+              <div class="pay-arrow">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </div>
+            </div>
+
+            <div class="pay-row" data-pay="card">
+              <div class="pay-radio"></div>
+              <div class="pay-icon card">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="5" width="20" height="14" rx="2"/>
+                  <line x1="2" y1="10" x2="22" y2="10"/>
+                </svg>
+              </div>
+              <div class="pay-text">
+                <div class="pay-name">Credit / Debit Cards</div>
+                <div class="pay-sub"><strong>HDFC •••• 4521</strong></div>
+              </div>
+              <div class="pay-arrow">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </div>
+            </div>
+
+            <div class="pay-row" data-pay="netbanking">
+              <div class="pay-radio"></div>
+              <div class="pay-icon netbanking">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11"/>
+                </svg>
+              </div>
+              <div class="pay-text">
+                <div class="pay-name">Net Banking</div>
+                <div class="pay-sub">All major Indian banks</div>
+              </div>
+              <div class="pay-arrow">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </div>
+            </div>
+
+            <div class="pay-row" data-pay="wallet">
+              <div class="pay-radio"></div>
+              <div class="pay-icon wallet">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12V7H5a2 2 0 010-4h14v4"/>
+                  <path d="M3 5v14a2 2 0 002 2h16v-5"/>
+                  <path d="M18 12a2 2 0 000 4h4v-4z"/>
+                </svg>
+              </div>
+              <div class="pay-text">
+                <div class="pay-name">Wallets</div>
+                <div class="pay-sub">Paytm, PhonePe, Mobikwik</div>
+              </div>
+              <div class="pay-arrow">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </div>
+            </div>
+
+            <div class="pay-row" id="codRow" data-pay="cod">
+              <div class="pay-radio"></div>
+              <div class="pay-icon cod">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="1" x2="12" y2="23"/>
+                  <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+                </svg>
+              </div>
+              <div class="pay-text">
+                <div class="pay-name">Cash on Delivery</div>
+                <div class="pay-sub" id="codSub">Pay in cash when your order arrives</div>
+                <div class="pay-disabled-note" id="codDisabledNote" style="display:none;">Not available for orders above ₹2,000</div>
+              </div>
+              <div class="pay-arrow">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bill summary -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" style="font-size: 12px;">Bill summary</div>
+            </div>
+            <div class="bill-row">
+              <div>Item total · 2.4 kg</div>
+              <div class="bill-value" id="step2ItemTotal">₹814</div>
+            </div>
+            <div class="bill-row discount">
+              <div>Coupon (FRESH100) + deals</div>
+              <div class="bill-value" style="color: var(--forest); font-weight: 700;">– ₹176</div>
+            </div>
+            <div class="bill-row free">
+              <div>Delivery fee · 1.2 km</div>
+              <div class="bill-value">FREE</div>
+            </div>
+            <div class="bill-row">
+              <div>Handling · GST · Tip</div>
+              <div class="bill-value">₹76</div>
+            </div>
+            <div class="bill-total">
+              <div class="bill-total-label">Final amount</div>
+              <div class="bill-total-value" id="step2Total">₹714</div>
+            </div>
+            <div class="savings-mini">SAVED ₹176</div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Sticky bottom action bar -->
+      <div class="action-bar">
+        <div class="action-bar-row">
+          <div class="action-bar-total">
+            <div class="action-bar-total-label" id="actionLabel">Total</div>
+            <div class="action-bar-total-value" id="actionTotal">₹714</div>
+            <div class="action-bar-method" id="actionMethod">via UPI</div>
+          </div>
+          <button class="primary-btn" id="primaryBtn">
+            <span id="primaryLabel">Continue to Payment</span>
+            <svg id="primaryArrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.4.2 + 9.4.3 alignment:</strong>
+  <strong>Step 1 = address + slot on same step</strong> · 3 saved addresses with delivery radius check (12 km) · Embedded slot picker with Instant/Schedule toggle, 7-day advance · <strong>Substitution preferences</strong> (Ask / Auto / Don't) · 5 payment methods · <strong>COD disabled above ₹2,000</strong> · Coupon stacking carried from cart · Outside radius error · Payment failure preserves order
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'step1';
+  let currentStep = 1;
+  let selectedAddress = 'home';
+  let slotMode = 'instant';     // 'instant' | 'schedule'
+  let selectedDay = 1;          // tomorrow default
+  let selectedSlotHour = 9;
+  let selectedPay = 'upi';
+  let codDisabled = false;
+  let subPref = 'auto';
+  let orderTotal = 714;
+
+  // ── Refs ──
+  const stepNum = document.getElementById('stepNum');
+  const stepLabel = document.getElementById('stepLabel');
+  const stepBar1 = document.getElementById('stepBar1');
+  const stepBar2 = document.getElementById('stepBar2');
+  const stepView1 = document.getElementById('stepView1');
+  const stepView2 = document.getElementById('stepView2');
+  const errorBanner = document.getElementById('errorBanner');
+  const instantInfo = document.getElementById('instantInfo');
+  const schedulePicker = document.getElementById('schedulePicker');
+  const slotSummary = document.getElementById('slotSummary');
+  const slotSummaryValue = document.getElementById('slotSummaryValue');
+  const slotSummaryStep2 = document.getElementById('slotSummaryStep2');
+  const codRow = document.getElementById('codRow');
+  const codSub = document.getElementById('codSub');
+  const codDisabledNote = document.getElementById('codDisabledNote');
+  const actionTotal = document.getElementById('actionTotal');
+  const actionLabel = document.getElementById('actionLabel');
+  const actionMethod = document.getElementById('actionMethod');
+  const primaryBtn = document.getElementById('primaryBtn');
+  const primaryLabel = document.getElementById('primaryLabel');
+  const primaryArrow = document.getElementById('primaryArrow');
+  const subCalloutAuto = document.getElementById('subCalloutAuto');
+  const addrFar = document.getElementById('addrFar');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'danger' ? ' danger' : type === 'warn' ? ' warn' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Step navigation ──
+  function goToStep(n) {
+    currentStep = n;
+    if (n === 1) {
+      stepView1.classList.add('active');
+      stepView2.classList.remove('active');
+      stepBar1.classList.add('active');
+      stepBar1.classList.remove('complete');
+      stepBar2.classList.remove('active');
+      stepNum.textContent = '1';
+      stepLabel.textContent = 'Address & Delivery time';
+      primaryLabel.textContent = 'Continue to Payment';
+      actionLabel.textContent = 'Total';
+      actionMethod.classList.remove('visible');
+    } else {
+      stepView1.classList.remove('active');
+      stepView2.classList.add('active');
+      stepBar1.classList.remove('active');
+      stepBar1.classList.add('complete');
+      stepBar2.classList.add('active');
+      stepNum.textContent = '2';
+      stepLabel.textContent = 'Payment & Substitution';
+      // Update slot summary on Step 2
+      if (slotMode === 'instant') {
+        slotSummaryStep2.innerHTML = '<strong>Instant delivery</strong> · 20–25 min';
+      } else {
+        const dayLabel = selectedDay === 0 ? 'Today' : selectedDay === 1 ? 'Tomorrow' : 'Wed 29 Apr';
+        const hr = selectedSlotHour;
+        slotSummaryStep2.innerHTML = `<strong>${dayLabel}</strong> · ${hr} ${hr<12?'AM':'PM'} – ${(hr+1)} ${(hr+1)<12?'AM':'PM'}`;
+      }
+      updatePayButton();
+    }
+    bodyScroll.scrollTop = 0;
+  }
+
+  function updatePayButton() {
+    if (currentStep !== 2) return;
+    const methodNames = {
+      upi: 'UPI', card: 'Card', netbanking: 'Net Banking',
+      wallet: 'Wallet', cod: 'Cash on Delivery'
+    };
+    const name = methodNames[selectedPay] || 'UPI';
+    primaryLabel.textContent = `Pay ₹${orderTotal.toLocaleString('en-IN')}`;
+    actionLabel.textContent = 'Pay';
+    actionMethod.textContent = `via ${name}`;
+    actionMethod.classList.add('visible');
+  }
+
+  // ── Address selection ──
+  document.querySelectorAll('.address-row').forEach(row => {
+    row.addEventListener('click', () => {
+      document.querySelectorAll('.address-row').forEach(r => r.classList.remove('selected'));
+      row.classList.add('selected');
+      selectedAddress = row.getAttribute('data-addr-id');
+      const dist = parseFloat(row.getAttribute('data-distance') || '0');
+      if (dist > 12) {
+        errorBanner.classList.add('visible');
+        primaryBtn.disabled = true;
+        bodyScroll.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        errorBanner.classList.remove('visible');
+        primaryBtn.disabled = false;
+      }
+    });
+  });
+
+  document.getElementById('addAddressBtn').addEventListener('click', () => showToast('→ Map picker for new address'));
+
+  // ── Slot mode toggle ──
+  document.querySelectorAll('.slot-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.slot-pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      slotMode = pill.getAttribute('data-mode');
+      if (slotMode === 'instant') {
+        instantInfo.classList.remove('hidden');
+        schedulePicker.classList.remove('visible');
+        slotSummary.classList.remove('visible');
+      } else {
+        instantInfo.classList.add('hidden');
+        schedulePicker.classList.add('visible');
+        slotSummary.classList.add('visible');
+      }
+    });
+  });
+
+  // ── Date selection ──
+  document.querySelectorAll('.date-card-mini').forEach(card => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.date-card-mini').forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+      selectedDay = parseInt(card.getAttribute('data-day'));
+    });
+  });
+
+  // ── Slot cell selection ──
+  document.querySelectorAll('.slot-cell-mini').forEach(cell => {
+    cell.addEventListener('click', () => {
+      if (cell.classList.contains('full')) return;
+      document.querySelectorAll('.slot-cell-mini').forEach(c => c.classList.remove('selected'));
+      cell.classList.add('selected');
+      selectedSlotHour = parseInt(cell.getAttribute('data-hour'));
+      const time = cell.querySelector('.slot-cell-mini-time').textContent;
+      const dayLabel = selectedDay === 0 ? 'Today' : selectedDay === 1 ? 'Tomorrow' : 'Wed';
+      slotSummaryValue.textContent = `${dayLabel} · ${time}`;
+      slotSummary.classList.add('visible');
+    });
+  });
+
+  // See all slots
+  document.getElementById('seeAllSlots').addEventListener('click', (e) => {
+    e.preventDefault();
+    showToast('→ Full slot picker (Screen 17)');
+  });
+
+  // Slot change button
+  document.getElementById('slotChangeBtn').addEventListener('click', () => {
+    showToast('Pick a different slot below');
+  });
+
+  // ── Substitution preference ──
+  document.querySelectorAll('.sub-pref').forEach(pref => {
+    pref.addEventListener('click', () => {
+      document.querySelectorAll('.sub-pref').forEach(p => p.classList.remove('selected'));
+      pref.classList.add('selected');
+      subPref = pref.getAttribute('data-sub-pref');
+      // Update callout
+      const oldCallout = document.querySelector('.sub-callout');
+      if (oldCallout) oldCallout.remove();
+      const newCallout = document.createElement('div');
+      newCallout.className = 'sub-callout visible';
+      let calloutHtml = '';
+      if (subPref === 'auto') {
+        calloutHtml = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><div><strong>We'll pick the best alternatives at packing time.</strong> If a substitute costs less, the difference is refunded automatically.</div>`;
+      } else if (subPref === 'ask') {
+        calloutHtml = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg><div><strong>We'll send a quick notification with alternatives.</strong> You'll have 15 minutes to accept or decline.</div>`;
+      } else {
+        newCallout.classList.add('sub-callout-warn');
+        calloutHtml = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><div><strong>If items unavailable, we'll refund and continue.</strong> The rest of your order will still be packed and delivered.</div>`;
+      }
+      newCallout.innerHTML = calloutHtml;
+      document.querySelector('.sub-pref:last-of-type').parentElement.appendChild(newCallout);
+    });
+  });
+
+  // ── Payment selection ──
+  document.querySelectorAll('.pay-row').forEach(row => {
+    row.addEventListener('click', () => {
+      if (row.classList.contains('disabled')) {
+        showToast('COD not available for orders above ₹2,000', 'warn');
+        return;
+      }
+      document.querySelectorAll('.pay-row').forEach(r => r.classList.remove('selected'));
+      row.classList.add('selected');
+      selectedPay = row.getAttribute('data-pay');
+      updatePayButton();
+    });
+  });
+
+  // ── Change buttons ──
+  document.getElementById('changeAddrBtn').addEventListener('click', () => goToStep(1));
+  document.getElementById('changeSlotBtn').addEventListener('click', () => goToStep(1));
+
+  // ── Back ──
+  document.getElementById('backBtn').addEventListener('click', () => {
+    if (currentStep === 2) goToStep(1);
+    else showToast('← Back to Cart');
+  });
+
+  // Error action
+  document.querySelector('.error-action').addEventListener('click', () => {
+    document.querySelector('.address-row[data-addr-id="home"]').click();
+    showToast('Switched to default address', 'success');
+  });
+
+  document.getElementById('viewDetailsBtn').addEventListener('click', () => showToast('→ Order details'));
+
+  // ── Primary button ──
+  primaryBtn.addEventListener('click', () => {
+    if (primaryBtn.disabled) return;
+    if (currentStep === 1) {
+      goToStep(2);
+    } else {
+      // Pay flow
+      if (activeScenario === 'payment-fail') {
+        triggerPaymentFailure();
+      } else {
+        triggerPaymentSuccess();
+      }
+    }
+  });
+
+  function triggerPaymentSuccess() {
+    primaryBtn.disabled = true;
+    primaryBtn.innerHTML = '<span class="spinner"></span><span style="margin-left:10px;">Processing...</span>';
+    setTimeout(() => {
+      showToast('→ Order Confirmed! (Screen 19)', 'success');
+      setTimeout(() => {
+        primaryBtn.disabled = false;
+        updatePayButton();
+        primaryBtn.appendChild(document.createElement('span')).remove();
+      }, 1500);
+    }, 1400);
+  }
+
+  function triggerPaymentFailure() {
+    primaryBtn.disabled = true;
+    primaryBtn.innerHTML = '<span class="spinner"></span><span style="margin-left:10px;">Processing...</span>';
+    setTimeout(() => {
+      primaryBtn.disabled = false;
+      updatePayButton();
+      // Re-add arrow icon
+      primaryBtn.innerHTML = '<span id="primaryLabel">Pay ₹' + orderTotal.toLocaleString('en-IN') + '</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>';
+      showToast('Payment failed. Please try again or use a different method.', 'danger');
+    }, 1500);
+  }
+
+  // ── Scenarios ──
+  function reset() {
+    currentStep = 1;
+    selectedAddress = 'home';
+    slotMode = 'instant';
+    selectedDay = 1;
+    selectedSlotHour = 9;
+    selectedPay = 'upi';
+    codDisabled = false;
+    subPref = 'auto';
+    orderTotal = 714;
+
+    errorBanner.classList.remove('visible');
+    addrFar.style.display = 'none';
+    instantInfo.classList.remove('hidden');
+    schedulePicker.classList.remove('visible');
+    slotSummary.classList.remove('visible');
+
+    document.querySelectorAll('.slot-pill').forEach(p => p.classList.remove('active'));
+    document.querySelector('.slot-pill[data-mode="instant"]').classList.add('active');
+
+    document.querySelectorAll('.address-row').forEach(r => r.classList.remove('selected'));
+    document.querySelector('.address-row[data-addr-id="home"]').classList.add('selected');
+
+    document.querySelectorAll('.pay-row').forEach(r => r.classList.remove('selected'));
+    document.querySelector('.pay-row[data-pay="upi"]').classList.add('selected');
+    codRow.classList.remove('disabled');
+    codDisabledNote.style.display = 'none';
+    codSub.style.display = '';
+
+    document.querySelectorAll('.sub-pref').forEach(p => p.classList.remove('selected'));
+    document.querySelector('.sub-pref[data-sub-pref="auto"]').classList.add('selected');
+
+    document.querySelectorAll('.date-card-mini').forEach(c => c.classList.remove('active'));
+    document.querySelector('.date-card-mini[data-day="1"]').classList.add('active');
+
+    document.querySelectorAll('.slot-cell-mini').forEach(c => c.classList.remove('selected'));
+    document.querySelector('.slot-cell-mini[data-hour="9"]').classList.add('selected');
+
+    primaryBtn.disabled = false;
+    primaryBtn.innerHTML = '<span id="primaryLabel">Continue to Payment</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>';
+
+    document.getElementById('step1Total').textContent = '₹714';
+    document.getElementById('step2Total').textContent = '₹714';
+    document.getElementById('step2ItemTotal').textContent = '₹814';
+
+    goToStep(1);
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'step1') {
+      goToStep(1);
+    }
+    else if (scenario === 'schedule') {
+      goToStep(1);
+      setTimeout(() => {
+        document.querySelector('.slot-pill[data-mode="schedule"]').click();
+      }, 300);
+    }
+    else if (scenario === 'outside-radius') {
+      goToStep(1);
+      addrFar.style.display = '';
+      setTimeout(() => addrFar.click(), 500);
+    }
+    else if (scenario === 'step2') {
+      goToStep(2);
+    }
+    else if (scenario === 'sub-auto') {
+      goToStep(2);
+      // Already auto by default — but make sure the callout is visible
+      setTimeout(() => {
+        const cb = document.querySelectorAll('.sub-pref')[1]; // Auto
+        if (cb) cb.click();
+        bodyScroll.scrollTo({ top: 350, behavior: 'smooth' });
+      }, 300);
+    }
+    else if (scenario === 'sub-none') {
+      goToStep(2);
+      setTimeout(() => {
+        const noneBtn = document.querySelector('.sub-pref[data-sub-pref="none"]');
+        if (noneBtn) noneBtn.click();
+        bodyScroll.scrollTo({ top: 350, behavior: 'smooth' });
+        showToast('If items go OOS, we\'ll refund and continue', 'warn');
+      }, 400);
+    }
+    else if (scenario === 'cod-disabled') {
+      orderTotal = 2150;
+      goToStep(2);
+      codRow.classList.add('disabled');
+      codSub.style.display = 'none';
+      codDisabledNote.style.display = '';
+      document.getElementById('step2Total').textContent = '₹2,150';
+      document.getElementById('step2ItemTotal').textContent = '₹2,300';
+      updatePayButton();
+      setTimeout(() => {
+        codRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 400);
+      setTimeout(() => showToast('COD not available for orders above ₹2,000', 'warn'), 800);
+    }
+    else if (scenario === 'payment-fail') {
+      goToStep(2);
+      setTimeout(() => primaryBtn.click(), 600);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('step1');
+</script>
+
+</body>
+</html>

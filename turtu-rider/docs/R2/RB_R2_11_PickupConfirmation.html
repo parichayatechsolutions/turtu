@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turtu Rider — R2 — Pickup Confirmation</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight:'#001D2F', forest:'#008D67', pine:'#306B30', steel:'#33617E',
+    slate:'#5C8198', amber:'#FFC01F', gold:'#DE980D', sage:'#92CAAF',
+    frost:'#DEF3DF', mist:'#E1E4EC', paper:'#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E; --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF; --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ font-family:'DM Sans',sans-serif; background:#15181B; min-height:100vh; padding:32px 16px 80px; color:white; }
+  .toolbar{ max-width:1100px; margin:0 auto 28px; background:#25282B; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px 22px; }
+  .toolbar-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .toolbar-title{ font-family:'Fraunces',serif; font-size:19px; font-weight:500; color:white; }
+  .toolbar-meta{ font-size:11px; color:rgba(255,255,255,0.45); margin-left:auto; }
+  .toolbar-meta span{ color:var(--amber); font-weight:600; }
+  .toolbar-section{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.06); }
+  .toolbar-label{ font-size:10px; font-weight:700; color:rgba(255,255,255,0.4); letter-spacing:0.1em; text-transform:uppercase; margin-right:6px; }
+  .scenario-btn{ background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:500; font-family:'DM Sans',sans-serif; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .scenario-btn:hover{ background:rgba(255,255,255,0.09); color:white; border-color:rgba(255,255,255,0.18); }
+  .scenario-btn.active{ background:var(--forest); color:white; border-color:var(--forest); box-shadow:0 2px 12px rgba(0,141,103,0.35); }
+  .scenario-btn.warn.active{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+  .scenario-btn.danger.active{ background:var(--danger); border-color:var(--danger); }
+  .replay-btn{ background:rgba(255,192,31,0.12); color:var(--amber); border:1px solid rgba(255,192,31,0.3); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:600; font-family:'DM Sans',sans-serif; cursor:pointer; margin-left:auto; }
+  .phone-wrap{ display:flex; justify-content:center; perspective:1200px; }
+  .phone{ width:390px; height:844px; background:var(--paper); border-radius:50px; border:11px solid #0a0c0e; overflow:hidden; position:relative; box-shadow:inset 0 0 0 2px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.6), 0 60px 120px rgba(0,0,0,0.4); }
+  .phone::before{ content:''; position:absolute; top:11px; left:50%; transform:translateX(-50%); width:122px; height:32px; background:#0a0c0e; border-radius:0 0 18px 18px; z-index:100; }
+  .status-bar{ position:absolute; top:0; left:0; right:0; height:47px; display:flex; align-items:center; justify-content:space-between; padding:0 32px; z-index:50; font-size:14px; font-weight:600; color:var(--ink); }
+  .status-bar-icons{ display:flex; align-items:center; gap:5px; }
+  .screen{ position:absolute; inset:0; background:var(--paper); overflow:hidden; display:flex; flex-direction:column; }
+
+  .top-nav{ background:white; padding:55px 16px 14px; border-bottom:1px solid var(--mist); flex-shrink:0; z-index:6; }
+  .top-nav-row{ display:flex; align-items:center; gap:12px; }
+  .icon-btn{ width:38px; height:38px; background:var(--paper); border:1px solid var(--mist); border-radius:12px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--ink); flex-shrink:0; }
+  .icon-btn:active{ transform:scale(0.94); }
+  .nav-title{ font-size:16px; font-weight:700; color:var(--ink); }
+  .nav-sub{ font-size:11.5px; color:var(--slate); margin-top:1px; }
+  .nav-tag{ margin-left:auto; font-size:11px; font-weight:700; color:var(--forest); background:var(--frost); padding:5px 11px; border-radius:999px; font-family:'JetBrains Mono',monospace; }
+
+  .body-scroll{ flex:1; overflow-y:auto; padding:18px 16px 130px; }
+  .body-scroll::-webkit-scrollbar{ display:none; }
+
+  /* vendor strip */
+  .vendor-strip{ display:flex; align-items:center; gap:12px; background:white; border:1px solid var(--mist); border-radius:15px; padding:13px; }
+  .vendor-logo{ width:46px; height:46px; border-radius:12px; color:white; display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-size:17px; font-weight:600; flex-shrink:0; }
+  .vendor-logo.food{ background:linear-gradient(135deg,#E8612C,#C94A1B); }
+  .vendor-logo.grocery{ background:linear-gradient(135deg,var(--forest),var(--pine)); }
+  .vendor-logo.parcel{ background:linear-gradient(135deg,#3A6EA5,#2A5280); }
+  .vs-info{ flex:1; min-width:0; }
+  .vs-name{ font-size:15px; font-weight:700; color:var(--ink); }
+  .vs-sub{ font-size:11.5px; color:var(--slate); margin-top:2px; }
+  .vs-call{ width:44px; height:44px; border-radius:12px; background:var(--forest); color:white; display:flex; align-items:center; justify-content:center; flex-shrink:0; cursor:pointer; border:none; }
+  .vs-call:active{ transform:scale(0.94); }
+
+  .sect-label{ font-size:12px; font-weight:700; color:var(--ink); margin:20px 0 10px; display:flex; align-items:center; justify-content:space-between; }
+  .sect-label .count{ font-size:11px; color:var(--slate); font-weight:500; font-family:'JetBrains Mono',monospace; }
+
+  /* checklist item */
+  .check-item{ display:flex; align-items:center; gap:13px; background:white; border:1.5px solid var(--mist); border-radius:14px; padding:13px 14px; margin-bottom:10px; cursor:pointer; transition:all 0.15s; }
+  .check-item:active{ transform:scale(0.99); }
+  .check-item.checked{ border-color:var(--forest); background:var(--frost); }
+  .ci-box{ width:26px; height:26px; border-radius:8px; border:2px solid var(--mist); flex-shrink:0; display:flex; align-items:center; justify-content:center; transition:all 0.15s; }
+  .check-item.checked .ci-box{ background:var(--forest); border-color:var(--forest); }
+  .ci-box svg{ opacity:0; transition:opacity 0.15s; }
+  .check-item.checked .ci-box svg{ opacity:1; }
+  .ci-q{ font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:700; color:var(--steel); flex-shrink:0; width:30px; }
+  .ci-info{ flex:1; min-width:0; }
+  .ci-name{ font-size:14px; font-weight:600; color:var(--ink); }
+  .ci-meta{ font-size:11px; color:var(--slate); margin-top:1px; }
+  /* substitution badge */
+  .sub-badge{ display:inline-flex; align-items:center; gap:4px; font-size:9.5px; font-weight:700; color:var(--gold); background:#FEF7E6; padding:2px 7px; border-radius:999px; margin-top:4px; }
+
+  /* substitution panel */
+  .sub-panel{ background:#FEF7E6; border:1px solid #F6DFA0; border-radius:14px; padding:14px; margin-bottom:10px; }
+  .sp-head{ display:flex; align-items:center; gap:9px; margin-bottom:10px; }
+  .sp-ico{ color:var(--gold); flex-shrink:0; }
+  .sp-title{ font-size:13px; font-weight:700; color:#7A5A05; }
+  .sp-row{ display:flex; align-items:center; gap:10px; background:white; border-radius:11px; padding:10px; }
+  .sp-orig{ flex:1; }
+  .sp-orig .o-name{ font-size:12.5px; font-weight:600; color:var(--slate); text-decoration:line-through; }
+  .sp-arrow{ color:var(--gold); flex-shrink:0; }
+  .sp-new{ flex:1; }
+  .sp-new .n-name{ font-size:12.5px; font-weight:700; color:var(--ink); }
+  .sp-new .n-meta{ font-size:10.5px; color:var(--forest); }
+
+  /* cold chain checklist */
+  .cold-card{ background:white; border:1.5px solid #BFE0FF; border-radius:14px; padding:14px; margin-bottom:10px; }
+  .cold-head{ display:flex; align-items:center; gap:9px; margin-bottom:10px; }
+  .cold-ico{ width:34px; height:34px; border-radius:10px; background:#E8F4FF; color:#2A6FB0; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .cold-title{ font-size:13px; font-weight:700; color:var(--ink); }
+  .cold-sub{ font-size:10.5px; color:var(--slate); }
+  .cold-line{ display:flex; align-items:center; gap:9px; padding:7px 0; cursor:pointer; }
+  .cold-check{ width:22px; height:22px; border-radius:6px; border:2px solid var(--mist); flex-shrink:0; display:flex; align-items:center; justify-content:center; transition:all 0.15s; }
+  .cold-line.on .cold-check{ background:#2A6FB0; border-color:#2A6FB0; }
+  .cold-check svg{ opacity:0; transition:opacity 0.15s; }
+  .cold-line.on .cold-check svg{ opacity:1; }
+  .cold-txt{ font-size:12.5px; color:var(--ink); }
+
+  /* OTP (parcel sender) */
+  .otp-card{ background:white; border:1.5px solid var(--mist); border-radius:16px; padding:18px 16px; text-align:center; }
+  .otp-ico{ width:54px; height:54px; border-radius:15px; background:#E8F0FA; color:#3A6EA5; display:inline-flex; align-items:center; justify-content:center; margin-bottom:12px; }
+  .otp-title{ font-family:'Fraunces',serif; font-size:18px; font-weight:500; color:var(--ink); margin-bottom:4px; }
+  .otp-sub{ font-size:12px; color:var(--slate); line-height:1.45; margin-bottom:16px; }
+  .otp-sub strong{ color:var(--ink); }
+  .otp-boxes{ display:flex; gap:10px; justify-content:center; margin-bottom:8px; }
+  .otp-box{ width:54px; height:60px; border:1.5px solid var(--mist); border-radius:13px; background:var(--paper); font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:700; color:var(--ink); display:flex; align-items:center; justify-content:center; }
+  .otp-box.filled{ border-color:var(--forest); background:var(--frost); }
+  .otp-box.cursor{ border-color:var(--forest); box-shadow:0 0 0 3px rgba(0,141,103,0.12); }
+  .otp-box.error{ border-color:var(--danger); background:#FEF2F2; color:var(--danger); }
+  .otp-boxes.shake{ animation:shake 0.4s; }
+  @keyframes shake{ 0%,100%{transform:translateX(0);} 20%,60%{transform:translateX(-7px);} 40%,80%{transform:translateX(7px);} }
+  .otp-err{ font-size:11.5px; color:var(--danger); font-weight:500; min-height:16px; }
+  .otp-hint{ font-size:11px; color:var(--steel); background:var(--frost); border-radius:10px; padding:7px; margin-top:10px; }
+  .otp-hint strong{ font-family:'JetBrains Mono',monospace; color:var(--forest); }
+
+  /* progress bar above CTA */
+  .pickup-progress{ position:absolute; left:0; right:0; bottom:0; padding:13px 16px 22px; background:linear-gradient(to top, var(--paper) 72%, transparent); }
+  .pp-row{ display:flex; align-items:center; justify-content:space-between; margin-bottom:9px; }
+  .pp-txt{ font-size:11.5px; color:var(--slate); font-weight:600; }
+  .pp-txt strong{ color:var(--forest); }
+  .cta{ width:100%; height:54px; border:none; border-radius:14px; background:var(--forest); color:white; font-family:'DM Sans',sans-serif; font-size:15.5px; font-weight:700; cursor:pointer; transition:all 0.15s; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .cta:active{ transform:scale(0.98); }
+  .cta:disabled{ background:var(--mist); color:var(--slate); cursor:not-allowed; }
+
+  /* picked-up overlay */
+  .done-ov{ position:absolute; inset:0; z-index:60; background:radial-gradient(circle at 50% 40%, #016b50, #013024); display:none; flex-direction:column; align-items:center; justify-content:center; padding:34px; text-align:center; }
+  .done-ov.show{ display:flex; }
+  .done-ico{ width:90px; height:90px; border-radius:50%; background:var(--amber); color:var(--ink); display:flex; align-items:center; justify-content:center; margin-bottom:20px; animation:pop 0.55s cubic-bezier(0.34,1.56,0.64,1) both; }
+  @keyframes pop{ from{transform:scale(0);} to{transform:scale(1);} }
+  .done-title{ font-family:'Fraunces',serif; font-size:25px; font-weight:500; color:white; margin-bottom:8px; }
+  .done-sub{ font-size:13.5px; color:rgba(255,255,255,0.82); line-height:1.5; max-width:280px; }
+  .done-btn{ height:50px; padding:0 26px; border:none; border-radius:14px; background:var(--amber); color:var(--ink); font-size:15px; font-weight:700; cursor:pointer; margin-top:24px; display:inline-flex; align-items:center; gap:8px; }
+
+  .toast{ position:absolute; left:50%; bottom:130px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:white; padding:11px 18px; border-radius:12px; font-size:13px; font-weight:500; z-index:80; opacity:0; transition:all 0.3s; box-shadow:0 10px 30px rgba(0,0,0,0.3); white-space:nowrap; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.warn{ background:var(--gold); color:var(--ink); }
+  .toast.success{ background:var(--forest); }
+  .toast.danger{ background:var(--danger); }
+
+  .prd-card{ max-width:1100px; margin:26px auto 0; background:#1d2024; border:1px solid rgba(255,255,255,0.08); border-left:3px solid var(--amber); border-radius:10px; padding:16px 20px; font-size:12.5px; line-height:1.7; color:rgba(255,255,255,0.7); }
+  .prd-card strong{ color:var(--amber); font-weight:600; }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+
+<!-- DEV TOOLBAR -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Rider · Pickup Confirmation</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint R2 · Screen 11 of 19 · Duty &amp; Job Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>Flow R2</span> · 6 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="food">🍔 Food checklist</button>
+    <button class="scenario-btn" data-scenario="food-done">✅ All verified</button>
+    <button class="scenario-btn warn" data-scenario="grocery-sub">🛒 Grocery + substitution</button>
+    <button class="scenario-btn" data-scenario="cold">❄️ Cold-chain check</button>
+    <button class="scenario-btn" data-scenario="parcel-otp">📦 Parcel sender OTP</button>
+    <button class="scenario-btn" data-scenario="picked">🎉 Picked up</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<div class="phone-wrap">
+  <div class="phone">
+    <div class="status-bar">
+      <span>9:48</span>
+      <div class="status-bar-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="#001D2F"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="4" width="3" height="8" rx="1"/><rect x="9" y="2" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="#001D2F"><path d="M8 2.5c2.1 0 4 .8 5.4 2.1l1.3-1.3C13 1.4 10.6.5 8 .5S3 1.4 1.3 3.3l1.3 1.3C4 3.3 5.9 2.5 8 2.5z" opacity="0.9"/><path d="M8 6c1.1 0 2.1.4 2.8 1.2l1.3-1.3C11 4.7 9.6 4 8 4s-3 .7-4.1 1.9l1.3 1.3C5.9 6.4 6.9 6 8 6z"/><circle cx="8" cy="10" r="1.6"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="1" y="1" width="21" height="10" rx="2.5" stroke="#001D2F" stroke-opacity="0.5"/><rect x="2.5" y="2.5" width="16" height="7" rx="1.5" fill="#001D2F"/><rect x="23" y="4" width="1.5" height="4" rx="0.75" fill="#001D2F" fill-opacity="0.6"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="icon-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div>
+            <div class="nav-title">Confirm pickup</div>
+            <div class="nav-sub" id="navSub">Check off each item before you leave</div>
+          </div>
+          <div class="nav-tag" id="navTag">#LB28A4F71</div>
+        </div>
+      </div>
+
+      <div class="body-scroll" id="bodyScroll">
+        <!-- vendor strip -->
+        <div class="vendor-strip">
+          <div class="vendor-logo food" id="vendorLogo">M</div>
+          <div class="vs-info">
+            <div class="vs-name" id="vendorName">Meghana Foods</div>
+            <div class="vs-sub" id="vendorSub">Koramangala 5th Block · 80ft Road</div>
+          </div>
+          <button class="vs-call" id="callBtn">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M5 4h3l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <div id="contentZone"></div>
+      </div>
+
+      <!-- progress + CTA -->
+      <div class="pickup-progress" id="progressBar">
+        <div class="pp-row"><span class="pp-txt" id="ppTxt">0 of 3 items checked</span></div>
+        <button class="cta" id="confirmBtn" disabled>Check all items to continue</button>
+      </div>
+
+      <!-- picked-up overlay -->
+      <div class="done-ov" id="doneOv">
+        <div class="done-ico">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="done-title">Order picked up!</div>
+        <div class="done-sub">Great. We've started navigation to the customer. Your floating job bar now shows the drop-off.</div>
+        <button class="done-btn" id="doneBtn">Navigate to drop <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<div class="prd-card">
+  <strong>Rider Pickup Confirmation — alignment:</strong>
+  Verify the order before leaving. Food/grocery <strong>item checklist</strong> (gate: all items checked) · grocery <strong>substitution check</strong> (original → substitute with price note) · <strong>cold-chain checklist</strong> for grocery · parcel <strong>sender OTP</strong> entry (demo handover code) · vendor call button. Mark <strong>picked up</strong> → starts drop navigation and updates the floating job bar. PRD Flow R2.
+</div>
+
+<script>
+  const el=id=>document.getElementById(id);
+  const vendorLogo=el('vendorLogo'), vendorName=el('vendorName'), vendorSub=el('vendorSub');
+  const navSub=el('navSub'), navTag=el('navTag'), contentZone=el('contentZone');
+  const progressBar=el('progressBar'), ppTxt=el('ppTxt'), confirmBtn=el('confirmBtn');
+  const doneOv=el('doneOv'), toast=el('toast');
+  const scenarioBtns=document.querySelectorAll('.scenario-btn'); const replayBtn=el('replayBtn');
+  let seq=[], toastTimer=null, mode='food';
+
+  function showToast(msg,type='default'){ toast.textContent=msg; toast.className='toast '+(type==='default'?'':type); void toast.offsetWidth; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2400); }
+  function clearSeq(){ seq.forEach(t=>{clearTimeout(t);clearInterval(t);}); seq=[]; }
+
+  const FOOD_ITEMS=[
+    {q:'1×', name:'Chicken Biryani (Boneless)', meta:'Large · extra raita'},
+    {q:'2×', name:'Butter Naan', meta:''},
+    {q:'1×', name:'Paneer Tikka', meta:'Starter'}
+  ];
+  const GROCERY_ITEMS=[
+    {q:'2×', name:'Amul Gold Milk 1L', meta:'Dairy · keep cold', sub:false},
+    {q:'1×', name:'Tata Salt 1kg', meta:'', sub:false},
+    {q:'1×', name:'Britannia Brown Bread', meta:'', sub:true}
+  ];
+
+  function checkItemHTML(it,i){
+    return `<div class="check-item" data-i="${i}">
+      <div class="ci-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="ci-q">${it.q}</div>
+      <div class="ci-info"><div class="ci-name">${it.name}</div>${it.meta?`<div class="ci-meta">${it.meta}</div>`:''}${it.sub?'<span class="sub-badge"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 8h12M12 4l4 4-4 4M20 16H8M12 20l-4-4 4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Substituted</span>':''}</div>
+    </div>`;
+  }
+
+  function renderChecklist(items){
+    contentZone.innerHTML = `<div class="sect-label">Items to collect <span class="count" id="cnt">0 / ${items.length}</span></div>` +
+      items.map((it,i)=>checkItemHTML(it,i)).join('');
+    wireChecks(items.length);
+    updateProgress(items.length);
+  }
+
+  function renderGrocerySub(){
+    const items=GROCERY_ITEMS;
+    let html=`<div class="sect-label">Items to collect <span class="count" id="cnt">0 / ${items.length}</span></div>`;
+    html+=`<div class="sub-panel">
+      <div class="sp-head"><span class="sp-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 8h12M12 4l4 4-4 4M20 16H8M12 20l-4-4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sp-title">1 substitution — confirm with store</span></div>
+      <div class="sp-row">
+        <div class="sp-orig"><div class="o-name">Britannia Brown Bread</div></div>
+        <div class="sp-arrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="sp-new"><div class="n-name">Modern Brown Bread</div><div class="n-meta">Same price · approved</div></div>
+      </div>
+    </div>`;
+    html+=items.map((it,i)=>checkItemHTML(it,i)).join('');
+    contentZone.innerHTML=html;
+    wireChecks(items.length); updateProgress(items.length);
+  }
+
+  function renderCold(){
+    const items=GROCERY_ITEMS;
+    let html=`<div class="sect-label">Cold-chain handling</div>`;
+    html+=`<div class="cold-card">
+      <div class="cold-head"><div class="cold-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M12 6l3-2M12 6l-3-2M12 18l3 2M12 18l-3 2M4 8l16 8M4 8l3 1M4 8l1-3M20 16l-3-1M20 16l-1 3M20 8L4 16M20 8l-3 1M20 8l-1-3M4 16l3-1M4 16l1 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div><div><div class="cold-title">Keep these items cold</div><div class="cold-sub">Use the insulated bag — confirm each step</div></div></div>
+      <div class="cold-line" data-cold="0"><div class="cold-check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="cold-txt">Dairy &amp; frozen packed in insulated bag</div></div>
+      <div class="cold-line" data-cold="1"><div class="cold-check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="cold-txt">Ice pack added to the bag</div></div>
+      <div class="cold-line" data-cold="2"><div class="cold-check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="cold-txt">Bag sealed &amp; separate from hot items</div></div>
+    </div>`;
+    html+=`<div class="sect-label">Items to collect <span class="count" id="cnt">0 / ${items.length}</span></div>`;
+    html+=items.map((it,i)=>checkItemHTML(it,i)).join('');
+    contentZone.innerHTML=html;
+    // wire cold
+    let coldDone=0; const totalCold=3;
+    contentZone.querySelectorAll('.cold-line').forEach(line=>{
+      line.addEventListener('click',()=>{ line.classList.toggle('on'); coldDone=contentZone.querySelectorAll('.cold-line.on').length; checkGate(items.length, totalCold, coldDone); });
+    });
+    wireChecks(items.length, ()=>{ checkGate(items.length, totalCold, contentZone.querySelectorAll('.cold-line.on').length); });
+    updateProgress(items.length);
+    confirmBtn.textContent='Complete cold-chain & items';
+  }
+
+  function checkGate(itemTotal, coldTotal, coldDone){
+    const itemsDone=contentZone.querySelectorAll('.check-item.checked').length;
+    const all = itemsDone===itemTotal && coldDone===coldTotal;
+    confirmBtn.disabled=!all;
+    ppTxt.innerHTML = all ? '<strong>All checks complete</strong>' : `${itemsDone}/${itemTotal} items · ${coldDone}/${coldTotal} cold-chain`;
+    confirmBtn.textContent = all ? 'Mark picked up' : 'Complete all checks to continue';
+  }
+
+  function renderParcelOTP(){
+    contentZone.innerHTML=`
+      <div class="sect-label">Verify with sender</div>
+      <div class="otp-card">
+        <div class="otp-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2"/></svg></div>
+        <div class="otp-title">Enter sender's pickup OTP</div>
+        <div class="otp-sub">Ask <strong>Priya M.</strong> for the 4-digit code shown in their app to confirm you've collected the parcel.</div>
+        <div class="otp-boxes" id="otpBoxes">
+          <div class="otp-box" data-i="0"></div><div class="otp-box" data-i="1"></div><div class="otp-box" data-i="2"></div><div class="otp-box" data-i="3"></div>
+        </div>
+        <div class="otp-err" id="otpErr"></div>
+        <div class="otp-hint">Demo sender OTP: <strong>4827</strong></div>
+      </div>`;
+    progressBar.querySelector('.pp-row').style.display='none';
+    confirmBtn.disabled=true; confirmBtn.textContent='Enter OTP to confirm pickup';
+  }
+
+  function wireChecks(total, extra){
+    contentZone.querySelectorAll('.check-item').forEach(item=>{
+      item.addEventListener('click',()=>{ item.classList.toggle('checked'); updateProgress(total); if(extra) extra(); });
+    });
+  }
+  function updateProgress(total){
+    const done=contentZone.querySelectorAll('.check-item.checked').length;
+    const cnt=el('cnt'); if(cnt) cnt.textContent=`${done} / ${total}`;
+    // only gate on items if no cold section present
+    if(!contentZone.querySelector('.cold-card')){
+      const all=done===total;
+      confirmBtn.disabled=!all;
+      ppTxt.innerHTML = all ? '<strong>All items verified</strong>' : `${done} of ${total} items checked`;
+      confirmBtn.textContent = all ? 'Mark picked up' : 'Check all items to continue';
+    }
+  }
+
+  function fillOtp(code, ok){
+    const boxes=[...el('otpBoxes').querySelectorAll('.otp-box')];
+    boxes.forEach(b=>{b.className='otp-box'; b.textContent='';});
+    code.split('').forEach((d,i)=>{
+      seq.push(setTimeout(()=>{ boxes[i].textContent=d; boxes[i].classList.add(ok?'filled':'error'); if(i<3&&ok) boxes[i+1].classList.add('cursor');
+        if(i===3){ if(ok){ confirmBtn.disabled=false; confirmBtn.textContent='Mark picked up'; } else { el('otpBoxes').classList.add('shake'); el('otpErr').textContent='Incorrect OTP. Ask the sender to read it again.'; } } },280*(i+1)));
+    });
+  }
+
+  function reset(){
+    clearSeq(); doneOv.classList.remove('show');
+    progressBar.querySelector('.pp-row').style.display='flex';
+    confirmBtn.disabled=true; confirmBtn.style.background='';
+  }
+
+  function setVendor(type){
+    vendorLogo.className='vendor-logo '+type;
+    if(type==='food'){ vendorLogo.textContent='M'; vendorName.textContent='Meghana Foods'; vendorSub.textContent='Koramangala 5th Block · 80ft Road'; navTag.textContent='#LB28A4F71'; navSub.textContent='Check off each item before you leave'; }
+    else if(type==='grocery'){ vendorLogo.textContent='T'; vendorName.textContent='Turtu Mart · Dark Store'; vendorSub.textContent='HSR Layout Sector 2'; navTag.textContent='#LB89C3F4A'; navSub.textContent='Verify items & substitutions'; }
+    else if(type==='parcel'){ vendorLogo.textContent='P'; vendorName.textContent='Sender · Priya M.'; vendorSub.textContent='Koramangala 6th Block'; navTag.textContent='#LBP47K2N9'; navSub.textContent='Verify the pickup OTP with the sender'; }
+  }
+
+  function runScenario(s){
+    reset();
+    if(s==='food'){ mode='food'; setVendor('food'); renderChecklist(FOOD_ITEMS); }
+    else if(s==='food-done'){ mode='food'; setVendor('food'); renderChecklist(FOOD_ITEMS);
+      seq.push(setTimeout(()=>{ contentZone.querySelectorAll('.check-item').forEach((it,i)=>seq.push(setTimeout(()=>{ it.classList.add('checked'); updateProgress(FOOD_ITEMS.length); },200*(i+1)))); },200));
+      seq.push(setTimeout(()=>showToast('All items verified','success'),1000));
+    }
+    else if(s==='grocery-sub'){ mode='grocery'; setVendor('grocery'); renderGrocerySub();
+      seq.push(setTimeout(()=>showToast('1 substitution to confirm','warn'),300));
+    }
+    else if(s==='cold'){ mode='grocery'; setVendor('grocery'); renderCold();
+      seq.push(setTimeout(()=>showToast('Cold-chain checklist for this order','warn'),300));
+    }
+    else if(s==='parcel-otp'){ mode='parcel'; setVendor('parcel'); renderParcelOTP();
+      seq.push(setTimeout(()=>fillOtp('4827',true),700));
+      seq.push(setTimeout(()=>showToast('OTP verified — parcel collected','success'),2000));
+    }
+    else if(s==='picked'){ mode='food'; setVendor('food'); renderChecklist(FOOD_ITEMS);
+      seq.push(setTimeout(()=>{ contentZone.querySelectorAll('.check-item').forEach(it=>it.classList.add('checked')); updateProgress(FOOD_ITEMS.length); },300));
+      seq.push(setTimeout(()=>{ confirmBtn.textContent='Marking picked up…'; },900));
+      seq.push(setTimeout(()=>{ doneOv.classList.add('show'); showToast('Picked up — navigating to drop','success'); },1500));
+    }
+  }
+
+  // interactions
+  el('callBtn').addEventListener('click',()=>showToast('Calling…','success'));
+  confirmBtn.addEventListener('click',()=>{ if(confirmBtn.disabled) return; confirmBtn.textContent='Marking picked up…'; setTimeout(()=>doneOv.classList.add('show'),500); });
+  el('doneBtn').addEventListener('click',()=>showToast('Opening drop navigation (Screen 12)','success'));
+
+  scenarioBtns.forEach(btn=>btn.addEventListener('click',()=>{ scenarioBtns.forEach(b=>b.classList.remove('active')); btn.classList.add('active'); runScenario(btn.dataset.scenario); }));
+  replayBtn.addEventListener('click',()=>{ const a=document.querySelector('.scenario-btn.active'); runScenario(a.dataset.scenario); });
+
+  runScenario('food');
+</script>
+</body>
+</html>

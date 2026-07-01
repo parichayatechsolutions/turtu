@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S03 — Grocery Order Confirmed</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: white;
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* ── HERO (Peak-End moment) ── */
+  .hero {
+    background: linear-gradient(170deg, var(--forest) 0%, var(--pine) 65%, var(--ink) 100%);
+    padding: 70px 24px 40px;
+    text-align: center;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -40px;
+    width: 200px; height: 200px;
+    background: rgba(146,202,175,0.4);
+    border-radius: 50%;
+    filter: blur(50px);
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -50px; left: -40px;
+    width: 180px; height: 180px;
+    background: rgba(255,192,31,0.3);
+    border-radius: 50%;
+    filter: blur(50px);
+  }
+
+  /* Confetti */
+  .confetti {
+    position: absolute; inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .confetti-piece {
+    position: absolute;
+    width: 8px; height: 8px;
+    border-radius: 2px;
+    opacity: 0;
+  }
+  .confetti.active .confetti-piece {
+    animation: confettiFall 1.8s ease-out forwards;
+  }
+  @keyframes confettiFall {
+    0% {
+      opacity: 0;
+      transform: translateY(-20px) rotate(0deg) scale(0);
+    }
+    20% {
+      opacity: 1;
+      transform: translateY(40px) rotate(120deg) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(400px) rotate(720deg) scale(0.8);
+    }
+  }
+
+  /* Animated checkmark */
+  .check-wrap {
+    position: relative;
+    display: inline-block;
+    margin-bottom: 18px;
+    z-index: 5;
+  }
+  .check-circle {
+    width: 96px; height: 96px;
+    background: var(--amber);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink);
+    transform: scale(0);
+    animation: checkScale 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s forwards;
+    box-shadow: 0 16px 32px rgba(0,29,47,0.30);
+    position: relative;
+    z-index: 2;
+  }
+  @keyframes checkScale {
+    to { transform: scale(1); }
+  }
+  .check-svg {
+    width: 50px; height: 50px;
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+    stroke-dasharray: 50;
+    stroke-dashoffset: 50;
+    animation: checkDraw 0.5s cubic-bezier(0.65, 0, 0.45, 1) 0.6s forwards;
+  }
+  @keyframes checkDraw {
+    to { stroke-dashoffset: 0; }
+  }
+  .check-ring {
+    position: absolute;
+    inset: -4px;
+    border: 3px solid rgba(255,192,31,0.5);
+    border-radius: 50%;
+    transform: scale(0);
+    opacity: 0;
+    animation: ringExpand 1.4s ease-out 0.7s infinite;
+  }
+  .check-ring.delay { animation-delay: 1.4s; }
+  @keyframes ringExpand {
+    0% { transform: scale(1); opacity: 0.7; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+
+  .hero-title {
+    font-family: 'Fraunces', serif;
+    font-size: 32px;
+    font-weight: 500;
+    line-height: 1.1;
+    margin-bottom: 8px;
+    position: relative;
+    z-index: 5;
+    letter-spacing: -0.02em;
+    opacity: 0;
+    animation: fadeUp 0.5s ease-out 0.5s forwards;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .hero-sub {
+    font-size: 14px;
+    color: rgba(255,255,255,0.85);
+    line-height: 1.5;
+    position: relative;
+    z-index: 5;
+    opacity: 0;
+    animation: fadeUp 0.5s ease-out 0.7s forwards;
+  }
+  .hero-sub strong { color: white; font-weight: 600; }
+
+  /* First-time welcome ribbon */
+  .welcome-ribbon {
+    display: none;
+    background: var(--amber);
+    color: var(--ink);
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-top: 14px;
+    position: relative;
+    z-index: 5;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 4px 12px rgba(255,192,31,0.30);
+    animation: fadeUp 0.5s ease-out 0.9s both;
+  }
+  .welcome-ribbon.visible { display: inline-flex; }
+
+  /* ── Body scroll ── */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 18px 16px 110px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── ETA / Slot card ── */
+  .eta-card {
+    background: white;
+    border-radius: 18px;
+    padding: 18px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 16px rgba(0,29,47,0.08);
+    display: flex; align-items: center; gap: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .eta-card::before {
+    content: '';
+    position: absolute;
+    top: -20px; right: -20px;
+    width: 90px; height: 90px;
+    background: var(--frost);
+    border-radius: 50%;
+    opacity: 0.5;
+  }
+  .eta-icon-wrap {
+    width: 56px; height: 56px;
+    background: var(--ink);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--amber);
+    flex-shrink: 0;
+    position: relative;
+    z-index: 2;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.20);
+  }
+  .eta-icon-wrap.scheduled {
+    background: linear-gradient(135deg, var(--steel), var(--ink));
+    color: white;
+  }
+  .eta-icon-wrap::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 2px solid rgba(255,192,31,0.25);
+    border-radius: 18px;
+    animation: ringExpand 2s ease-out infinite;
+  }
+  .eta-icon-wrap.scheduled::after {
+    border-color: rgba(51,97,126,0.30);
+  }
+  .eta-text { flex: 1; min-width: 0; position: relative; z-index: 2; }
+  .eta-label {
+    font-size: 11px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .eta-value {
+    font-family: 'Fraunces', serif;
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  .eta-value strong { color: var(--forest); font-weight: 600; }
+  .eta-sub {
+    font-size: 12px;
+    color: var(--slate);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+  .eta-sub strong { color: var(--ink); font-weight: 600; }
+
+  /* Slot reminder banner (30 min before) */
+  .slot-reminder {
+    background: linear-gradient(90deg, var(--amber), var(--gold));
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink);
+    box-shadow: 0 4px 12px rgba(255,192,31,0.25);
+    animation: pulseBanner 2s ease-in-out infinite;
+  }
+  .slot-reminder.visible { display: flex; }
+  @keyframes pulseBanner {
+    0%, 100% { box-shadow: 0 4px 12px rgba(255,192,31,0.25); }
+    50% { box-shadow: 0 6px 20px rgba(255,192,31,0.45); }
+  }
+  .slot-reminder-icon {
+    width: 32px; height: 32px;
+    background: rgba(0,29,47,0.15);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .slot-reminder-text { flex: 1; }
+  .slot-reminder-title { font-size: 13px; font-weight: 700; }
+  .slot-reminder-sub { font-size: 11px; opacity: 0.82; margin-top: 2px; }
+
+  /* ── Order details card ── */
+  .order-card {
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .order-id-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--mist);
+    margin-bottom: 12px;
+  }
+  .order-id-label {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .order-id-value {
+    font-family: 'DM Sans', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: 0.04em;
+  }
+  .copy-btn {
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    color: var(--ink);
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .copy-btn:hover { background: var(--mist); }
+  .copy-btn:active { transform: scale(0.96); }
+
+  .info-chip-row {
+    display: flex; flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .info-chip {
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 100px;
+    padding: 5px 10px;
+    font-size: 11px;
+    color: var(--ink);
+    font-weight: 600;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .info-chip.cold {
+    background: #E0F1FA;
+    border-color: #B0CFE0;
+    color: var(--steel);
+  }
+  .info-chip.sub {
+    background: var(--frost);
+    border-color: var(--sage);
+    color: var(--pine);
+  }
+  .info-chip.tracked {
+    background: #FFF8E1;
+    border-color: #FFE082;
+    color: var(--gold);
+  }
+  .info-chip svg { width: 12px; height: 12px; }
+
+  .order-meta-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 10px;
+    background: var(--paper);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+  .order-meta-icon {
+    width: 28px; height: 28px;
+    background: white;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--steel);
+    flex-shrink: 0;
+  }
+  .order-meta-text { flex: 1; min-width: 0; color: var(--ink); }
+  .order-meta-text strong { font-weight: 700; }
+
+  /* Items expandable */
+  .items-toggle {
+    background: white;
+    border: 1px solid var(--mist);
+    border-radius: 10px;
+    padding: 10px 12px;
+    width: 100%;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 8px;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .items-toggle:hover { background: var(--paper); }
+  .items-toggle:active { transform: scale(0.99); }
+  .items-toggle-icon {
+    width: 28px; height: 28px;
+    background: var(--paper);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--steel);
+    flex-shrink: 0;
+  }
+  .items-toggle-text { flex: 1; text-align: left; }
+  .items-toggle-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .items-toggle-sub {
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 1px;
+  }
+  .items-toggle-chevron {
+    transition: transform 0.25s;
+    color: var(--slate);
+  }
+  .items-toggle.open .items-toggle-chevron { transform: rotate(180deg); }
+
+  .items-detail {
+    display: none;
+    padding-top: 10px;
+    margin-top: 10px;
+    border-top: 1px dashed var(--mist);
+  }
+  .items-detail.open { display: block; }
+  .item-line {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 0;
+    font-size: 12px;
+  }
+  .item-line-img {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .item-line-img.dairy { background: linear-gradient(135deg, #FFF8E1, #FFE082); }
+  .item-line-img.bakery { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+  .item-line-img.fruit { background: linear-gradient(135deg, #FFE9A8, #FFC01F); }
+  .item-line-img.veg { background: linear-gradient(135deg, #DEF3DF, #92CAAF); }
+  .item-line-name {
+    flex: 1; min-width: 0;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .item-line-meta {
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 1px;
+    font-weight: 400;
+  }
+  .item-line-price {
+    font-weight: 700;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .item-line-qty {
+    background: var(--paper);
+    color: var(--slate);
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    margin-right: 4px;
+    flex-shrink: 0;
+  }
+
+  .pay-summary {
+    background: var(--paper);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .pay-summary-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, #C2B5F4, #6E5BC5);
+    color: white;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .pay-summary-text { flex: 1; min-width: 0; }
+  .pay-summary-line1 {
+    font-size: 12px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .pay-summary-line2 {
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 1px;
+  }
+  .pay-summary-total {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+
+  /* Savings highlight card (big savings scenario) */
+  .savings-card {
+    background: linear-gradient(135deg, var(--frost), #B8DBC9);
+    border: 1px solid var(--sage);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    display: none;
+    align-items: center;
+    gap: 12px;
+  }
+  .savings-card.visible { display: flex; }
+  .savings-icon-big {
+    width: 48px; height: 48px;
+    background: var(--forest);
+    color: white;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .savings-text { flex: 1; }
+  .savings-title {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--pine);
+    line-height: 1.2;
+  }
+  .savings-amount {
+    color: var(--pine);
+    font-weight: 700;
+  }
+  .savings-sub {
+    font-size: 11px;
+    color: var(--pine);
+    margin-top: 4px;
+    line-height: 1.4;
+    opacity: 0.85;
+  }
+
+  /* ── Substitution preference reminder ── */
+  .sub-pref-card {
+    background: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .sub-pref-card.highlighted {
+    background: linear-gradient(135deg, var(--frost), #B8DBC9);
+    border: 1px solid var(--sage);
+  }
+  .sub-pref-icon {
+    width: 36px; height: 36px;
+    background: var(--frost);
+    color: var(--forest);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .sub-pref-card.highlighted .sub-pref-icon {
+    background: var(--forest);
+    color: white;
+  }
+  .sub-pref-text { flex: 1; }
+  .sub-pref-label {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .sub-pref-card.highlighted .sub-pref-label { color: var(--pine); }
+  .sub-pref-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .sub-pref-card.highlighted .sub-pref-value { color: var(--pine); }
+  .sub-pref-desc {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+  .sub-pref-card.highlighted .sub-pref-desc { color: var(--pine); }
+
+  /* ── What happens next stepper ── */
+  .progress-card {
+    background: white;
+    border-radius: 16px;
+    padding: 16px 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .progress-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 14px;
+  }
+  .progress-steps {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+  }
+  .progress-line {
+    position: absolute;
+    top: 14px;
+    left: 12%;
+    right: 12%;
+    height: 2px;
+    background: var(--mist);
+    z-index: 0;
+  }
+  .progress-line-fill {
+    position: absolute;
+    top: 0; left: 0;
+    height: 100%;
+    background: var(--forest);
+    width: 6%;
+    transition: width 600ms ease;
+  }
+  .progress-step {
+    flex: 1;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+  .progress-dot {
+    width: 28px; height: 28px;
+    background: white;
+    border: 2px solid var(--mist);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 6px;
+    color: var(--slate);
+  }
+  .progress-step.complete .progress-dot {
+    background: var(--forest);
+    border-color: var(--forest);
+    color: white;
+  }
+  .progress-step.active .progress-dot {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.20);
+  }
+  .progress-step.active .progress-dot::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    opacity: 0.3;
+    animation: ringExpand 2s ease-out infinite;
+    z-index: -1;
+  }
+  .progress-label {
+    font-size: 10px;
+    color: var(--slate);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+  .progress-step.complete .progress-label,
+  .progress-step.active .progress-label {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  /* ── Help/cancel ── */
+  .help-card {
+    background: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    transition: all 0.15s;
+  }
+  .help-card:hover { background: var(--paper); }
+  .help-card:active { transform: scale(0.99); }
+  .help-icon {
+    width: 32px; height: 32px;
+    background: var(--paper);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--steel);
+    flex-shrink: 0;
+  }
+  .help-text { flex: 1; }
+  .help-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .help-sub {
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 1px;
+  }
+  .help-arrow { color: var(--slate); }
+
+  /* Sticky bottom action bar */
+  .action-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    padding: 12px 16px 24px;
+    border-top: 1px solid var(--mist);
+    box-shadow: 0 -8px 24px rgba(0,29,47,0.06);
+    z-index: 10;
+    display: flex; gap: 8px;
+  }
+  .secondary-btn {
+    flex: 1;
+    height: 50px;
+    background: white;
+    color: var(--ink);
+    border: 1.5px solid var(--mist);
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    transition: all 0.15s;
+  }
+  .secondary-btn:active { transform: scale(0.98); }
+  .secondary-btn:hover { border-color: var(--slate); }
+  .primary-btn {
+    flex: 1.4;
+    height: 50px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.20);
+    transition: all 0.18s;
+  }
+  .primary-btn:active { transform: scale(0.98); }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 110px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Grocery Order Confirmed</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 3 · Screen 19 of 20 · Grocery Flow · Peak-End Moment</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.4.3 · Peak-End Rule</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="instant">⚡ Instant Confirmed</button>
+    <button class="scenario-btn" data-scenario="scheduled">📅 Scheduled Confirmed</button>
+    <button class="scenario-btn" data-scenario="first-time">🎉 First-time Buyer</button>
+    <button class="scenario-btn" data-scenario="big-savings">💰 Big Savings</button>
+    <button class="scenario-btn" data-scenario="auto-sub">🔄 Auto-Substitute</button>
+    <button class="scenario-btn" data-scenario="details">📦 Details Expanded</button>
+    <button class="scenario-btn" data-scenario="late-night">🌙 Late Night</button>
+    <button class="scenario-btn warn" data-scenario="reminder">⚠️ Slot Reminder</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- ═══════════ HERO (Peak-End moment) ═══════════ -->
+      <div class="hero" id="hero">
+        <div class="confetti active" id="confetti"></div>
+        <div class="check-wrap">
+          <div class="check-ring"></div>
+          <div class="check-ring delay"></div>
+          <div class="check-circle">
+            <svg class="check-svg" viewBox="0 0 50 50">
+              <polyline points="14,25 22,33 38,17"/>
+            </svg>
+          </div>
+        </div>
+        <div class="hero-title" id="heroTitle">Order confirmed!</div>
+        <div class="hero-sub" id="heroSub">We're <strong>packing it now</strong> · Order <strong>#LB89C3F4A</strong></div>
+        <div class="welcome-ribbon" id="welcomeRibbon">
+          🎉 Welcome to LocalBites · ₹100 cashback applied
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Slot reminder banner -->
+        <div class="slot-reminder" id="slotReminder">
+          <div class="slot-reminder-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+          </div>
+          <div class="slot-reminder-text">
+            <div class="slot-reminder-title">Almost time! ⏰</div>
+            <div class="slot-reminder-sub">Your slot starts in <strong>30 min</strong> · We'll start packing in 5 min</div>
+          </div>
+        </div>
+
+        <!-- ETA card -->
+        <div class="eta-card">
+          <div class="eta-icon-wrap" id="etaIconWrap">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+          </div>
+          <div class="eta-text">
+            <div class="eta-label" id="etaLabel">ARRIVING IN</div>
+            <div class="eta-value" id="etaValue"><strong>20–25 min</strong></div>
+            <div class="eta-sub" id="etaSub">to <strong>Koramangala 1st Block</strong> · Cold-chain enabled</div>
+          </div>
+        </div>
+
+        <!-- Big savings card -->
+        <div class="savings-card" id="savingsCard">
+          <div class="savings-icon-big">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+          </div>
+          <div class="savings-text">
+            <div class="savings-title">You saved <span class="savings-amount">₹176</span> today!</div>
+            <div class="savings-sub">FRESH100 coupon (₹100 off) + item deals (₹76 off) + free delivery</div>
+          </div>
+        </div>
+
+        <!-- Substitution preference reminder -->
+        <div class="sub-pref-card" id="subPrefCard">
+          <div class="sub-pref-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="17 1 21 5 17 9"/>
+              <path d="M3 11V9a4 4 0 014-4h14"/>
+              <polyline points="7 23 3 19 7 15"/>
+              <path d="M21 13v2a4 4 0 01-4 4H3"/>
+            </svg>
+          </div>
+          <div class="sub-pref-text">
+            <div class="sub-pref-label">SUBSTITUTION PREFERENCE</div>
+            <div class="sub-pref-value">Auto-substitute (best alternative)</div>
+            <div class="sub-pref-desc">If anything goes out of stock at packing, we'll pick the closest match. Cheaper subs auto-refunded.</div>
+          </div>
+        </div>
+
+        <!-- Order details -->
+        <div class="order-card">
+          <div class="order-id-row">
+            <div>
+              <div class="order-id-label">ORDER ID</div>
+              <div class="order-id-value">#LB89C3F4A</div>
+            </div>
+            <button class="copy-btn" id="copyBtn">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+              </svg>
+              Copy
+            </button>
+          </div>
+
+          <div class="info-chip-row">
+            <div class="info-chip cold">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="2" x2="12" y2="22"/>
+                <line x1="2" y1="12" x2="22" y2="12"/>
+                <line x1="5" y1="5" x2="19" y2="19"/>
+                <line x1="19" y1="5" x2="5" y2="19"/>
+              </svg>
+              Cold-chain
+            </div>
+            <div class="info-chip tracked">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              Live tracking
+            </div>
+            <div class="info-chip sub">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              FSSAI verified
+            </div>
+          </div>
+
+          <div class="order-meta-row">
+            <div class="order-meta-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+            </div>
+            <div class="order-meta-text">
+              <strong>Koramangala 1st Block</strong>, 5th Cross
+            </div>
+          </div>
+
+          <div class="order-meta-row">
+            <div class="order-meta-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+              </svg>
+            </div>
+            <div class="order-meta-text">
+              Arjun Sharma · <strong>+91 9876543210</strong>
+            </div>
+          </div>
+
+          <button class="items-toggle" id="itemsToggle">
+            <div class="items-toggle-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+              </svg>
+            </div>
+            <div class="items-toggle-text">
+              <div class="items-toggle-title">View 5 items · 2.4 kg</div>
+              <div class="items-toggle-sub">Tap to expand full order</div>
+            </div>
+            <svg class="items-toggle-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <div class="items-detail" id="itemsDetail">
+            <div class="item-line">
+              <div class="item-line-img dairy">🧈</div>
+              <div style="flex:1;">
+                <div class="item-line-name">Amul Butter Salted</div>
+                <div class="item-line-meta">500 g · Amul</div>
+              </div>
+              <div class="item-line-qty">×2</div>
+              <div class="item-line-price">₹490</div>
+            </div>
+            <div class="item-line">
+              <div class="item-line-img dairy">🥛</div>
+              <div style="flex:1;">
+                <div class="item-line-name">Mother Dairy Toned Milk</div>
+                <div class="item-line-meta">1 L pouch · Mother Dairy</div>
+              </div>
+              <div class="item-line-qty">×2</div>
+              <div class="item-line-price">₹136</div>
+            </div>
+            <div class="item-line">
+              <div class="item-line-img bakery">🍞</div>
+              <div style="flex:1;">
+                <div class="item-line-name">Britannia Brown Bread</div>
+                <div class="item-line-meta">400 g · Britannia</div>
+              </div>
+              <div class="item-line-qty">×2</div>
+              <div class="item-line-price">₹104</div>
+            </div>
+            <div class="item-line">
+              <div class="item-line-img fruit">🍌</div>
+              <div style="flex:1;">
+                <div class="item-line-name">Banana (Robusta)</div>
+                <div class="item-line-meta">1 kg · Fresho</div>
+              </div>
+              <div class="item-line-qty">×1</div>
+              <div class="item-line-price">₹64</div>
+            </div>
+            <div class="item-line">
+              <div class="item-line-img veg">🍅</div>
+              <div style="flex:1;">
+                <div class="item-line-name">Tomato</div>
+                <div class="item-line-meta">500 g · Fresho</div>
+              </div>
+              <div class="item-line-qty">×1</div>
+              <div class="item-line-price">₹20</div>
+            </div>
+          </div>
+
+          <div class="pay-summary">
+            <div class="pay-summary-icon">UPI</div>
+            <div class="pay-summary-text">
+              <div class="pay-summary-line1">Paid via UPI</div>
+              <div class="pay-summary-line2"><strong>9876543210@paytm</strong> · Saved ₹176</div>
+            </div>
+            <div class="pay-summary-total">₹714</div>
+          </div>
+        </div>
+
+        <!-- What happens next -->
+        <div class="progress-card">
+          <div class="progress-title" id="progressTitle">What happens next</div>
+          <div class="progress-steps">
+            <div class="progress-line">
+              <div class="progress-line-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-step active" id="step1">
+              <div class="progress-dot">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div class="progress-label">Confirmed</div>
+            </div>
+            <div class="progress-step" id="step2">
+              <div class="progress-dot">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+                </svg>
+              </div>
+              <div class="progress-label">Packing</div>
+            </div>
+            <div class="progress-step" id="step3">
+              <div class="progress-dot">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="1" y="3" width="15" height="13" rx="2"/>
+                  <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+                  <circle cx="5.5" cy="18.5" r="2.5"/>
+                  <circle cx="18.5" cy="18.5" r="2.5"/>
+                </svg>
+              </div>
+              <div class="progress-label">Out for delivery</div>
+            </div>
+            <div class="progress-step" id="step4">
+              <div class="progress-dot">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+                </svg>
+              </div>
+              <div class="progress-label">Delivered</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Help / cancel -->
+        <div class="help-card" id="helpCard">
+          <div class="help-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+          </div>
+          <div class="help-text">
+            <div class="help-title">Need to make changes?</div>
+            <div class="help-sub">Cancel free for 2 minutes · Get help anytime</div>
+          </div>
+          <svg class="help-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+      </div>
+
+      <!-- Sticky bottom -->
+      <div class="action-bar">
+        <button class="secondary-btn" id="homeBtn">Continue Shopping</button>
+        <button class="primary-btn" id="trackBtn">
+          Track Order
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.4.3 + Peak-End Rule alignment:</strong>
+  <strong>Animated checkmark</strong>, warm green hero · Confetti particles · <strong>Order ID prominent</strong> · <strong>ETA prominent</strong> for instant or <strong>slot time prominent</strong> for scheduled · Substitution preference reminder · Cold-chain badge · 4-state grocery progress preview (Confirmed → Packing → Out for delivery → Delivered) · <strong>Track Order + Continue Shopping CTAs</strong>
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'instant';
+
+  // ── Refs ──
+  const hero = document.getElementById('hero');
+  const heroTitle = document.getElementById('heroTitle');
+  const heroSub = document.getElementById('heroSub');
+  const welcomeRibbon = document.getElementById('welcomeRibbon');
+  const confetti = document.getElementById('confetti');
+  const slotReminder = document.getElementById('slotReminder');
+  const etaIconWrap = document.getElementById('etaIconWrap');
+  const etaLabel = document.getElementById('etaLabel');
+  const etaValue = document.getElementById('etaValue');
+  const etaSub = document.getElementById('etaSub');
+  const savingsCard = document.getElementById('savingsCard');
+  const subPrefCard = document.getElementById('subPrefCard');
+  const itemsToggle = document.getElementById('itemsToggle');
+  const itemsDetail = document.getElementById('itemsDetail');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Confetti ──
+  function generateConfetti() {
+    const colors = ['#FFC01F', '#DE980D', '#FFFFFF', '#92CAAF', '#DEF3DF'];
+    confetti.innerHTML = '';
+    for (let i = 0; i < 30; i++) {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.left = Math.random() * 100 + '%';
+      piece.style.top = Math.random() * 30 + '%';
+      piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+      piece.style.animationDelay = (Math.random() * 0.6) + 's';
+      piece.style.width = (4 + Math.random() * 8) + 'px';
+      piece.style.height = piece.style.width;
+      if (Math.random() > 0.5) piece.style.borderRadius = '50%';
+      confetti.appendChild(piece);
+    }
+  }
+
+  // ── Items toggle ──
+  itemsToggle.addEventListener('click', () => {
+    itemsToggle.classList.toggle('open');
+    itemsDetail.classList.toggle('open');
+  });
+
+  // ── Copy order ID ──
+  document.getElementById('copyBtn').addEventListener('click', () => {
+    showToast('Order ID copied: #LB89C3F4A', 'success');
+  });
+
+  // ── Help ──
+  document.getElementById('helpCard').addEventListener('click', () => {
+    showToast('→ Cancel order or contact support');
+  });
+
+  // ── CTAs ──
+  document.getElementById('homeBtn').addEventListener('click', () => {
+    showToast('← Continue shopping (Home)');
+  });
+  document.getElementById('trackBtn').addEventListener('click', () => {
+    showToast('→ Live grocery tracking (Screen 20)', 'success');
+  });
+
+  // ── Scenarios ──
+  function reset() {
+    welcomeRibbon.classList.remove('visible');
+    slotReminder.classList.remove('visible');
+    savingsCard.classList.remove('visible');
+    subPrefCard.classList.remove('highlighted');
+    itemsToggle.classList.remove('open');
+    itemsDetail.classList.remove('open');
+    bodyScroll.scrollTop = 0;
+
+    // Reset hero
+    heroTitle.textContent = 'Order confirmed!';
+    heroSub.innerHTML = 'We\'re <strong>packing it now</strong> · Order <strong>#LB89C3F4A</strong>';
+
+    // Reset ETA card — rebuild icon contents inside stable wrapper, keep refs valid
+    etaIconWrap.classList.remove('scheduled');
+    etaIconWrap.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
+    etaLabel.textContent = 'ARRIVING IN';
+    etaValue.innerHTML = '<strong>20–25 min</strong>';
+    etaSub.innerHTML = 'to <strong>Koramangala 1st Block</strong> · Cold-chain enabled';
+
+    // Re-trigger confetti animation
+    confetti.classList.remove('active');
+    void confetti.offsetWidth;
+    confetti.classList.add('active');
+    generateConfetti();
+
+    // Re-trigger checkmark animation
+    const checkCircle = hero.querySelector('.check-circle');
+    const checkSvg = hero.querySelector('.check-svg');
+    if (checkCircle && checkSvg) {
+      checkCircle.style.animation = 'none';
+      checkSvg.style.animation = 'none';
+      void checkCircle.offsetWidth;
+      checkCircle.style.animation = 'checkScale 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s forwards';
+      checkSvg.style.animation = 'checkDraw 0.5s cubic-bezier(0.65, 0, 0.45, 1) 0.6s forwards';
+    }
+
+    // Re-trigger title animations
+    heroTitle.style.animation = 'none';
+    heroSub.style.animation = 'none';
+    void heroTitle.offsetWidth;
+    heroTitle.style.animation = 'fadeUp 0.5s ease-out 0.5s forwards';
+    heroSub.style.animation = 'fadeUp 0.5s ease-out 0.7s forwards';
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'instant') {
+      // Default
+    }
+    else if (scenario === 'scheduled') {
+      etaIconWrap.classList.add('scheduled');
+      // Replace icon content via innerHTML on stable wrapper (HTML parser handles SVG namespace)
+      etaIconWrap.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><circle cx="12" cy="15" r="2" fill="currentColor"/></svg>';
+      etaLabel.textContent = 'SCHEDULED FOR';
+      etaValue.innerHTML = '<strong>Tomorrow · 9–10 AM</strong>';
+      etaSub.innerHTML = "We'll start packing at 8:30 AM · Cold-chain enabled";
+      heroSub.innerHTML = 'Slot booked · Order <strong>#LB89C3F4A</strong>';
+    }
+    else if (scenario === 'first-time') {
+      welcomeRibbon.classList.add('visible');
+      heroTitle.textContent = 'Welcome aboard!';
+      heroSub.innerHTML = 'Your <strong>first order</strong> is confirmed · Order <strong>#LB89C3F4A</strong>';
+      setTimeout(() => showToast('🎉 ₹100 cashback added to your wallet', 'success'), 800);
+    }
+    else if (scenario === 'big-savings') {
+      savingsCard.classList.add('visible');
+      bodyScroll.scrollTop = 0;
+      setTimeout(() => showToast('You saved ₹176 on this order!', 'success'), 600);
+    }
+    else if (scenario === 'auto-sub') {
+      subPrefCard.classList.add('highlighted');
+      // Scroll to sub pref card
+      setTimeout(() => {
+        subPrefCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 600);
+      setTimeout(() => showToast('Auto-substitution active for this order', 'success'), 1200);
+    }
+    else if (scenario === 'details') {
+      // Auto-open the items detail
+      setTimeout(() => {
+        itemsToggle.classList.add('open');
+        itemsDetail.classList.add('open');
+        itemsToggle.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 600);
+    }
+    else if (scenario === 'late-night') {
+      etaIconWrap.classList.add('scheduled');
+      etaIconWrap.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>';
+      etaLabel.textContent = 'SCHEDULED FOR';
+      etaValue.innerHTML = '<strong>Tomorrow · 8–9 AM</strong>';
+      etaSub.innerHTML = '🌙 Sweet dreams · arriving bright and early';
+      heroTitle.textContent = 'Goodnight! 🌙';
+      heroSub.innerHTML = 'Your morning order is set · <strong>#LB89C3F4A</strong>';
+    }
+    else if (scenario === 'reminder') {
+      slotReminder.classList.add('visible');
+      etaIconWrap.classList.add('scheduled');
+      etaIconWrap.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+      etaLabel.textContent = 'SCHEDULED FOR';
+      etaValue.innerHTML = '<strong>Today · 10–11 AM</strong>';
+      etaSub.innerHTML = '⏰ Starting soon · 30 min from now';
+      bodyScroll.scrollTop = 0;
+      setTimeout(() => showToast('Your slot starts in 30 min', 'warn'), 700);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('instant');
+</script>
+
+</body>
+</html>

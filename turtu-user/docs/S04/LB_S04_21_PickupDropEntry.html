@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S04 — Pickup & Drop Entry</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Top nav */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 0;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 5;
+  }
+  .top-nav-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 12px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .top-nav-text { flex: 1; }
+  .top-nav-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+  .top-nav-step {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+    letter-spacing: 0.04em;
+  }
+  .top-nav-step strong { color: var(--ink); font-weight: 700; }
+
+  .step-progress {
+    display: flex;
+    height: 4px;
+    margin: 0 -16px;
+  }
+  .step-bar {
+    flex: 1;
+    background: var(--mist);
+  }
+  .step-bar.active { background: var(--ink); }
+
+  /* Body scroll */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 14px 16px 110px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* City notice strip */
+  .city-strip {
+    background: linear-gradient(135deg, var(--frost), #B8DBC9);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 11px;
+    color: var(--pine);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .city-strip-icon {
+    width: 28px; height: 28px;
+    background: var(--forest);
+    color: white;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .city-strip strong { color: var(--ink); font-weight: 700; }
+
+  /* Card */
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title-icon {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .card-title-icon.pickup {
+    background: var(--frost);
+    color: var(--forest);
+  }
+  .card-title-icon.drop {
+    background: #FCE4D6;
+    color: var(--danger);
+  }
+  .swap-btn {
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    color: var(--ink);
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; gap: 4px;
+    transition: all 0.18s;
+  }
+  .swap-btn:active { transform: scale(0.96); }
+  .swap-btn.spin svg { animation: spin360 0.5s ease-out; }
+  @keyframes spin360 { from { transform: rotate(0); } to { transform: rotate(180deg); } }
+
+  /* Address row */
+  .addr-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px 0;
+    cursor: pointer;
+    border-radius: 10px;
+    transition: all 0.15s;
+  }
+  .addr-row.empty {
+    background: var(--paper);
+    padding: 14px 12px;
+    border: 1.5px dashed var(--mist);
+  }
+  .addr-row.empty:hover { border-color: var(--steel); }
+  .addr-row:active { transform: scale(0.99); }
+  .addr-pin {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .addr-pin.pickup-pin {
+    background: var(--frost);
+    color: var(--forest);
+  }
+  .addr-pin.drop-pin-1 { background: #FCE4D6; color: var(--danger); }
+  .addr-pin.drop-pin-2 { background: #FFF8E1; color: var(--gold); }
+  .addr-pin.drop-pin-3 { background: #E0F1FA; color: var(--steel); }
+  .addr-pin.empty {
+    background: white;
+    color: var(--slate);
+    border: 1.5px dashed var(--mist);
+  }
+  .addr-content { flex: 1; min-width: 0; }
+  .addr-row1 {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+  }
+  .addr-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .addr-phone {
+    font-size: 11px;
+    color: var(--slate);
+    font-family: 'DM Sans', monospace;
+    font-weight: 600;
+  }
+  .addr-place {
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.4;
+  }
+  .addr-place strong { color: var(--ink); font-weight: 600; }
+  .addr-empty-text {
+    flex: 1;
+    color: var(--slate);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .addr-empty-text strong { color: var(--ink); font-weight: 700; }
+  .addr-empty-text-sub {
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 1px;
+    font-weight: 500;
+  }
+  .addr-row .addr-actions {
+    display: flex; align-items: center; gap: 4px;
+    flex-shrink: 0;
+  }
+  .addr-action {
+    width: 30px; height: 30px;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--slate);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .addr-action:hover { background: var(--paper); color: var(--ink); }
+
+  /* Drop label badge */
+  .drop-badge {
+    background: var(--ink);
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .drop-badge.green { background: var(--forest); }
+  .drop-badge.amber { background: var(--gold); color: var(--ink); }
+  .drop-badge.steel { background: var(--steel); }
+
+  /* Same address error */
+  .addr-error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-top: 8px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px;
+    color: var(--danger);
+    line-height: 1.4;
+    font-weight: 600;
+  }
+  .addr-error svg { flex-shrink: 0; }
+
+  /* Add stop button */
+  .add-stop-btn {
+    width: 100%;
+    background: white;
+    border: 1.5px dashed var(--mist);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-top: 10px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+    color: var(--steel);
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .add-stop-btn:hover:not(:disabled) {
+    border-color: var(--steel);
+    background: var(--paper);
+  }
+  .add-stop-btn:active:not(:disabled) { transform: scale(0.99); }
+  .add-stop-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .add-stop-icon {
+    width: 32px; height: 32px;
+    background: var(--paper);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--steel);
+    flex-shrink: 0;
+  }
+  .add-stop-text {
+    flex: 1;
+    text-align: left;
+  }
+  .add-stop-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .add-stop-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 1px;
+  }
+  .add-stop-sub strong { color: var(--ink); font-weight: 700; }
+
+  /* Multi-stop pricing strip */
+  .multi-strip {
+    background: linear-gradient(90deg, var(--amber), var(--gold));
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    display: none;
+    align-items: center; gap: 10px;
+    color: var(--ink);
+  }
+  .multi-strip.visible { display: flex; }
+  .multi-strip-icon {
+    width: 28px; height: 28px;
+    background: rgba(0,29,47,0.15);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .multi-strip-text { flex: 1; font-size: 12px; line-height: 1.4; font-weight: 600; }
+  .multi-strip-text strong { font-weight: 700; }
+
+  /* Choose contacts CTA */
+  .contacts-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--steel);
+    cursor: pointer;
+    margin-top: 8px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .contacts-cta:active { transform: scale(0.96); }
+  .contacts-cta:hover { background: var(--mist); color: var(--ink); }
+
+  /* Sticky bottom action bar */
+  .action-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    padding: 12px 16px 24px;
+    border-top: 1px solid var(--mist);
+    box-shadow: 0 -8px 24px rgba(0,29,47,0.06);
+    z-index: 10;
+    display: flex; gap: 8px;
+  }
+  .primary-btn {
+    flex: 1;
+    height: 52px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.20);
+    transition: all 0.18s;
+  }
+  .primary-btn:active:not(:disabled) { transform: scale(0.98); }
+  .primary-btn:disabled {
+    background: var(--mist);
+    color: var(--slate);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  /* Bottom sheet (Choose contact) */
+  .sheet-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+    animation: scrimIn 250ms ease-out;
+  }
+  .sheet-overlay.active { display: block; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 41;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+    max-height: 75%;
+    overflow-y: auto;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .sheet.active { transform: translateY(0); }
+  .sheet::-webkit-scrollbar { display: none; }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+  .sheet-content { padding: 14px 20px 24px; }
+  .sheet-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .sheet-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .sheet-close {
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+  }
+
+  .contact-search {
+    background: var(--paper);
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 12px;
+  }
+  .contact-search input {
+    flex: 1;
+    background: transparent;
+    border: none; outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .contact-search svg { color: var(--slate); }
+
+  .contact-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 8px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .contact-row:hover { background: var(--paper); }
+  .contact-row:active { transform: scale(0.99); }
+  .contact-avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .ca-1 { background: linear-gradient(135deg, var(--forest), var(--pine)); }
+  .ca-2 { background: linear-gradient(135deg, var(--steel), var(--ink)); }
+  .ca-3 { background: linear-gradient(135deg, var(--gold), #B85450); }
+  .ca-4 { background: linear-gradient(135deg, #6E5BC5, var(--ink)); }
+  .contact-info { flex: 1; min-width: 0; }
+  .contact-name { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .contact-meta { font-size: 11px; color: var(--slate); margin-top: 2px; }
+
+  /* Outside city modal */
+  .modal-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 50;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.active {
+    display: flex;
+    animation: scrimIn 250ms ease-out;
+  }
+  .modal {
+    background: white;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 320px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,29,47,0.30);
+    animation: dialogIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes dialogIn {
+    from { opacity: 0; transform: scale(0.92) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .modal-icon-wrap {
+    background: linear-gradient(135deg, var(--frost), #B8DBC9);
+    padding: 24px 0 16px;
+    text-align: center;
+  }
+  .modal-icon-circle {
+    width: 56px; height: 56px;
+    background: var(--ink);
+    color: var(--amber);
+    border-radius: 16px;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.20);
+  }
+  .modal-body { padding: 18px 22px 14px; text-align: center; }
+  .modal-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 8px;
+  }
+  .modal-desc {
+    font-size: 13px;
+    color: var(--slate);
+    line-height: 1.5;
+  }
+  .modal-desc strong { color: var(--ink); font-weight: 700; }
+  .modal-actions {
+    padding: 6px 18px 22px;
+    display: flex;
+    gap: 8px;
+  }
+  .modal-btn {
+    flex: 1;
+    height: 46px;
+    border: none;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .modal-btn:active { transform: scale(0.98); }
+  .modal-btn.cancel { background: var(--paper); color: var(--ink); }
+  .modal-btn.confirm {
+    background: var(--ink);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.20);
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 110px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 60;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Pickup & Drop Entry</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 4 · Screen 21 of 26 · Parcel Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.5.1</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">📦 Default Single Drop</button>
+    <button class="scenario-btn" data-scenario="filling">✏️ Filling Drop</button>
+    <button class="scenario-btn" data-scenario="two-drops">➕ 2 Drops</button>
+    <button class="scenario-btn" data-scenario="three-drops">3️⃣ 3 Drops Max</button>
+    <button class="scenario-btn danger" data-scenario="same-addr">❌ Same Pickup=Drop</button>
+    <button class="scenario-btn danger" data-scenario="outside-city">🌍 Outside City</button>
+    <button class="scenario-btn" data-scenario="contacts">📋 Saved Contacts</button>
+    <button class="scenario-btn" data-scenario="swap">🔄 Swap</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="icon-btn" id="backBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </div>
+          <div class="top-nav-text">
+            <div class="top-nav-title">Send a Parcel</div>
+            <div class="top-nav-step">Step <strong>1</strong> of 4 · Pickup & Drop</div>
+          </div>
+        </div>
+        <div class="step-progress">
+          <div class="step-bar active"></div>
+          <div class="step-bar"></div>
+          <div class="step-bar"></div>
+          <div class="step-bar"></div>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- City notice -->
+        <div class="city-strip">
+          <div class="city-strip-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <div>
+            <strong>Bengaluru only</strong> · Intercity coming soon · Up to 3 drops per booking
+          </div>
+        </div>
+
+        <!-- Pickup card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <div class="card-title-icon pickup">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                  <circle cx="12" cy="10" r="3"/>
+                </svg>
+              </div>
+              Picking up from
+            </div>
+            <button class="swap-btn" id="swapBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="17 1 21 5 17 9"/>
+                <path d="M3 11V9a4 4 0 014-4h14"/>
+                <polyline points="7 23 3 19 7 15"/>
+                <path d="M21 13v2a4 4 0 01-4 4H3"/>
+              </svg>
+              Swap
+            </button>
+          </div>
+
+          <div class="addr-row" id="pickupRow" data-addr-id="pickup">
+            <div class="addr-pin pickup-pin">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+              </svg>
+            </div>
+            <div class="addr-content">
+              <div class="addr-row1">
+                <div class="addr-name" id="pickupName">Arjun Sharma</div>
+                <div class="addr-phone" id="pickupPhone">+91 9876543210</div>
+              </div>
+              <div class="addr-place" id="pickupPlace">
+                <strong>Home</strong> · Koramangala 1st Block, 5th Cross, 560034
+              </div>
+            </div>
+            <div class="addr-actions">
+              <button class="addr-action" title="Edit">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drops card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <div class="card-title-icon drop">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                  <circle cx="12" cy="10" r="3"/>
+                </svg>
+              </div>
+              <span id="dropTitle">Drop off at</span>
+              <span class="drop-badge" id="dropCountBadge" style="display:none;">3 STOPS</span>
+            </div>
+          </div>
+
+          <div id="dropList"></div>
+
+          <button class="add-stop-btn" id="addStopBtn">
+            <div class="add-stop-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </div>
+            <div class="add-stop-text">
+              <div class="add-stop-title" id="addStopTitle">Add another drop</div>
+              <div class="add-stop-sub" id="addStopSub"><strong>+₹15</strong> per additional stop · Max 3 drops</div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Multi-stop pricing strip -->
+        <div class="multi-strip" id="multiStrip">
+          <div class="multi-strip-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="1" x2="12" y2="23"/>
+              <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+            </svg>
+          </div>
+          <div class="multi-strip-text" id="multiStripText">
+            <strong>Multi-stop booking</strong> · +₹15 for 1 extra stop
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sticky bottom -->
+      <div class="action-bar">
+        <button class="primary-btn" id="continueBtn">
+          <span id="continueLabel">Continue to Parcel Details</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Contacts bottom sheet -->
+      <div class="sheet-overlay" id="sheetOverlay"></div>
+      <div class="sheet" id="contactsSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title">Choose recipient</div>
+            <button class="sheet-close" id="sheetClose">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="contact-search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" placeholder="Search by name or phone..." />
+          </div>
+
+          <div style="font-size: 10px; color: var(--slate); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; margin: 8px 0;">RECENT</div>
+
+          <div class="contact-row" data-contact='{"name":"Priya Sharma","phone":"+91 9876543220","place":"Manyata Tech Park, Hebbal 560045","label":"Office"}'>
+            <div class="contact-avatar ca-1">P</div>
+            <div class="contact-info">
+              <div class="contact-name">Priya Sharma</div>
+              <div class="contact-meta">+91 9876543220 · Manyata Tech Park</div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+
+          <div class="contact-row" data-contact='{"name":"Sunita Sharma","phone":"+91 9876543230","place":"Indiranagar 12th Main, 4th Cross 560038","label":"Mom"}'>
+            <div class="contact-avatar ca-2">S</div>
+            <div class="contact-info">
+              <div class="contact-name">Sunita Sharma</div>
+              <div class="contact-meta">+91 9876543230 · Indiranagar</div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+
+          <div class="contact-row" data-contact='{"name":"Rohan Mehta","phone":"+91 9876543240","place":"JP Nagar 7th Phase 560078","label":"Friend"}'>
+            <div class="contact-avatar ca-3">R</div>
+            <div class="contact-info">
+              <div class="contact-name">Rohan Mehta</div>
+              <div class="contact-meta">+91 9876543240 · JP Nagar</div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+
+          <div class="contact-row" data-contact='{"name":"Kavya Iyer","phone":"+91 9876543250","place":"Whitefield Phase 2, ITPL 560066","label":"Cousin"}'>
+            <div class="contact-avatar ca-4">K</div>
+            <div class="contact-info">
+              <div class="contact-name">Kavya Iyer</div>
+              <div class="contact-meta">+91 9876543250 · Whitefield</div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Outside city modal -->
+      <div class="modal-overlay" id="cityModal">
+        <div class="modal">
+          <div class="modal-icon-wrap">
+            <div class="modal-icon-circle">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="2" y1="12" x2="22" y2="12"/>
+                <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>
+              </svg>
+            </div>
+          </div>
+          <div class="modal-body">
+            <div class="modal-title">Intercity coming soon</div>
+            <div class="modal-desc">
+              We currently deliver parcels within <strong>Bengaluru only</strong>. Mysore and other cities will be available in a future update.
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button class="modal-btn cancel" id="cityModalCancel">Got it</button>
+            <button class="modal-btn confirm" id="cityModalNotify">Notify Me</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.5.1 alignment:</strong>
+  <strong>City-only delivery</strong> at launch (intercity coming soon) · <strong>Up to 3 drop locations</strong> · <strong>₹15 per additional stop</strong> · Same pickup and drop → inline error, blocked · Sender + receiver name and phone per stop · Recent contacts shortcut · Pickup ↔ Drop swap
+</div>
+
+<script>
+  // ── State ──
+  const PICKUP_DEFAULT = {
+    name: 'Arjun Sharma',
+    phone: '+91 9876543210',
+    place: '<strong>Home</strong> · Koramangala 1st Block, 5th Cross, 560034',
+    placeRaw: 'Koramangala 1st Block, 5th Cross',
+  };
+
+  let activeScenario = 'default';
+  let pickup = { ...PICKUP_DEFAULT };
+  let drops = [];
+  let sameAddrError = -1; // index of drop with same address as pickup, or -1
+
+  // ── Refs ──
+  const pickupName = document.getElementById('pickupName');
+  const pickupPhone = document.getElementById('pickupPhone');
+  const pickupPlace = document.getElementById('pickupPlace');
+  const dropList = document.getElementById('dropList');
+  const dropTitle = document.getElementById('dropTitle');
+  const dropCountBadge = document.getElementById('dropCountBadge');
+  const addStopBtn = document.getElementById('addStopBtn');
+  const addStopTitle = document.getElementById('addStopTitle');
+  const addStopSub = document.getElementById('addStopSub');
+  const multiStrip = document.getElementById('multiStrip');
+  const multiStripText = document.getElementById('multiStripText');
+  const continueBtn = document.getElementById('continueBtn');
+  const continueLabel = document.getElementById('continueLabel');
+  const swapBtn = document.getElementById('swapBtn');
+  const sheetOverlay = document.getElementById('sheetOverlay');
+  const contactsSheet = document.getElementById('contactsSheet');
+  const cityModal = document.getElementById('cityModal');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Render pickup ──
+  function renderPickup() {
+    pickupName.textContent = pickup.name;
+    pickupPhone.textContent = pickup.phone;
+    pickupPlace.innerHTML = pickup.place;
+  }
+
+  // ── Render drops ──
+  function renderDrops() {
+    if (drops.length === 0) {
+      dropList.innerHTML = `
+        <div class="addr-row empty" id="emptyDropRow">
+          <div class="addr-pin empty">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </div>
+          <div class="addr-empty-text">
+            <strong>Where should we drop?</strong>
+            <div class="addr-empty-text-sub">Enter receiver name, phone and address</div>
+          </div>
+        </div>
+        <button class="contacts-cta" id="contactsCtaEmpty">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          Choose from contacts
+        </button>
+      `;
+      document.getElementById('emptyDropRow').addEventListener('click', () => showToast('→ Map picker for drop address'));
+      document.getElementById('contactsCtaEmpty').addEventListener('click', openContacts);
+    } else {
+      const labels = ['DROP 1', 'DROP 2', 'DROP 3'];
+      const colors = ['drop-pin-1', 'drop-pin-2', 'drop-pin-3'];
+      const badges = ['', 'amber', 'steel'];
+      dropList.innerHTML = drops.map((d, i) => `
+        <div class="addr-row" data-drop-idx="${i}">
+          <div class="addr-pin ${colors[i]}">${i + 1}</div>
+          <div class="addr-content">
+            <div class="addr-row1">
+              <div class="addr-name">${d.name}</div>
+              <div class="drop-badge ${badges[i]}">${labels[i]}</div>
+            </div>
+            <div class="addr-row1" style="margin-bottom:3px;">
+              <div class="addr-phone">${d.phone}</div>
+            </div>
+            <div class="addr-place">
+              ${d.label ? `<strong>${d.label}</strong> · ` : ''}${d.placeRaw}
+            </div>
+            ${sameAddrError === i ? `
+              <div class="addr-error">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="12" y1="8" x2="12" y2="12"/>
+                  <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <span>Drop address can't be same as pickup. Pick a different location.</span>
+              </div>
+            ` : ''}
+          </div>
+          <div class="addr-actions">
+            <button class="addr-action" data-drop-edit="${i}" title="Edit">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+              </svg>
+            </button>
+            <button class="addr-action" data-drop-remove="${i}" title="Remove">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('[data-drop-edit]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          showToast('→ Edit drop address');
+        });
+      });
+      document.querySelectorAll('[data-drop-remove]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const idx = parseInt(btn.getAttribute('data-drop-remove'));
+          drops.splice(idx, 1);
+          if (sameAddrError === idx) sameAddrError = -1;
+          renderAll();
+          showToast('Drop removed');
+        });
+      });
+    }
+
+    // Drop count badge
+    if (drops.length > 1) {
+      dropTitle.textContent = `Drop off at`;
+      dropCountBadge.textContent = `${drops.length} STOPS`;
+      dropCountBadge.style.display = '';
+    } else {
+      dropTitle.textContent = `Drop off at`;
+      dropCountBadge.style.display = 'none';
+    }
+
+    // Add stop button state
+    if (drops.length >= 3) {
+      addStopBtn.disabled = true;
+      addStopTitle.textContent = 'Maximum 3 drops reached';
+      addStopSub.innerHTML = `Remove a drop to add a different one`;
+    } else if (drops.length === 0) {
+      addStopBtn.disabled = false;
+      addStopTitle.textContent = 'Add multiple drops';
+      addStopSub.innerHTML = `<strong>+₹15</strong> per additional stop · Up to 3 drops`;
+    } else {
+      addStopBtn.disabled = false;
+      addStopTitle.textContent = `Add another drop`;
+      addStopSub.innerHTML = `<strong>+₹15</strong> for stop ${drops.length + 1} · ${3 - drops.length} more allowed`;
+    }
+
+    // Multi-stop strip
+    if (drops.length >= 2) {
+      multiStrip.classList.add('visible');
+      const extraStops = drops.length - 1;
+      const extraCharge = extraStops * 15;
+      multiStripText.innerHTML = `<strong>Multi-stop booking</strong> · +₹${extraCharge} for ${extraStops} extra stop${extraStops === 1 ? '' : 's'}`;
+    } else {
+      multiStrip.classList.remove('visible');
+    }
+
+    // Continue button state
+    const valid = drops.length > 0 && sameAddrError === -1;
+    continueBtn.disabled = !valid;
+    if (drops.length === 0) {
+      continueLabel.textContent = 'Add a drop to continue';
+    } else if (sameAddrError !== -1) {
+      continueLabel.textContent = 'Fix drop address';
+    } else {
+      continueLabel.textContent = 'Continue to Parcel Details';
+    }
+  }
+
+  function renderAll() {
+    renderPickup();
+    renderDrops();
+  }
+
+  // ── Add stop button ──
+  addStopBtn.addEventListener('click', () => {
+    if (addStopBtn.disabled) return;
+    openContacts();
+  });
+
+  // ── Swap pickup and drop ──
+  swapBtn.addEventListener('click', () => {
+    if (drops.length === 0) {
+      showToast('Add a drop first to swap', 'warn');
+      return;
+    }
+    swapBtn.classList.add('spin');
+    setTimeout(() => swapBtn.classList.remove('spin'), 500);
+    const firstDrop = drops[0];
+    const oldPickup = { ...pickup };
+    pickup = {
+      name: firstDrop.name,
+      phone: firstDrop.phone,
+      place: `${firstDrop.label ? `<strong>${firstDrop.label}</strong> · ` : ''}${firstDrop.placeRaw}`,
+      placeRaw: firstDrop.placeRaw,
+    };
+    drops[0] = {
+      name: oldPickup.name,
+      phone: oldPickup.phone,
+      label: 'Home',
+      placeRaw: oldPickup.placeRaw,
+    };
+    sameAddrError = -1;
+    renderAll();
+    showToast('Pickup and Drop swapped', 'success');
+  });
+
+  // ── Contacts sheet ──
+  function openContacts() {
+    sheetOverlay.classList.add('active');
+    contactsSheet.classList.add('active');
+  }
+  function closeContacts() {
+    sheetOverlay.classList.remove('active');
+    contactsSheet.classList.remove('active');
+  }
+  sheetOverlay.addEventListener('click', closeContacts);
+  document.getElementById('sheetClose').addEventListener('click', closeContacts);
+
+  document.querySelectorAll('[data-contact]').forEach(row => {
+    row.addEventListener('click', () => {
+      const c = JSON.parse(row.getAttribute('data-contact'));
+      drops.push({
+        name: c.name,
+        phone: c.phone,
+        label: c.label,
+        placeRaw: c.place,
+      });
+      // Check same as pickup
+      sameAddrError = -1;
+      drops.forEach((d, i) => {
+        if (d.placeRaw && pickup.placeRaw &&
+          d.placeRaw.toLowerCase().includes(pickup.placeRaw.toLowerCase().split(',')[0])) {
+          sameAddrError = i;
+        }
+      });
+      closeContacts();
+      renderAll();
+      showToast(`${c.name} added as drop ${drops.length}`, 'success');
+    });
+  });
+
+  // ── City modal ──
+  document.getElementById('cityModalCancel').addEventListener('click', () => {
+    cityModal.classList.remove('active');
+  });
+  document.getElementById('cityModalNotify').addEventListener('click', () => {
+    cityModal.classList.remove('active');
+    showToast('We\'ll notify you when intercity launches', 'success');
+  });
+
+  // ── Other actions ──
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to Home'));
+  continueBtn.addEventListener('click', () => {
+    if (continueBtn.disabled) return;
+    showToast('→ Parcel Details (Screen 22)', 'success');
+  });
+
+  // ── Scenarios ──
+  function reset() {
+    pickup = { ...PICKUP_DEFAULT };
+    drops = [];
+    sameAddrError = -1;
+    closeContacts();
+    cityModal.classList.remove('active');
+    bodyScroll.scrollTop = 0;
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      // Empty drop slot
+      renderAll();
+    }
+    else if (scenario === 'filling') {
+      // Show field-filling animation
+      drops = [];
+      renderAll();
+      setTimeout(() => {
+        showToast('→ Filling drop details...', 'success');
+      }, 200);
+      // Simulate progressive fill
+      setTimeout(() => {
+        drops = [{
+          name: 'Priya...',
+          phone: '+91 98765...',
+          placeRaw: 'Manyata Tech Park...',
+        }];
+        renderAll();
+      }, 600);
+      setTimeout(() => {
+        drops = [{
+          name: 'Priya Sharma',
+          phone: '+91 9876543220',
+          label: 'Office',
+          placeRaw: 'Manyata Tech Park, Hebbal 560045',
+        }];
+        renderAll();
+        showToast('Drop details added', 'success');
+      }, 1400);
+    }
+    else if (scenario === 'two-drops') {
+      drops = [
+        { name: 'Priya Sharma', phone: '+91 9876543220', label: 'Office', placeRaw: 'Manyata Tech Park, Hebbal 560045' },
+        { name: 'Sunita Sharma', phone: '+91 9876543230', label: 'Mom', placeRaw: 'Indiranagar 12th Main, 4th Cross 560038' },
+      ];
+      renderAll();
+      setTimeout(() => showToast('+₹15 added for the extra stop'), 400);
+    }
+    else if (scenario === 'three-drops') {
+      drops = [
+        { name: 'Priya Sharma', phone: '+91 9876543220', label: 'Office', placeRaw: 'Manyata Tech Park, Hebbal 560045' },
+        { name: 'Sunita Sharma', phone: '+91 9876543230', label: 'Mom', placeRaw: 'Indiranagar 12th Main, 4th Cross 560038' },
+        { name: 'Rohan Mehta', phone: '+91 9876543240', label: 'Friend', placeRaw: 'JP Nagar 7th Phase 560078' },
+      ];
+      renderAll();
+      setTimeout(() => showToast('Maximum 3 drops · +₹30 added', 'warn'), 400);
+    }
+    else if (scenario === 'same-addr') {
+      drops = [
+        { name: 'Self', phone: '+91 9876543210', label: 'Same as Pickup', placeRaw: 'Koramangala 1st Block, 5th Cross 560034' },
+      ];
+      sameAddrError = 0;
+      renderAll();
+      setTimeout(() => showToast('Drop address can\'t match pickup address', 'danger'), 400);
+    }
+    else if (scenario === 'outside-city') {
+      drops = [
+        { name: 'Vinod Iyer', phone: '+91 9876543260', label: 'Cousin', placeRaw: 'Hebbal Road, Mysore 570017' },
+      ];
+      renderAll();
+      setTimeout(() => cityModal.classList.add('active'), 600);
+    }
+    else if (scenario === 'contacts') {
+      renderAll();
+      setTimeout(() => openContacts(), 400);
+    }
+    else if (scenario === 'swap') {
+      drops = [{
+        name: 'Priya Sharma',
+        phone: '+91 9876543220',
+        label: 'Office',
+        placeRaw: 'Manyata Tech Park, Hebbal 560045',
+      }];
+      renderAll();
+      setTimeout(() => swapBtn.click(), 600);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('default');
+</script>
+
+</body>
+</html>

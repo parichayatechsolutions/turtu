@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S07 — Referral Leaderboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+    --bronze: #C9A87C; --bronze-dark: #8B7355;
+    --silver: #B8C0CC; --silver-dark: #7B8694;
+    --platinum: #E0E0E0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: #15181B; min-height: 100vh; padding: 32px 16px 80px; color: white; }
+  .toolbar { max-width: 1100px; margin: 0 auto 28px; background: #25282B; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 18px 22px; }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.06); }
+  .toolbar-label { font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4); letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px; }
+  .scenario-btn { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 7px 12px; font-size: 11.5px; font-weight: 500; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .scenario-btn:hover { background: rgba(255,255,255,0.09); color: white; border-color: rgba(255,255,255,0.18); }
+  .scenario-btn.active { background: var(--forest); color: white; border-color: var(--forest); box-shadow: 0 2px 12px rgba(0,141,103,0.35); }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .replay-btn { background: rgba(255,192,31,0.12); color: var(--amber); border: 1px solid rgba(255,192,31,0.3); border-radius: 8px; padding: 7px 12px; font-size: 11.5px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto; }
+
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone { width: 390px; height: 844px; background: var(--paper); border-radius: 50px; border: 11px solid #0a0c0e; overflow: hidden; position: relative; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.6), 0 60px 120px rgba(0,0,0,0.4); }
+  .phone::before { content: ''; position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 122px; height: 32px; background: #0a0c0e; border-radius: 0 0 18px 18px; z-index: 100; }
+  .status-bar { position: absolute; top: 0; left: 0; right: 0; height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px 0 28px; z-index: 101; font-size: 14px; font-weight: 600; color: white; text-shadow: 0 1px 4px rgba(0,29,47,0.4); pointer-events: none; }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+  .screen { position: absolute; inset: 0; background: var(--paper); overflow: hidden; display: flex; flex-direction: column; }
+
+  /* Hero */
+  .hero { background: linear-gradient(160deg, #4A3B95 0%, #6E5BC5 40%, var(--gold) 100%); padding: 47px 16px 70px; color: white; position: relative; overflow: hidden; flex-shrink: 0; z-index: 1; }
+  .hero::before { content: ''; position: absolute; top: 30%; right: -50px; width: 200px; height: 200px; background: rgba(255,192,31,0.30); border-radius: 50%; filter: blur(50px); }
+  .hero::after { content: ''; position: absolute; top: -40px; left: -40px; width: 160px; height: 160px; background: rgba(255,255,255,0.18); border-radius: 50%; filter: blur(40px); }
+  .sparkle { position: absolute; color: rgba(255,255,255,0.65); font-size: 14px; animation: sparkleFade 3s ease-in-out infinite; pointer-events: none; z-index: 2; }
+  .sparkle.s1 { top: 22%; left: 14%; font-size: 13px; animation-delay: 0s; }
+  .sparkle.s2 { top: 30%; right: 18%; font-size: 16px; animation-delay: 0.7s; }
+  .sparkle.s3 { top: 50%; left: 25%; font-size: 11px; animation-delay: 1.4s; }
+  .sparkle.s4 { top: 38%; right: 35%; font-size: 12px; animation-delay: 2.1s; }
+  @keyframes sparkleFade { 0%, 100% { opacity: 0; transform: scale(0.6); } 50% { opacity: 1; transform: scale(1.2); } }
+
+  .hero-top-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; position: relative; z-index: 3; }
+  .hero-back-btn, .hero-share-btn { width: 38px; height: 38px; background: rgba(255,255,255,0.20); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: white; flex-shrink: 0; }
+  .hero-back-btn:active, .hero-share-btn:active { transform: scale(0.94); }
+  .hero-title-text { flex: 1; font-family: 'Fraunces', serif; font-size: 18px; font-weight: 500; color: white; letter-spacing: -0.01em; opacity: 0.95; }
+
+  .rank-center { text-align: center; position: relative; z-index: 3; margin-bottom: 4px; }
+  .rank-trophy { display: inline-flex; align-items: center; justify-content: center; width: 70px; height: 70px; background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); border-radius: 50%; box-shadow: 0 6px 20px rgba(255,192,31,0.50), inset 0 -3px 8px rgba(139,90,0,0.30), inset 0 3px 8px rgba(255,255,255,0.40); margin-bottom: 8px; position: relative; }
+  .rank-trophy::after { content: ''; position: absolute; inset: -4px; border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; animation: trophyPulse 2.5s ease-out infinite; }
+  @keyframes trophyPulse { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(1.4); opacity: 0; } }
+  .rank-label { font-size: 10px; color: rgba(255,255,255,0.85); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; margin-bottom: 2px; }
+  .rank-number { font-family: 'Fraunces', serif; font-size: 56px; font-weight: 600; color: white; letter-spacing: -0.04em; line-height: 1; text-shadow: 0 2px 12px rgba(74,59,149,0.40); }
+  .rank-number-prefix { font-size: 26px; color: var(--amber); margin-right: 2px; vertical-align: 6px; }
+  .rank-context { font-size: 11px; color: rgba(255,255,255,0.85); margin-top: 3px; font-weight: 600; letter-spacing: 0.04em; }
+  .rank-context strong { color: white; font-weight: 700; }
+
+  /* Body */
+  .body-scroll { flex: 1; overflow-y: auto; background: var(--paper); padding: 0 0 110px; position: relative; z-index: 6; }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* Stats */
+  .stats-card { margin: -50px 16px 14px; background: white; border-radius: 16px; padding: 14px 8px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; box-shadow: 0 8px 24px rgba(0,29,47,0.10); position: relative; z-index: 5; }
+  .stat-cell { text-align: center; padding: 4px 6px; }
+  .stat-cell + .stat-cell { border-left: 1px solid var(--mist); }
+  .stat-num { font-family: 'Fraunces', serif; font-size: 22px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; line-height: 1; }
+  .stat-num.gold { color: var(--gold); }
+  .stat-num.forest { color: var(--forest); }
+  .stat-label { font-size: 9.5px; color: var(--slate); margin-top: 4px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  .stat-tier-badge { display: inline-flex; align-items: center; gap: 3px; background: linear-gradient(135deg, var(--silver), var(--silver-dark)); color: white; border-radius: 100px; padding: 2px 8px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; cursor: pointer; }
+
+  /* Toggles */
+  .toggles-row { margin: 0 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .toggle-set { display: flex; gap: 6px; background: white; padding: 4px; border-radius: 100px; box-shadow: 0 1px 6px rgba(0,29,47,0.04); }
+  .toggle-pill { flex: 1; background: transparent; border: none; color: var(--slate); border-radius: 100px; padding: 8px 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.18s; display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .toggle-pill:active { transform: scale(0.97); }
+  .toggle-pill.selected { background: var(--ink); color: white; box-shadow: 0 2px 8px rgba(0,29,47,0.18); }
+  .toggle-pill.selected.warn { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+
+  /* Section title */
+  .section-title { font-size: 10.5px; color: var(--slate); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; margin: 14px 16px 8px; display: flex; align-items: center; justify-content: space-between; }
+  .section-title em { font-style: normal; text-transform: none; letter-spacing: 0; font-size: 10px; color: var(--slate); font-weight: 500; }
+
+  /* Podium */
+  .podium-card { margin: 0 16px 14px; background: linear-gradient(180deg, #FFF8E1 0%, white 70%); border-radius: 16px; padding: 18px 12px 12px; box-shadow: 0 1px 6px rgba(0,29,47,0.04); position: relative; overflow: hidden; }
+  .podium-card::before { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 220px; height: 100px; background: radial-gradient(ellipse at top, rgba(255,192,31,0.25), transparent 60%); pointer-events: none; }
+  .podium-row { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 6px; align-items: end; position: relative; z-index: 2; }
+  .podium-place { display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: transform 0.18s; }
+  .podium-place:active { transform: scale(0.97); }
+  .podium-avatar-wrap { position: relative; margin-bottom: 8px; }
+  .podium-avatar { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Fraunces', serif; font-weight: 600; color: white; border: 3px solid white; box-shadow: 0 4px 12px rgba(0,29,47,0.15); }
+  .podium-place.first .podium-avatar { width: 64px; height: 64px; font-size: 24px; }
+  .podium-place.second .podium-avatar { font-size: 20px; }
+  .podium-place.third .podium-avatar { font-size: 20px; }
+  .podium-medal { position: absolute; bottom: -4px; right: -4px; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; border: 2px solid white; }
+  .podium-place.first .podium-medal { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); width: 26px; height: 26px; font-size: 14px; }
+  .podium-place.second .podium-medal { background: linear-gradient(135deg, var(--silver), var(--silver-dark)); color: white; }
+  .podium-place.third .podium-medal { background: linear-gradient(135deg, var(--bronze), var(--bronze-dark)); color: white; }
+  .podium-name { font-size: 12px; font-weight: 700; color: var(--ink); line-height: 1.2; text-align: center; margin-bottom: 2px; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .podium-place.first .podium-name { font-size: 13px; }
+  .podium-refs { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--gold); font-weight: 700; letter-spacing: 0.04em; }
+  .podium-stand { margin-top: 8px; width: 100%; border-radius: 10px 10px 0 0; display: flex; align-items: center; justify-content: center; color: white; font-family: 'Fraunces', serif; font-weight: 700; font-size: 22px; box-shadow: inset 0 -2px 6px rgba(0,0,0,0.15); }
+  .podium-place.first .podium-stand { height: 70px; background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); font-size: 28px; }
+  .podium-place.second .podium-stand { height: 50px; background: linear-gradient(135deg, var(--silver), var(--silver-dark)); }
+  .podium-place.third .podium-stand { height: 36px; background: linear-gradient(135deg, var(--bronze), var(--bronze-dark)); font-size: 20px; }
+
+  /* Leaderboard */
+  .lb-card { margin: 0 16px 14px; background: white; border-radius: 16px; padding: 0; box-shadow: 0 1px 6px rgba(0,29,47,0.04); overflow: hidden; }
+  .lb-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; cursor: pointer; transition: background 0.15s; }
+  .lb-row + .lb-row { border-top: 1px solid var(--mist); }
+  .lb-row:hover { background: var(--paper); }
+  .lb-row.you { background: linear-gradient(90deg, rgba(255,192,31,0.10), transparent); border-left: 3px solid var(--gold); }
+  .lb-row.you:hover { background: linear-gradient(90deg, rgba(255,192,31,0.16), rgba(255,192,31,0.04)); }
+  .lb-rank { font-family: 'Fraunces', serif; font-size: 16px; font-weight: 600; color: var(--slate); width: 32px; text-align: center; flex-shrink: 0; letter-spacing: -0.01em; }
+  .lb-row.you .lb-rank { color: var(--gold); }
+  .lb-avatar { width: 36px; height: 36px; border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; font-family: 'Fraunces', serif; font-size: 14px; font-weight: 600; flex-shrink: 0; }
+  .lb-info { flex: 1; min-width: 0; }
+  .lb-name-row { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+  .lb-name { font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lb-you-pill { background: var(--gold); color: var(--ink); border-radius: 4px; padding: 1px 5px; font-size: 8.5px; font-weight: 700; letter-spacing: 0.06em; flex-shrink: 0; }
+  .lb-tier-badge { display: inline-flex; align-items: center; gap: 3px; background: var(--paper); color: var(--slate); border-radius: 4px; padding: 1px 6px; font-size: 8.5px; font-weight: 700; letter-spacing: 0.04em; flex-shrink: 0; }
+  .lb-tier-badge.bronze { background: rgba(201,168,124,0.18); color: var(--bronze-dark); }
+  .lb-tier-badge.silver { background: rgba(184,192,204,0.30); color: var(--silver-dark); }
+  .lb-tier-badge.gold { background: rgba(255,192,31,0.22); color: var(--gold); }
+  .lb-meta { font-size: 10.5px; color: var(--slate); line-height: 1.3; }
+  .lb-meta strong { color: var(--ink); font-weight: 700; }
+  .lb-refs { text-align: right; flex-shrink: 0; }
+  .lb-refs-num { font-family: 'Fraunces', serif; font-size: 17px; font-weight: 600; color: var(--ink); line-height: 1; letter-spacing: -0.01em; }
+  .lb-row.you .lb-refs-num { color: var(--gold); }
+  .lb-refs-label { font-size: 9px; color: var(--slate); margin-top: 2px; letter-spacing: 0.04em; text-transform: uppercase; font-weight: 700; }
+
+  .av-karthik { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .av-neha { background: linear-gradient(135deg, var(--sage), var(--forest)); }
+  .av-sanjay { background: linear-gradient(135deg, #FCE4D6, #B85450); }
+  .av-arjun { background: linear-gradient(135deg, var(--steel), var(--ink)); }
+  .av-riya { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); }
+  .av-tanvi { background: linear-gradient(135deg, #FFE9A8, var(--gold)); color: var(--ink); }
+  .av-akash { background: linear-gradient(135deg, var(--silver), var(--silver-dark)); }
+  .av-pooja { background: linear-gradient(135deg, var(--frost), var(--sage)); color: var(--ink); }
+
+  /* Tier explainer card */
+  .tier-explain-card { margin: 0 16px 14px; background: white; border-radius: 16px; padding: 14px; box-shadow: 0 1px 6px rgba(0,29,47,0.04); cursor: pointer; }
+  .tier-explain-card:active { transform: scale(0.99); }
+  .tier-explain-row { display: flex; align-items: center; gap: 12px; }
+  .tier-explain-icon { width: 38px; height: 38px; background: linear-gradient(135deg, var(--ink), #002B47); color: var(--amber); border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .tier-explain-info { flex: 1; min-width: 0; }
+  .tier-explain-title { font-size: 13.5px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+  .tier-explain-sub { font-size: 11px; color: var(--slate); margin-top: 2px; line-height: 1.4; }
+  .tier-explain-sub strong { color: var(--ink); font-weight: 700; }
+
+  /* Sticky share CTA */
+  .share-cta-wrap { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(180deg, transparent, var(--paper) 30%); padding: 24px 16px 20px; z-index: 20; pointer-events: none; }
+  .share-cta { width: 100%; background: linear-gradient(135deg, var(--ink), #002B47); color: white; border: none; border-radius: 16px; padding: 14px 18px; cursor: pointer; font-family: 'DM Sans', sans-serif; box-shadow: 0 8px 20px rgba(0,29,47,0.30); overflow: hidden; position: relative; pointer-events: auto; }
+  .share-cta::before { content: ''; position: absolute; top: -30px; right: -30px; width: 130px; height: 130px; background: rgba(255,192,31,0.22); border-radius: 50%; filter: blur(35px); }
+  .share-cta:active { transform: scale(0.99); }
+  .share-cta-row { display: flex; align-items: center; gap: 12px; z-index: 2; position: relative; }
+  .share-cta-icon { width: 36px; height: 36px; background: var(--amber); color: var(--ink); border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .share-cta-info { flex: 1; min-width: 0; text-align: left; }
+  .share-cta-title { font-family: 'Fraunces', serif; font-size: 14px; font-weight: 500; color: white; line-height: 1.2; letter-spacing: -0.01em; }
+  .share-cta-title em { color: var(--amber); font-style: italic; font-weight: 600; }
+  .share-cta-sub { font-size: 10.5px; color: rgba(255,255,255,0.75); margin-top: 1px; }
+  .share-cta-arrow { color: var(--amber); flex-shrink: 0; }
+
+  /* Sheets */
+  .sheet-overlay { position: absolute; inset: 0; background: rgba(0,29,47,0.55); backdrop-filter: blur(4px); z-index: 40; display: none; }
+  .sheet-overlay.active { display: block; animation: scrimIn 250ms ease-out; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet { position: absolute; bottom: 0; left: 0; right: 0; background: white; border-radius: 24px 24px 0 0; z-index: 41; transform: translateY(100%); transition: transform 320ms cubic-bezier(0,0,0.2,1); max-height: 88%; overflow-y: auto; box-shadow: 0 -8px 32px rgba(0,29,47,0.15); }
+  .sheet.active { transform: translateY(0); }
+  .sheet::-webkit-scrollbar { display: none; }
+  .sheet-handle { width: 36px; height: 4px; background: var(--mist); border-radius: 2px; margin: 12px auto 0; }
+  .sheet-content { padding: 14px 20px 24px; }
+  .sheet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .sheet-title-wrap { flex: 1; }
+  .sheet-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: var(--ink); letter-spacing: -0.01em; }
+  .sheet-sub { font-size: 11px; color: var(--slate); margin-top: 2px; }
+  .sheet-close-btn { background: var(--paper); border: none; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--slate); }
+
+  .profile-hero { background: linear-gradient(135deg, var(--amber), var(--gold)); border-radius: 16px; padding: 18px; margin-bottom: 14px; text-align: center; color: var(--ink); box-shadow: 0 4px 14px rgba(255,192,31,0.30); }
+  .profile-avatar-big { width: 80px; height: 80px; border-radius: 50%; color: white; display: inline-flex; align-items: center; justify-content: center; font-family: 'Fraunces', serif; font-size: 32px; font-weight: 600; border: 4px solid white; box-shadow: 0 4px 12px rgba(0,29,47,0.20); margin-bottom: 10px; }
+  .profile-name { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 600; color: var(--ink); letter-spacing: -0.02em; line-height: 1.1; }
+  .profile-since { font-size: 11px; color: var(--ink); opacity: 0.75; margin-top: 3px; font-weight: 600; }
+  .profile-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin-bottom: 14px; }
+  .profile-stat-cell { background: var(--paper); border-radius: 12px; padding: 10px 6px; text-align: center; }
+  .profile-stat-num { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; line-height: 1; }
+  .profile-stat-num.gold { color: var(--gold); }
+  .profile-stat-num.forest { color: var(--forest); }
+  .profile-stat-label { font-size: 9px; color: var(--slate); margin-top: 4px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; }
+  .profile-narrative { font-size: 11.5px; color: var(--slate); line-height: 1.6; margin-bottom: 14px; }
+  .profile-narrative strong { color: var(--ink); font-weight: 700; }
+
+  .tier-card-row { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--paper); border: 1.5px solid var(--mist); margin-bottom: 8px; }
+  .tier-card-row.current { background: var(--frost); border-color: var(--forest); }
+  .tier-card-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 22px; color: white; }
+  .tier-card-icon.bronze { background: linear-gradient(135deg, var(--bronze), var(--bronze-dark)); }
+  .tier-card-icon.silver { background: linear-gradient(135deg, var(--silver), var(--silver-dark)); }
+  .tier-card-icon.gold { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .tier-card-icon.platinum { background: linear-gradient(135deg, var(--platinum), var(--silver-dark)); color: var(--ink); }
+  .tier-card-info { flex: 1; }
+  .tier-card-name-row { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+  .tier-card-name { font-family: 'Fraunces', serif; font-size: 15px; font-weight: 500; color: var(--ink); letter-spacing: -0.01em; }
+  .tier-card-current-pill { background: var(--forest); color: white; border-radius: 4px; padding: 2px 6px; font-size: 9px; font-weight: 700; letter-spacing: 0.04em; }
+  .tier-card-range { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--slate); font-weight: 700; letter-spacing: 0.04em; }
+  .tier-card-range strong { color: var(--ink); }
+
+  .wa-preview { background: #E5DDD5; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  .wa-bubble { background: #DCF8C6; border-radius: 12px; padding: 10px 12px; box-shadow: 0 1px 1px rgba(0,0,0,0.08); margin-left: 8%; }
+  .wa-bubble-text { font-size: 12.5px; color: #303030; line-height: 1.45; white-space: pre-line; }
+  .wa-bubble-text strong { font-weight: 700; }
+  .wa-bubble-link { color: #1F8AC9; text-decoration: underline; font-weight: 600; }
+  .wa-bubble-time { font-size: 10px; color: #75746E; text-align: right; margin-top: 4px; }
+  .share-channels-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .share-channel { background: transparent; border: none; cursor: pointer; text-align: center; padding: 4px; border-radius: 12px; font-family: 'DM Sans', sans-serif; }
+  .share-channel:active { transform: scale(0.94); }
+  .share-channel-icon { width: 44px; height: 44px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; color: white; margin-bottom: 4px; }
+  .share-channel-icon.wa { background: #25D366; }
+  .share-channel-icon.ig { background: linear-gradient(135deg, #FCAF45, #C13584, #5B51D8); }
+  .share-channel-icon.copy { background: var(--ink); color: var(--amber); }
+  .share-channel-icon.more { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .share-channel-label { font-size: 10.5px; font-weight: 700; color: var(--ink); }
+
+  .modal-btn-large { width: 100%; height: 48px; border: none; border-radius: 12px; background: var(--ink); color: white; font-family: 'DM Sans', sans-serif; font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer; box-shadow: 0 4px 12px rgba(0,29,47,0.20); display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .modal-btn-large:active { transform: scale(0.97); }
+
+  .toast { position: absolute; bottom: 110px; left: 50%; transform: translateX(-50%); background: var(--ink); color: white; padding: 12px 16px; border-radius: 12px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,29,47,0.4); z-index: 70; display: none; max-width: 320px; align-items: center; gap: 8px; }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+
+  .confetti-canvas { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 65; }
+  .confetti-piece { position: absolute; width: 8px; height: 8px; border-radius: 1px; opacity: 0; }
+  .confetti-canvas.firing .confetti-piece { animation: confettiFall 1.6s ease-out forwards; }
+  @keyframes confettiFall { 0% { opacity: 0; transform: translateY(-20px) rotate(0deg) scale(0.5); } 20% { opacity: 1; transform: translateY(80px) rotate(120deg) scale(1); } 100% { opacity: 0; transform: translateY(500px) rotate(720deg) scale(0.7); } }
+
+  .prd-card { max-width: 1100px; margin: 24px auto 0; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-left: 3px solid var(--forest); border-radius: 8px; padding: 14px 18px; font-size: 12px; color: rgba(255,255,255,0.7); line-height: 1.7; }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Referral Leaderboard 🏆</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 7 · Screen 47 of 47 · Growth Features · <span style="color:var(--amber);font-weight:600;">SPRINT 7 FINALE</span></div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.8.6</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">🏆 Default View</button>
+    <button class="scenario-btn" data-scenario="friends">👥 Friends Scope</button>
+    <button class="scenario-btn" data-scenario="city">🏙 City Rank</button>
+    <button class="scenario-btn" data-scenario="india">🇮🇳 India Rank</button>
+    <button class="scenario-btn" data-scenario="week">📅 This Week</button>
+    <button class="scenario-btn" data-scenario="podium">🥇 Tap Podium</button>
+    <button class="scenario-btn warn" data-scenario="share">📤 Share Rank</button>
+    <button class="scenario-btn" data-scenario="tiers">🎖 Tier Info</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<div class="phone-wrap">
+  <div class="phone">
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+      <!-- Hero -->
+      <div class="hero">
+        <div class="sparkle s1">✦</div>
+        <div class="sparkle s2">✧</div>
+        <div class="sparkle s3">✦</div>
+        <div class="sparkle s4">✧</div>
+
+        <div class="hero-top-row">
+          <div class="hero-back-btn" id="backBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          </div>
+          <div class="hero-title-text">Leaderboard</div>
+          <div class="hero-share-btn" id="topShareBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="rank-center">
+          <div class="rank-trophy">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9H4.5a2.5 2.5 0 010-5H6"/>
+              <path d="M18 9h1.5a2.5 2.5 0 000-5H18"/>
+              <path d="M4 22h16"/>
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+              <path d="M18 2H6v7a6 6 0 0012 0V2z"/>
+            </svg>
+          </div>
+          <div class="rank-label">YOUR RANK</div>
+          <div class="rank-number"><span class="rank-number-prefix">#</span><span id="rankNum">4</span></div>
+          <div class="rank-context"><span id="rankContext">of <strong>8 friends</strong> · Top 50%</span></div>
+        </div>
+      </div>
+
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Stats card -->
+        <div class="stats-card">
+          <div class="stat-cell">
+            <div class="stat-num gold">5</div>
+            <div class="stat-label">REFERRALS</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-num forest">₹600</div>
+            <div class="stat-label">EARNED</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-tier-badge" id="tierBadge">🥈 SILVER</div>
+            <div class="stat-label" style="margin-top: 6px;">TIER</div>
+          </div>
+        </div>
+
+        <!-- Toggles -->
+        <div class="toggles-row">
+          <div class="toggle-set">
+            <button class="toggle-pill" data-period="week">📅 This week</button>
+            <button class="toggle-pill" data-period="month">📆 This month</button>
+            <button class="toggle-pill selected warn" data-period="alltime">⏳ All time</button>
+          </div>
+          <div class="toggle-set">
+            <button class="toggle-pill selected" data-scope="friends">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
+              </svg>
+              Friends
+            </button>
+            <button class="toggle-pill" data-scope="city">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
+              </svg>
+              Bengaluru
+            </button>
+            <button class="toggle-pill" data-scope="india">🇮🇳 India</button>
+          </div>
+        </div>
+
+        <!-- Top 3 podium -->
+        <div class="section-title">
+          <span>🏆 Top referrers</span>
+          <em>this period</em>
+        </div>
+        <div class="podium-card">
+          <div class="podium-row">
+            <div class="podium-place second" data-podium="2">
+              <div class="podium-avatar-wrap">
+                <div class="podium-avatar av-neha">N</div>
+                <div class="podium-medal">🥈</div>
+              </div>
+              <div class="podium-name">Neha B.</div>
+              <div class="podium-refs">9 REFS · ₹900</div>
+              <div class="podium-stand">2</div>
+            </div>
+            <div class="podium-place first" data-podium="1">
+              <div class="podium-avatar-wrap">
+                <div class="podium-avatar av-karthik">K</div>
+                <div class="podium-medal">🥇</div>
+              </div>
+              <div class="podium-name">Karthik R.</div>
+              <div class="podium-refs">12 REFS · ₹1,200</div>
+              <div class="podium-stand">1</div>
+            </div>
+            <div class="podium-place third" data-podium="3">
+              <div class="podium-avatar-wrap">
+                <div class="podium-avatar av-sanjay">S</div>
+                <div class="podium-medal">🥉</div>
+              </div>
+              <div class="podium-name">Sanjay V.</div>
+              <div class="podium-refs">7 REFS · ₹700</div>
+              <div class="podium-stand">3</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Full ranking -->
+        <div class="section-title">
+          <span>Full ranking</span>
+          <em>5 below podium</em>
+        </div>
+
+        <div class="lb-card" id="lbCard">
+          <div class="lb-row you" data-rank="4">
+            <div class="lb-rank">4</div>
+            <div class="lb-avatar av-arjun">A</div>
+            <div class="lb-info">
+              <div class="lb-name-row">
+                <div class="lb-name">Arjun S.</div>
+                <div class="lb-you-pill">YOU</div>
+                <div class="lb-tier-badge silver">🥈 SILVER</div>
+              </div>
+              <div class="lb-meta"><strong>₹600</strong> earned · joined Jan 2024</div>
+            </div>
+            <div class="lb-refs">
+              <div class="lb-refs-num">5</div>
+              <div class="lb-refs-label">REFS</div>
+            </div>
+          </div>
+
+          <div class="lb-row" data-rank="5">
+            <div class="lb-rank">5</div>
+            <div class="lb-avatar av-riya">R</div>
+            <div class="lb-info">
+              <div class="lb-name-row">
+                <div class="lb-name">Riya G.</div>
+                <div class="lb-tier-badge bronze">🥉 BRONZE</div>
+              </div>
+              <div class="lb-meta">₹400 earned · joined Mar 2024</div>
+            </div>
+            <div class="lb-refs">
+              <div class="lb-refs-num">4</div>
+              <div class="lb-refs-label">REFS</div>
+            </div>
+          </div>
+
+          <div class="lb-row" data-rank="6">
+            <div class="lb-rank">6</div>
+            <div class="lb-avatar av-tanvi">T</div>
+            <div class="lb-info">
+              <div class="lb-name-row">
+                <div class="lb-name">Tanvi K.</div>
+                <div class="lb-tier-badge bronze">🥉 BRONZE</div>
+              </div>
+              <div class="lb-meta">₹300 earned · joined Apr 2024</div>
+            </div>
+            <div class="lb-refs">
+              <div class="lb-refs-num">3</div>
+              <div class="lb-refs-label">REFS</div>
+            </div>
+          </div>
+
+          <div class="lb-row" data-rank="7">
+            <div class="lb-rank">7</div>
+            <div class="lb-avatar av-akash">A</div>
+            <div class="lb-info">
+              <div class="lb-name-row">
+                <div class="lb-name">Akash D.</div>
+                <div class="lb-tier-badge bronze">🥉 BRONZE</div>
+              </div>
+              <div class="lb-meta">₹200 earned · joined Jun 2024</div>
+            </div>
+            <div class="lb-refs">
+              <div class="lb-refs-num">2</div>
+              <div class="lb-refs-label">REFS</div>
+            </div>
+          </div>
+
+          <div class="lb-row" data-rank="8">
+            <div class="lb-rank">8</div>
+            <div class="lb-avatar av-pooja">P</div>
+            <div class="lb-info">
+              <div class="lb-name-row">
+                <div class="lb-name">Pooja N.</div>
+                <div class="lb-tier-badge bronze">🥉 BRONZE</div>
+              </div>
+              <div class="lb-meta">₹100 earned · joined Sep 2024</div>
+            </div>
+            <div class="lb-refs">
+              <div class="lb-refs-num">1</div>
+              <div class="lb-refs-label">REFS</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tier explainer -->
+        <div class="tier-explain-card" id="tierExplainCard">
+          <div class="tier-explain-row">
+            <div class="tier-explain-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/>
+              </svg>
+            </div>
+            <div class="tier-explain-info">
+              <div class="tier-explain-title">How referrer tiers work</div>
+              <div class="tier-explain-sub">Bronze 1-4 · Silver 5-9 · Gold 10-24 · <strong>Platinum 25+</strong> — bigger rewards as you climb</div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sticky share CTA -->
+      <div class="share-cta-wrap">
+        <button class="share-cta" id="shareCta">
+          <div class="share-cta-row">
+            <div class="share-cta-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+            </div>
+            <div class="share-cta-info">
+              <div class="share-cta-title">Share <em>your rank</em> · invite more</div>
+              <div class="share-cta-sub">Climb the board · ₹100 per friend</div>
+            </div>
+            <svg class="share-cta-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+        </button>
+      </div>
+
+      <!-- Profile preview sheet -->
+      <div class="sheet-overlay" id="profileOverlay"></div>
+      <div class="sheet" id="profileSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <div class="sheet-title" id="profileSheetTitle">Top referrer</div>
+              <div class="sheet-sub" id="profileSheetSub">Champion of the board</div>
+            </div>
+            <button class="sheet-close-btn" data-close="profile">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="profile-hero">
+            <div class="profile-avatar-big" id="profileAvatar">K</div>
+            <div class="profile-name" id="profileName">Karthik R.</div>
+            <div class="profile-since" id="profileSince">🥇 #1 in your friends · joined Nov 2023</div>
+          </div>
+
+          <div class="profile-stats">
+            <div class="profile-stat-cell">
+              <div class="profile-stat-num gold" id="profileRefs">12</div>
+              <div class="profile-stat-label">REFERRALS</div>
+            </div>
+            <div class="profile-stat-cell">
+              <div class="profile-stat-num forest" id="profileEarned">₹1,200</div>
+              <div class="profile-stat-label">EARNED</div>
+            </div>
+            <div class="profile-stat-cell">
+              <div class="profile-stat-num" id="profileStreak" style="color: var(--gold);">🔥 8</div>
+              <div class="profile-stat-label">WEEK STREAK</div>
+            </div>
+          </div>
+
+          <div class="profile-narrative" id="profileNarrative">
+            <strong>Karthik</strong> has been crushing it · 3 successful referrals just this month. Their friends order most often from <strong>Meghana Foods</strong> and <strong>Magnolia Bakery</strong>.
+          </div>
+
+          <button class="modal-btn-large" id="profileChallengeBtn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+            Challenge to a referral race
+          </button>
+        </div>
+      </div>
+
+      <!-- Tier explainer sheet -->
+      <div class="sheet-overlay" id="tierOverlay"></div>
+      <div class="sheet" id="tierSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <div class="sheet-title">Referrer tiers</div>
+              <div class="sheet-sub">Climb to unlock bigger rewards</div>
+            </div>
+            <button class="sheet-close-btn" data-close="tier">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="tier-card-row">
+            <div class="tier-card-icon bronze">🥉</div>
+            <div class="tier-card-info">
+              <div class="tier-card-name-row"><div class="tier-card-name">Bronze</div></div>
+              <div class="tier-card-range"><strong>1-4 referrals</strong> · ₹100 each</div>
+            </div>
+          </div>
+
+          <div class="tier-card-row current">
+            <div class="tier-card-icon silver">🥈</div>
+            <div class="tier-card-info">
+              <div class="tier-card-name-row">
+                <div class="tier-card-name">Silver</div>
+                <div class="tier-card-current-pill">YOU'RE HERE</div>
+              </div>
+              <div class="tier-card-range"><strong>5-9 referrals</strong> · ₹100 + 50 coins each</div>
+            </div>
+          </div>
+
+          <div class="tier-card-row">
+            <div class="tier-card-icon gold">🥇</div>
+            <div class="tier-card-info">
+              <div class="tier-card-name-row"><div class="tier-card-name">Gold</div></div>
+              <div class="tier-card-range"><strong>10-24 referrals</strong> · ₹120 + 75 coins each</div>
+            </div>
+          </div>
+
+          <div class="tier-card-row">
+            <div class="tier-card-icon platinum">💎</div>
+            <div class="tier-card-info">
+              <div class="tier-card-name-row"><div class="tier-card-name">Platinum</div></div>
+              <div class="tier-card-range"><strong>25+ referrals</strong> · ₹150 + 100 coins + monthly bonus</div>
+            </div>
+          </div>
+
+          <div style="font-size: 11.5px; color: var(--slate); line-height: 1.6; margin-top: 8px; padding: 10px 12px; background: var(--paper); border-radius: 10px;">
+            <strong style="color: var(--ink);">5 referrals to Gold</strong> — invite 5 more friends to upgrade your rate from ₹100 to ₹120 per friend.
+          </div>
+
+          <button class="modal-btn-large" data-close="tier" style="margin-top: 12px;">Got it</button>
+        </div>
+      </div>
+
+      <!-- Share rank sheet -->
+      <div class="sheet-overlay" id="shareOverlay"></div>
+      <div class="sheet" id="shareSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <div class="sheet-title">Share your #4 rank</div>
+              <div class="sheet-sub">Brag a little · invite friends with code <strong>ARJUN100</strong></div>
+            </div>
+            <button class="sheet-close-btn" data-close="share">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="wa-preview">
+            <div class="wa-bubble">
+              <div class="wa-bubble-text">🏆 I'm <strong>#4 on the LocalBites referral leaderboard!</strong>
+
+5 friends already saved big — join us with my code <strong>ARJUN100</strong> for ₹100 off your first order.
+
+<span class="wa-bubble-link">localbites.app/i/ARJUN100</span></div>
+              <div class="wa-bubble-time">9:41 AM ✓✓</div>
+            </div>
+          </div>
+
+          <div class="share-channels-row">
+            <button class="share-channel" data-share="wa">
+              <div class="share-channel-icon wa">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.71.306 1.263.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                </svg>
+              </div>
+              <div class="share-channel-label">WhatsApp</div>
+            </button>
+            <button class="share-channel" data-share="ig">
+              <div class="share-channel-icon ig">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+                  <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/>
+                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+                </svg>
+              </div>
+              <div class="share-channel-label">Story</div>
+            </button>
+            <button class="share-channel" data-share="copy">
+              <div class="share-channel-icon copy">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/>
+                  <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                </svg>
+              </div>
+              <div class="share-channel-label">Copy</div>
+            </button>
+            <button class="share-channel" data-share="more">
+              <div class="share-channel-icon more">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </div>
+              <div class="share-channel-label">More</div>
+            </button>
+          </div>
+
+          <div style="font-size: 11px; color: var(--slate); text-align: center; line-height: 1.5;">
+            Friends earn <strong style="color: var(--ink);">₹100 off</strong> · you earn <strong style="color: var(--ink);">₹100 wallet</strong> credit per friend
+          </div>
+        </div>
+      </div>
+
+      <!-- Confetti -->
+      <div class="confetti-canvas" id="confettiCanvas"></div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<div class="prd-card">
+  <strong>PRD 9.8.6 alignment:</strong>
+  <strong>Hero</strong> (purple-to-gold gradient with sparkles ✦✧, gold trophy badge with pulse rings) shows your rank #4 in massive Fraunces 56px + context "of <strong>8 friends</strong> · Top 50%" · <strong>Stats card</strong> overlapping hero with 5 referrals / ₹600 earned / 🥈 SILVER tier badge · <strong>Period toggle</strong> (This week / This month / All time — gold-amber for selected) · <strong>Scope toggle</strong> (Friends / Bengaluru / India — ink for selected) · <strong>Top 3 podium card</strong> (champagne gradient with radial glow) showing #2 Neha (silver stand), #1 Karthik (tallest gold stand 70px with crown medal), #3 Sanjay (bronze stand) with avatars + ref counts · <strong>Full leaderboard list</strong> with 5 ranked rows (your row #4 highlighted with gold-tinted background and 3px gold left border + YOU pill + tier badge) - Riya/Tanvi/Akash/Pooja with bronze tier badges · <strong>Tier explainer card</strong> with star icon and inline tier rules · <strong>Sticky share rank CTA</strong> (ink-amber blob with paper-plane + "Share <em>your rank</em>" + chevron) at bottom · <strong>Profile preview sheet</strong> with gold hero card, 80px avatar, 3 stats (REFS / EARNED / 🔥 STREAK), challenge-to-race CTA · <strong>Tier explainer sheet</strong> with 4 tier cards (Bronze / Silver YOU'RE HERE / Gold / Platinum) and per-tier reward rates · <strong>Share rank sheet</strong> with WhatsApp green-bubble preview + 4-channel grid (WhatsApp / IG Story / Copy / More) · Confetti animation · Bengaluru friends data: Karthik R. / Neha B. / Sanjay V. / Arjun S. (you) / Riya G. / Tanvi K. / Akash D. / Pooja N. — all reusing Sprint 7 referral data (ARJUN100 code, 5 friends, ₹600, Silver tier)
+</div>
+
+<script>
+  let activeScenario = 'default';
+  let activeScope = 'friends';
+  let activePeriod = 'alltime';
+
+  const profileOverlay = document.getElementById('profileOverlay');
+  const profileSheet = document.getElementById('profileSheet');
+  const tierOverlay = document.getElementById('tierOverlay');
+  const tierSheet = document.getElementById('tierSheet');
+  const shareOverlay = document.getElementById('shareOverlay');
+  const shareSheet = document.getElementById('shareSheet');
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const rankNum = document.getElementById('rankNum');
+  const rankContext = document.getElementById('rankContext');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  function fireConfetti() {
+    const colors = ['#FFC01F', '#DE980D', '#008D67', '#92CAAF', '#FFFFFF', '#001D2F'];
+    confettiCanvas.innerHTML = '';
+    for (let i = 0; i < 30; i++) {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.left = (10 + Math.random() * 80) + '%';
+      piece.style.top = (Math.random() * 30) + '%';
+      piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+      piece.style.animationDelay = (Math.random() * 0.4) + 's';
+      const size = 6 + Math.random() * 6;
+      piece.style.width = size + 'px';
+      piece.style.height = size + 'px';
+      if (Math.random() > 0.5) piece.style.borderRadius = '50%';
+      confettiCanvas.appendChild(piece);
+    }
+    confettiCanvas.classList.remove('firing');
+    void confettiCanvas.offsetWidth;
+    confettiCanvas.classList.add('firing');
+    setTimeout(() => confettiCanvas.classList.remove('firing'), 1800);
+  }
+
+  function openSheet(name) {
+    const map = { profile: [profileOverlay, profileSheet], tier: [tierOverlay, tierSheet], share: [shareOverlay, shareSheet] };
+    const [o, s] = map[name];
+    o.classList.add('active');
+    s.classList.add('active');
+  }
+  function closeSheet(name) {
+    const map = { profile: [profileOverlay, profileSheet], tier: [tierOverlay, tierSheet], share: [shareOverlay, shareSheet] };
+    const [o, s] = map[name];
+    o.classList.remove('active');
+    s.classList.remove('active');
+  }
+  function closeAll() { ['profile','tier','share'].forEach(closeSheet); }
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => closeSheet(btn.getAttribute('data-close')));
+  });
+  profileOverlay.addEventListener('click', () => closeSheet('profile'));
+  tierOverlay.addEventListener('click', () => closeSheet('tier'));
+  shareOverlay.addEventListener('click', () => closeSheet('share'));
+
+  // Scope
+  document.querySelectorAll('[data-scope]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-scope]').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      activeScope = btn.getAttribute('data-scope');
+      updateScope();
+    });
+  });
+
+  function updateScope() {
+    if (activeScope === 'friends') {
+      rankNum.textContent = '4';
+      rankContext.innerHTML = 'of <strong>8 friends</strong> · Top 50%';
+    } else if (activeScope === 'city') {
+      rankNum.textContent = '847';
+      rankContext.innerHTML = 'of <strong>23,400 in Bengaluru</strong> · Top 4%';
+      showToast('Bengaluru leaderboard · #847 of 23,400', 'success');
+    } else if (activeScope === 'india') {
+      rankNum.textContent = '18,294';
+      rankContext.innerHTML = 'of <strong>1.2M across India</strong> · Top 2%';
+      showToast('🇮🇳 India leaderboard · #18,294 of 1.2M', 'success');
+    }
+  }
+
+  // Period
+  document.querySelectorAll('[data-period]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-period]').forEach(b => { b.classList.remove('selected', 'warn'); });
+      btn.classList.add('selected', 'warn');
+      activePeriod = btn.getAttribute('data-period');
+      updatePeriod();
+    });
+  });
+
+  function updatePeriod() {
+    const labels = { week: 'This week · 5 days remaining', month: 'This month · 24 days remaining', alltime: 'All time' };
+    if (activePeriod !== 'alltime') {
+      showToast(`Switched to: ${labels[activePeriod]}`, 'success');
+    }
+  }
+
+  // Profiles
+  const PROFILES = {
+    1: { name: 'Karthik R.', avatar: 'K', avClass: 'av-karthik', refs: '12', earned: '₹1,200', streak: '🔥 8', since: '🥇 #1 in your friends · joined Nov 2023', desc: '<strong>Karthik</strong> has been crushing it · 3 successful referrals just this month. Their friends order most often from <strong>Meghana Foods</strong> and <strong>Magnolia Bakery</strong>.', subtitle: 'Champion of the board', title: 'Top referrer' },
+    2: { name: 'Neha B.', avatar: 'N', avClass: 'av-neha', refs: '9', earned: '₹900', streak: '🔥 5', since: '🥈 #2 in your friends · joined Feb 2024', desc: '<strong>Neha</strong> mostly refers food enthusiasts. Their friends love <strong>Truffles</strong> and grocery from <strong>BigBasket</strong>.', subtitle: 'Silver-tier veteran', title: '#2 referrer' },
+    3: { name: 'Sanjay V.', avatar: 'S', avClass: 'av-sanjay', refs: '7', earned: '₹700', streak: '🔥 3', since: '🥉 #3 in your friends · joined Mar 2024', desc: '<strong>Sanjay</strong> is on a steady climb. Most of their referrals order parcels and use the multi-store cart.', subtitle: 'Bronze-tier rising', title: '#3 referrer' },
+  };
+
+  document.querySelectorAll('[data-podium]').forEach(p => {
+    p.addEventListener('click', () => {
+      const id = p.getAttribute('data-podium');
+      openProfile(id);
+    });
+  });
+
+  function openProfile(id) {
+    const data = PROFILES[id];
+    if (!data) return;
+    const av = document.getElementById('profileAvatar');
+    av.textContent = data.avatar;
+    av.className = `profile-avatar-big ${data.avClass}`;
+    document.getElementById('profileName').textContent = data.name;
+    document.getElementById('profileSince').textContent = data.since;
+    document.getElementById('profileRefs').textContent = data.refs;
+    document.getElementById('profileEarned').textContent = data.earned;
+    document.getElementById('profileStreak').textContent = data.streak;
+    document.getElementById('profileSheetTitle').textContent = data.title;
+    document.getElementById('profileSheetSub').textContent = data.subtitle;
+    document.getElementById('profileNarrative').innerHTML = data.desc;
+    openSheet('profile');
+  }
+
+  document.querySelectorAll('.lb-row').forEach(row => {
+    row.addEventListener('click', () => {
+      if (row.classList.contains('you')) {
+        showToast('That\'s you! · Share your rank to climb', 'success');
+        return;
+      }
+      const name = row.querySelector('.lb-name').textContent;
+      showToast(`→ ${name} profile`);
+    });
+  });
+
+  document.getElementById('shareCta').addEventListener('click', () => openSheet('share'));
+  document.getElementById('topShareBtn').addEventListener('click', () => openSheet('share'));
+
+  document.querySelectorAll('[data-share]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ch = btn.getAttribute('data-share');
+      closeSheet('share');
+      const labels = {
+        wa: '🟢 Pick contact in WhatsApp · rank shared!',
+        ig: '📸 Open Instagram Story with rank card',
+        copy: 'Rank card link copied · Paste anywhere',
+        more: '→ System share sheet · Pick any app'
+      };
+      showToast(labels[ch], 'success');
+      if (ch === 'copy' || ch === 'wa') fireConfetti();
+    });
+  });
+
+  document.getElementById('profileChallengeBtn').addEventListener('click', () => {
+    closeSheet('profile');
+    fireConfetti();
+    showToast('🏁 Challenge sent · 30-day referral race begins!', 'success');
+  });
+
+  document.getElementById('tierExplainCard').addEventListener('click', () => openSheet('tier'));
+  document.getElementById('tierBadge').addEventListener('click', (e) => {
+    e.stopPropagation();
+    openSheet('tier');
+  });
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to Refer & Earn'));
+
+  function reset() {
+    closeAll();
+    activeScope = 'friends';
+    activePeriod = 'alltime';
+    document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('selected', b.getAttribute('data-scope') === 'friends'));
+    document.querySelectorAll('[data-period]').forEach(b => {
+      const isAll = b.getAttribute('data-period') === 'alltime';
+      b.classList.toggle('selected', isAll);
+      b.classList.toggle('warn', isAll);
+    });
+    rankNum.textContent = '4';
+    rankContext.innerHTML = 'of <strong>8 friends</strong> · Top 50%';
+    bodyScroll.scrollTop = 0;
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') { /* default */ }
+    else if (scenario === 'friends') {
+      setTimeout(() => { document.querySelector('[data-scope="friends"]').click(); }, 300);
+    }
+    else if (scenario === 'city') {
+      setTimeout(() => { document.querySelector('[data-scope="city"]').click(); }, 400);
+    }
+    else if (scenario === 'india') {
+      setTimeout(() => { document.querySelector('[data-scope="india"]').click(); }, 400);
+    }
+    else if (scenario === 'week') {
+      setTimeout(() => { document.querySelector('[data-period="week"]').click(); }, 400);
+    }
+    else if (scenario === 'podium') {
+      setTimeout(() => openProfile('1'), 500);
+    }
+    else if (scenario === 'share') {
+      setTimeout(() => openSheet('share'), 400);
+    }
+    else if (scenario === 'tiers') {
+      setTimeout(() => openSheet('tier'), 400);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  runScenario('default');
+</script>
+
+</body>
+</html>

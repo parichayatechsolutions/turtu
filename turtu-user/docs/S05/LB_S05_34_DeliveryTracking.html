@@ -1,0 +1,1870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S05 — Multi-store Delivery Tracking</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Top nav */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 12px;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 5;
+  }
+  .top-nav-row {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .top-nav-text { flex: 1; min-width: 0; }
+  .top-nav-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  .top-nav-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .top-nav-sub strong { color: var(--ink); font-weight: 700; }
+
+  /* Body */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding-bottom: 100px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── Master summary ── */
+  .master-summary {
+    margin: 12px 16px;
+    background: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .ms-counter {
+    display: flex; align-items: center; gap: 8px;
+    flex: 1;
+  }
+  .ms-counter-num {
+    font-family: 'Fraunces', serif;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .ms-counter-num em { color: var(--forest); font-style: italic; }
+  .ms-counter-text {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.3;
+  }
+  .ms-counter-text strong { color: var(--ink); font-weight: 700; }
+  .ms-share-btn {
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 10px;
+    padding: 8px 12px;
+    cursor: pointer;
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex; align-items: center; gap: 6px;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .ms-share-btn:hover { background: white; border-color: var(--forest); color: var(--forest); }
+  .ms-share-btn:active { transform: scale(0.96); }
+
+  /* ── Map ── */
+  .map-card {
+    margin: 0 16px 12px;
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    position: relative;
+  }
+  .map-svg-wrap {
+    width: 100%;
+    height: 180px;
+    background: #E8F0F2;
+    position: relative;
+    overflow: hidden;
+  }
+  .map-svg-wrap svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .map-overlay-info {
+    position: absolute;
+    bottom: 12px; left: 12px; right: 12px;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 2px 8px rgba(0,29,47,0.10);
+  }
+  .map-pin-legend {
+    display: flex; align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--ink);
+    flex: 1;
+  }
+  .map-pin-legend strong { font-weight: 700; }
+  .map-pin-legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+  .map-zoom-btn {
+    background: var(--ink);
+    color: var(--amber);
+    border: none;
+    border-radius: 8px;
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* ── Store tracking card ── */
+  .stc {
+    margin: 0 16px 12px;
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    transition: all 0.3s;
+  }
+  .stc.expanded {
+    box-shadow: 0 8px 24px rgba(0,29,47,0.10);
+  }
+
+  .stc-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+  }
+  .stc-logo {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .stc-logo.magnolia { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+  .stc-logo.glens { background: linear-gradient(135deg, #FFE9A8, #DE980D); }
+  .stc-logo.sapna { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); color: white; }
+  .stc-logo-status-dot {
+    position: absolute;
+    bottom: -1px; right: -1px;
+    width: 12px; height: 12px;
+    background: var(--forest);
+    border: 2px solid white;
+    border-radius: 50%;
+  }
+  .stc-logo-status-dot.delivered { background: var(--forest); }
+  .stc-logo-status-dot.preparing { background: var(--gold); }
+  .stc-logo-status-dot.rejected { background: var(--danger); }
+
+  .stc-info { flex: 1; min-width: 0; }
+  .stc-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 2px;
+  }
+  .stc-current-status {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.3;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .stc-current-status .live-dot {
+    width: 6px; height: 6px;
+    background: var(--forest);
+    border-radius: 50%;
+    animation: livePulse 1.5s ease-in-out infinite;
+  }
+  @keyframes livePulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.2); }
+  }
+  .stc-current-status strong { color: var(--ink); font-weight: 700; }
+
+  .stc-eta {
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .stc-eta-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .stc-eta-label {
+    font-size: 9px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .stc-chevron {
+    color: var(--slate);
+    transition: transform 0.25s;
+    margin-left: 4px;
+  }
+  .stc.expanded .stc-chevron { transform: rotate(180deg); }
+
+  /* Expanded body */
+  .stc-body {
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    transition: max-height 380ms ease, opacity 280ms ease;
+  }
+  .stc.expanded .stc-body {
+    max-height: 800px;
+    opacity: 1;
+  }
+
+  /* Timeline */
+  .timeline {
+    padding: 4px 14px 14px;
+    border-top: 1px solid var(--mist);
+  }
+  .timeline-title {
+    font-size: 9px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin: 12px 0 8px;
+  }
+  .timeline-row {
+    display: flex; align-items: flex-start;
+    gap: 12px;
+    position: relative;
+    padding-bottom: 12px;
+  }
+  .timeline-row::before {
+    content: '';
+    position: absolute;
+    top: 18px; bottom: -6px;
+    left: 8px;
+    width: 2px;
+    background: var(--mist);
+  }
+  .timeline-row:last-child::before { display: none; }
+  .timeline-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--mist);
+    background: white;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    z-index: 2;
+    position: relative;
+  }
+  .timeline-row.done .timeline-dot {
+    background: var(--forest);
+    border-color: var(--forest);
+  }
+  .timeline-row.done .timeline-dot::after {
+    content: '';
+    width: 5px; height: 5px;
+    background: white;
+    border-radius: 50%;
+  }
+  .timeline-row.active .timeline-dot {
+    background: white;
+    border-color: var(--forest);
+  }
+  .timeline-row.active .timeline-dot::after {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--forest);
+    border-radius: 50%;
+    animation: livePulse 1.5s ease-in-out infinite;
+  }
+  .timeline-row.active::before { background: var(--mist); }
+  .timeline-row.done::before { background: var(--forest); }
+
+  .timeline-text {
+    flex: 1;
+    padding-top: 0;
+  }
+  .timeline-step {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--slate);
+    line-height: 1.3;
+  }
+  .timeline-row.done .timeline-step { color: var(--ink); }
+  .timeline-row.active .timeline-step { color: var(--forest); }
+  .timeline-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--slate);
+    margin-top: 1px;
+    font-weight: 600;
+  }
+
+  /* Partner card */
+  .partner-card {
+    margin: 0 14px 14px;
+    background: linear-gradient(180deg, var(--paper) 0%, white 100%);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex; align-items: center; gap: 10px;
+    border: 1px solid var(--mist);
+  }
+  .partner-avatar {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--steel), var(--ink));
+    color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .partner-info { flex: 1; min-width: 0; }
+  .partner-name-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 2px;
+  }
+  .partner-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .partner-rating {
+    background: var(--forest);
+    color: white;
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 9px;
+    font-weight: 700;
+    display: flex; align-items: center; gap: 2px;
+  }
+  .partner-rating svg { color: white; }
+  .partner-vehicle {
+    font-size: 10.5px;
+    color: var(--slate);
+    line-height: 1.3;
+  }
+  .partner-vehicle strong { color: var(--ink); font-weight: 700; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.04em; }
+  .partner-actions {
+    display: flex; gap: 6px;
+    flex-shrink: 0;
+  }
+  .partner-action-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.15s;
+  }
+  .partner-action-btn:active { transform: scale(0.92); }
+  .partner-action-btn.call {
+    background: var(--forest);
+    color: white;
+  }
+  .partner-action-btn.chat {
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--mist);
+  }
+
+  /* OTP */
+  .otp-card {
+    margin: 0 14px 14px;
+    background: linear-gradient(135deg, var(--ink) 0%, #002B47 100%);
+    color: white;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .otp-card::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 100px; height: 100px;
+    background: rgba(255,192,31,0.18);
+    border-radius: 50%;
+    filter: blur(30px);
+  }
+  .otp-icon {
+    width: 36px; height: 36px;
+    background: var(--amber);
+    color: var(--ink);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    z-index: 2;
+  }
+  .otp-text { flex: 1; z-index: 2; }
+  .otp-label {
+    font-size: 9px;
+    color: rgba(255,255,255,0.65);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .otp-instruction {
+    font-size: 11px;
+    color: rgba(255,255,255,0.85);
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+  .otp-digits {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--amber);
+    letter-spacing: 0.4em;
+    z-index: 2;
+    flex-shrink: 0;
+  }
+
+  /* Rate + tip card (delivered) */
+  .rate-card {
+    margin: 0 14px 14px;
+    background: linear-gradient(135deg, var(--frost), #B8DBC9);
+    border: 1px solid var(--sage);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .rate-card-title {
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--pine);
+    line-height: 1.2;
+    margin-bottom: 10px;
+  }
+  .rate-card-title em { color: var(--forest); font-style: italic; }
+  .rate-stars {
+    display: flex; gap: 4px;
+    margin-bottom: 10px;
+  }
+  .rate-star {
+    background: transparent; border: none;
+    cursor: pointer;
+    padding: 4px;
+    transition: transform 0.15s;
+  }
+  .rate-star:active { transform: scale(0.85); }
+  .rate-star svg {
+    width: 26px; height: 26px;
+    color: var(--mist);
+    fill: var(--mist);
+    transition: all 0.15s;
+  }
+  .rate-star.filled svg {
+    color: var(--gold);
+    fill: var(--gold);
+    transform: scale(1.1);
+  }
+  .tip-row {
+    display: flex; gap: 6px;
+    margin-bottom: 8px;
+  }
+  .tip-pill {
+    flex: 1;
+    background: white;
+    border: 1.5px solid var(--mist);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .tip-pill:active { transform: scale(0.96); }
+  .tip-pill.selected {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+  .rate-submit {
+    width: 100%;
+    background: var(--forest);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .rate-submit:active { transform: scale(0.98); }
+
+  /* Rejected state */
+  .rejected-card {
+    margin: 0 14px 14px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 12px;
+    padding: 12px;
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .rejected-icon {
+    width: 32px; height: 32px;
+    background: var(--danger);
+    color: white;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .rejected-text { flex: 1; }
+  .rejected-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--danger);
+    margin-bottom: 2px;
+  }
+  .rejected-desc {
+    font-size: 10.5px;
+    color: var(--slate);
+    line-height: 1.4;
+  }
+  .rejected-desc strong { color: var(--ink); font-weight: 700; }
+
+  /* ── Sticky bottom ── */
+  .sticky-bottom {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    padding: 12px 16px 24px;
+    border-top: 1px solid var(--mist);
+    box-shadow: 0 -8px 24px rgba(0,29,47,0.06);
+    z-index: 10;
+    display: flex;
+    gap: 8px;
+  }
+  .ghost-btn {
+    flex: 1;
+    height: 50px;
+    background: white;
+    color: var(--ink);
+    border: 1.5px solid var(--mist);
+    border-radius: 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px;
+  }
+  .ghost-btn:active { transform: scale(0.98); }
+
+  /* ── Call modal ── */
+  .modal-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.65);
+    backdrop-filter: blur(4px);
+    z-index: 50;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.active {
+    display: flex;
+    animation: scrimIn 250ms ease-out;
+  }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .call-modal {
+    background: linear-gradient(180deg, white 0%, var(--paper) 100%);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 320px;
+    padding: 22px 22px 18px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,29,47,0.30);
+    animation: callIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes callIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .call-icon-wrap {
+    width: 72px; height: 72px;
+    background: linear-gradient(135deg, var(--forest), var(--pine));
+    color: white;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    margin-bottom: 14px;
+    position: relative;
+  }
+  .call-icon-wrap::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border: 2px solid var(--forest);
+    border-radius: 50%;
+    opacity: 0.3;
+    animation: callRing 1.5s ease-out infinite;
+  }
+  @keyframes callRing {
+    0% { transform: scale(1); opacity: 0.6; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+  .call-status {
+    font-size: 11px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .call-partner-name {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 2px;
+    letter-spacing: -0.01em;
+  }
+  .call-partner-role {
+    font-size: 11px;
+    color: var(--slate);
+    margin-bottom: 8px;
+  }
+  .call-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: var(--slate);
+    font-weight: 700;
+    margin-bottom: 14px;
+    letter-spacing: 0.05em;
+  }
+  .call-masked-strip {
+    background: white;
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 18px;
+    display: flex; align-items: flex-start; gap: 8px;
+    text-align: left;
+  }
+  .call-masked-strip svg {
+    color: var(--steel);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .call-masked-text {
+    font-size: 10.5px;
+    color: var(--slate);
+    line-height: 1.5;
+  }
+  .call-masked-text strong { color: var(--ink); font-weight: 700; }
+  .call-actions {
+    display: flex; gap: 8px;
+  }
+  .call-action-btn {
+    flex: 1;
+    height: 44px;
+    border: none;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px;
+  }
+  .call-action-btn:active { transform: scale(0.97); }
+  .call-action-btn.cancel {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .call-action-btn.confirm {
+    background: var(--forest);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,141,103,0.25);
+  }
+
+  /* Share sheet */
+  .sheet-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+  }
+  .sheet-overlay.active { display: block; animation: scrimIn 250ms ease-out; }
+  .share-sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 41;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+    padding: 16px 20px 28px;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .share-sheet.active { transform: translateY(0); }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 0 auto 14px;
+  }
+  .share-sheet-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 4px;
+    text-align: center;
+  }
+  .share-sheet-sub {
+    font-size: 11px;
+    color: var(--slate);
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  .share-link-row {
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex; align-items: center;
+    margin-bottom: 14px;
+  }
+  .share-link-text {
+    flex: 1; min-width: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .share-link-copy {
+    background: var(--ink);
+    color: var(--amber);
+    border: none;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    flex-shrink: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .share-sheet-options {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .share-sheet-option {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: center;
+    padding: 8px 4px;
+    border-radius: 12px;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .share-sheet-option:hover { background: var(--paper); }
+  .share-sheet-option:active { transform: scale(0.95); }
+  .share-sheet-option-icon {
+    width: 50px; height: 50px;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    margin: 0 auto 6px;
+  }
+  .share-sheet-option-icon.wa { background: #25D366; }
+  .share-sheet-option-icon.tg { background: #0088CC; }
+  .share-sheet-option-icon.sms { background: var(--steel); }
+  .share-sheet-option-icon.copy { background: var(--ink); color: var(--amber); }
+  .share-sheet-option-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 100px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Multi-store Delivery Tracking</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 5 · Screen 34 of 34 · Local Stores Flow · FINAL SCREEN</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.6.2</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">🗺 Default Tracking</button>
+    <button class="scenario-btn" data-scenario="expand">🔍 Expand Card</button>
+    <button class="scenario-btn" data-scenario="call">📞 Call Partner</button>
+    <button class="scenario-btn" data-scenario="progress">🛵 Status Progress</button>
+    <button class="scenario-btn" data-scenario="otp">🔐 OTP Reveal</button>
+    <button class="scenario-btn" data-scenario="delivered">✅ Delivered + Rate</button>
+    <button class="scenario-btn danger" data-scenario="rejected">❌ One Rejected</button>
+    <button class="scenario-btn" data-scenario="share">🔗 Share Link</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="icon-btn" id="backBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </div>
+          <div class="top-nav-text">
+            <div class="top-nav-title">Track Orders</div>
+            <div class="top-nav-sub">Master <strong>#LBM4XK29P</strong></div>
+          </div>
+          <div class="icon-btn" id="helpBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Master summary -->
+        <div class="master-summary">
+          <div class="ms-counter">
+            <div class="ms-counter-num"><em id="liveCountNum">3</em></div>
+            <div class="ms-counter-text">
+              <strong id="liveCountTitle">deliveries in progress</strong><br>
+              <span id="liveCountSub">Updated <strong>now</strong></span>
+            </div>
+          </div>
+          <button class="ms-share-btn" id="msShareBtn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+            Share
+          </button>
+        </div>
+
+        <!-- Map -->
+        <div class="map-card">
+          <div class="map-svg-wrap">
+            <svg viewBox="0 0 358 180" xmlns="http://www.w3.org/2000/svg">
+              <!-- Background grid -->
+              <defs>
+                <pattern id="gridP" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#D5DCDF" stroke-width="0.5"/>
+                </pattern>
+                <linearGradient id="roadGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#FFC01F" stop-opacity="0.3"/>
+                  <stop offset="50%" stop-color="#FFC01F" stop-opacity="0.8"/>
+                  <stop offset="100%" stop-color="#FFC01F" stop-opacity="0.3"/>
+                </linearGradient>
+              </defs>
+              <rect width="358" height="180" fill="url(#gridP)"/>
+
+              <!-- Roads -->
+              <path d="M 0 90 Q 100 70, 178 90 T 358 90" stroke="white" stroke-width="14" fill="none" stroke-linecap="round" opacity="0.9"/>
+              <path d="M 0 90 Q 100 70, 178 90 T 358 90" stroke="#D5DCDF" stroke-width="13" fill="none" stroke-linecap="round" opacity="0.6"/>
+              <path d="M 178 0 Q 200 90, 178 180" stroke="white" stroke-width="11" fill="none" stroke-linecap="round" opacity="0.9"/>
+              <path d="M 178 0 Q 200 90, 178 180" stroke="#D5DCDF" stroke-width="10" fill="none" stroke-linecap="round" opacity="0.5"/>
+              <path d="M 50 30 Q 80 80, 130 50" stroke="white" stroke-width="8" fill="none" stroke-linecap="round" opacity="0.85"/>
+              <path d="M 250 130 Q 290 100, 320 60" stroke="white" stroke-width="8" fill="none" stroke-linecap="round" opacity="0.85"/>
+
+              <!-- Active route to home -->
+              <path d="M 60 50 Q 120 80, 178 100" stroke="url(#roadGrad)" stroke-width="3" fill="none" stroke-dasharray="4 3" opacity="0.7"/>
+
+              <!-- Home pin (centre) -->
+              <circle cx="178" cy="100" r="14" fill="#001D2F"/>
+              <circle cx="178" cy="100" r="5" fill="#FFC01F"/>
+
+              <!-- Magnolia partner (orange/red — on the way) -->
+              <g transform="translate(80, 50)">
+                <circle r="11" fill="#B85450" opacity="0.25"/>
+                <circle r="6" fill="#B85450"/>
+                <text x="0" y="2.5" text-anchor="middle" font-family="DM Sans" font-size="8" font-weight="700" fill="white">🛵</text>
+              </g>
+
+              <!-- Glen's partner (gold — picking up) -->
+              <g transform="translate(280, 130)">
+                <circle r="11" fill="#DE980D" opacity="0.25"/>
+                <circle r="6" fill="#DE980D"/>
+                <text x="0" y="2.5" text-anchor="middle" font-size="7">🛵</text>
+              </g>
+
+              <!-- Sapna partner (purple — arriving) -->
+              <g transform="translate(165, 130)">
+                <circle r="11" fill="#6E5BC5" opacity="0.25"/>
+                <circle r="6" fill="#6E5BC5"/>
+                <text x="0" y="2.5" text-anchor="middle" font-size="7">🛵</text>
+                <!-- Pulse ring -->
+                <circle r="11" fill="none" stroke="#6E5BC5" stroke-width="1.5" opacity="0.5">
+                  <animate attributeName="r" from="11" to="22" dur="1.5s" repeatCount="indefinite"/>
+                  <animate attributeName="opacity" from="0.5" to="0" dur="1.5s" repeatCount="indefinite"/>
+                </circle>
+              </g>
+            </svg>
+            <div class="map-overlay-info">
+              <div class="map-pin-legend">
+                <div class="map-pin-legend-dot" style="background:#001D2F;"></div>
+                <strong>Home</strong>
+              </div>
+              <div class="map-pin-legend">
+                <div class="map-pin-legend-dot" style="background:#B85450;"></div>
+                <strong>3 partners</strong>
+              </div>
+              <button class="map-zoom-btn" id="mapZoomBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M15 3h6v6M14 10l7-7M9 21H3v-6M10 14l-7 7"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ Magnolia tracking card ═══ -->
+        <div class="stc" id="stc-magnolia">
+          <div class="stc-header" data-toggle="magnolia">
+            <div class="stc-logo magnolia">
+              🍞
+              <div class="stc-logo-status-dot" id="dot-magnolia"></div>
+            </div>
+            <div class="stc-info">
+              <div class="stc-name">Magnolia Bakery</div>
+              <div class="stc-current-status">
+                <span class="live-dot"></span>
+                <span id="status-magnolia">On the way · Rajesh K.</span>
+              </div>
+            </div>
+            <div class="stc-eta">
+              <div class="stc-eta-num" id="eta-magnolia">8 min</div>
+              <div class="stc-eta-label">ETA</div>
+            </div>
+            <svg class="stc-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+          <div class="stc-body">
+            <div class="timeline">
+              <div class="timeline-title">PROGRESS · ORDER #M4XK29P</div>
+              <div class="timeline-row done">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text">
+                  <div class="timeline-step">Order placed</div>
+                  <div class="timeline-time">9:41 AM · 8 min ago</div>
+                </div>
+              </div>
+              <div class="timeline-row done">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text">
+                  <div class="timeline-step">Accepted by Magnolia</div>
+                  <div class="timeline-time">9:42 AM · 7 min ago</div>
+                </div>
+              </div>
+              <div class="timeline-row done">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text">
+                  <div class="timeline-step">Prepared & packed</div>
+                  <div class="timeline-time">9:46 AM · 3 min ago</div>
+                </div>
+              </div>
+              <div class="timeline-row active">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text">
+                  <div class="timeline-step">Out for delivery</div>
+                  <div class="timeline-time">9:48 AM · live</div>
+                </div>
+              </div>
+              <div class="timeline-row">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text">
+                  <div class="timeline-step">Delivered</div>
+                  <div class="timeline-time">ETA 9:56 AM</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="partner-card">
+              <div class="partner-avatar">R</div>
+              <div class="partner-info">
+                <div class="partner-name-row">
+                  <span class="partner-name">Rajesh K.</span>
+                  <span class="partner-rating">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.8
+                  </span>
+                </div>
+                <div class="partner-vehicle">Honda Activa · <strong>KA-01 AB 4567</strong></div>
+              </div>
+              <div class="partner-actions">
+                <button class="partner-action-btn chat" data-partner="magnolia" data-act="chat">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+                  </svg>
+                </button>
+                <button class="partner-action-btn call" data-partner="magnolia" data-act="call">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="otp-card" id="otp-magnolia">
+              <div class="otp-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2"/>
+                  <path d="M7 11V7a5 5 0 0110 0v4"/>
+                </svg>
+              </div>
+              <div class="otp-text">
+                <div class="otp-label">DELIVERY OTP · MAGNOLIA</div>
+                <div class="otp-instruction">Share with partner only at the door</div>
+              </div>
+              <div class="otp-digits">4 8 2 7</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ Glen's tracking card ═══ -->
+        <div class="stc" id="stc-glens">
+          <div class="stc-header" data-toggle="glens">
+            <div class="stc-logo glens">
+              🥐
+              <div class="stc-logo-status-dot preparing" id="dot-glens"></div>
+            </div>
+            <div class="stc-info">
+              <div class="stc-name">Glen's Bakehouse</div>
+              <div class="stc-current-status">
+                <span class="live-dot" style="background:var(--gold);"></span>
+                <span id="status-glens">Picking up · Suresh M.</span>
+              </div>
+            </div>
+            <div class="stc-eta">
+              <div class="stc-eta-num" id="eta-glens">15 min</div>
+              <div class="stc-eta-label">ETA</div>
+            </div>
+            <svg class="stc-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+          <div class="stc-body">
+            <div class="timeline">
+              <div class="timeline-title">PROGRESS · ORDER #G4XK29P</div>
+              <div class="timeline-row done">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text">
+                  <div class="timeline-step">Order placed</div>
+                  <div class="timeline-time">9:41 AM · 8 min ago</div>
+                </div>
+              </div>
+              <div class="timeline-row done">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text">
+                  <div class="timeline-step">Accepted by Glen's</div>
+                  <div class="timeline-time">9:43 AM · 6 min ago</div>
+                </div>
+              </div>
+              <div class="timeline-row active">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text">
+                  <div class="timeline-step">Partner picking up</div>
+                  <div class="timeline-time">9:48 AM · live</div>
+                </div>
+              </div>
+              <div class="timeline-row">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text">
+                  <div class="timeline-step">Out for delivery</div>
+                  <div class="timeline-time">ETA 9:51 AM</div>
+                </div>
+              </div>
+              <div class="timeline-row">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text">
+                  <div class="timeline-step">Delivered</div>
+                  <div class="timeline-time">ETA 10:04 AM</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="partner-card">
+              <div class="partner-avatar">S</div>
+              <div class="partner-info">
+                <div class="partner-name-row">
+                  <span class="partner-name">Suresh M.</span>
+                  <span class="partner-rating">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.9
+                  </span>
+                </div>
+                <div class="partner-vehicle">Bajaj Pulsar · <strong>KA-03 BC 1290</strong></div>
+              </div>
+              <div class="partner-actions">
+                <button class="partner-action-btn chat" data-partner="glens" data-act="chat">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+                  </svg>
+                </button>
+                <button class="partner-action-btn call" data-partner="glens" data-act="call">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ Sapna tracking card ═══ -->
+        <div class="stc" id="stc-sapna">
+          <div class="stc-header" data-toggle="sapna">
+            <div class="stc-logo sapna">
+              📚
+              <div class="stc-logo-status-dot" id="dot-sapna"></div>
+            </div>
+            <div class="stc-info">
+              <div class="stc-name">Sapna Book House</div>
+              <div class="stc-current-status">
+                <span class="live-dot"></span>
+                <span id="status-sapna">Arriving in 2 min · Anita R.</span>
+              </div>
+            </div>
+            <div class="stc-eta">
+              <div class="stc-eta-num" id="eta-sapna">2 min</div>
+              <div class="stc-eta-label">ETA</div>
+            </div>
+            <svg class="stc-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+          <div class="stc-body">
+            <div class="timeline">
+              <div class="timeline-title">PROGRESS · ORDER #S4XK29P</div>
+              <div class="timeline-row done">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text">
+                  <div class="timeline-step">Order placed</div>
+                  <div class="timeline-time">9:41 AM · 8 min ago</div>
+                </div>
+              </div>
+              <div class="timeline-row done">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text">
+                  <div class="timeline-step">Accepted by Sapna</div>
+                  <div class="timeline-time">9:42 AM · 7 min ago</div>
+                </div>
+              </div>
+              <div class="timeline-row done">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text">
+                  <div class="timeline-step">Prepared & packed</div>
+                  <div class="timeline-time">9:45 AM · 4 min ago</div>
+                </div>
+              </div>
+              <div class="timeline-row done">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text">
+                  <div class="timeline-step">Out for delivery</div>
+                  <div class="timeline-time">9:46 AM · 3 min ago</div>
+                </div>
+              </div>
+              <div class="timeline-row active">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text">
+                  <div class="timeline-step">Arriving at door</div>
+                  <div class="timeline-time">live · 2 min away</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="partner-card">
+              <div class="partner-avatar">A</div>
+              <div class="partner-info">
+                <div class="partner-name-row">
+                  <span class="partner-name">Anita R.</span>
+                  <span class="partner-rating">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+                    4.7
+                  </span>
+                </div>
+                <div class="partner-vehicle">TVS Jupiter · <strong>KA-05 CD 3344</strong></div>
+              </div>
+              <div class="partner-actions">
+                <button class="partner-action-btn chat" data-partner="sapna" data-act="chat">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+                  </svg>
+                </button>
+                <button class="partner-action-btn call" data-partner="sapna" data-act="call">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="otp-card">
+              <div class="otp-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2"/>
+                  <path d="M7 11V7a5 5 0 0110 0v4"/>
+                </svg>
+              </div>
+              <div class="otp-text">
+                <div class="otp-label">DELIVERY OTP · SAPNA</div>
+                <div class="otp-instruction">Partner is arriving · Have OTP ready</div>
+              </div>
+              <div class="otp-digits">9 1 5 3</div>
+            </div>
+
+            <!-- Rate + tip card (hidden by default) -->
+            <div class="rate-card" id="rate-sapna" style="display:none;">
+              <div class="rate-card-title">How was your delivery from <em>Sapna</em>?</div>
+              <div class="rate-stars" data-rate="sapna">
+                <button class="rate-star" data-star="1"><svg viewBox="0 0 24 24"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg></button>
+                <button class="rate-star" data-star="2"><svg viewBox="0 0 24 24"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg></button>
+                <button class="rate-star" data-star="3"><svg viewBox="0 0 24 24"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg></button>
+                <button class="rate-star" data-star="4"><svg viewBox="0 0 24 24"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg></button>
+                <button class="rate-star" data-star="5"><svg viewBox="0 0 24 24"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg></button>
+              </div>
+              <div class="tip-row">
+                <button class="tip-pill" data-tip-store="sapna" data-tip="0">No tip</button>
+                <button class="tip-pill" data-tip-store="sapna" data-tip="20">+ ₹20</button>
+                <button class="tip-pill" data-tip-store="sapna" data-tip="40">+ ₹40</button>
+                <button class="tip-pill" data-tip-store="sapna" data-tip="60">+ ₹60</button>
+              </div>
+              <button class="rate-submit" data-submit="sapna">Submit rating</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sticky bottom -->
+      <div class="sticky-bottom">
+        <button class="ghost-btn" id="bottomShareBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+          </svg>
+          Share live link
+        </button>
+        <button class="ghost-btn" id="supportBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/>
+          </svg>
+          Get help
+        </button>
+      </div>
+
+      <!-- Call modal -->
+      <div class="modal-overlay" id="callModal">
+        <div class="call-modal">
+          <div class="call-icon-wrap">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+            </svg>
+          </div>
+          <div class="call-status">CONNECTING SECURELY</div>
+          <div class="call-partner-name" id="callName">Rajesh K.</div>
+          <div class="call-partner-role" id="callRole">Magnolia Bakery delivery partner</div>
+          <div class="call-number" id="callNumber">+91 80 4467 9201</div>
+
+          <div class="call-masked-strip">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2"/>
+              <path d="M7 11V7a5 5 0 0110 0v4"/>
+            </svg>
+            <div class="call-masked-text">
+              <strong>Masked number</strong> · Your real number is hidden from the partner. Call routed via LocalBites.
+            </div>
+          </div>
+
+          <div class="call-actions">
+            <button class="call-action-btn cancel" id="callCancel">Cancel</button>
+            <button class="call-action-btn confirm" id="callConfirm">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+              </svg>
+              Call now
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Share sheet -->
+      <div class="sheet-overlay" id="shareOverlay"></div>
+      <div class="share-sheet" id="shareSheet">
+        <div class="sheet-handle"></div>
+        <div class="share-sheet-title">Share live tracking</div>
+        <div class="share-sheet-sub">All 3 store deliveries · Valid until last delivery + 2h</div>
+        <div class="share-link-row">
+          <div class="share-link-text">localbites.app/track/LBM4XK29P</div>
+          <button class="share-link-copy" id="shareLinkCopy">COPY</button>
+        </div>
+        <div class="share-sheet-options">
+          <button class="share-sheet-option" data-channel="whatsapp">
+            <div class="share-sheet-option-icon wa">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.71.306 1.263.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+              </svg>
+            </div>
+            <div class="share-sheet-option-label">WhatsApp</div>
+          </button>
+          <button class="share-sheet-option" data-channel="telegram">
+            <div class="share-sheet-option-icon tg">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
+              </svg>
+            </div>
+            <div class="share-sheet-option-label">Telegram</div>
+          </button>
+          <button class="share-sheet-option" data-channel="sms">
+            <div class="share-sheet-option-icon sms">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+              </svg>
+            </div>
+            <div class="share-sheet-option-label">SMS</div>
+          </button>
+          <button class="share-sheet-option" data-channel="copy">
+            <div class="share-sheet-option-icon copy">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+              </svg>
+            </div>
+            <div class="share-sheet-option-label">Copy</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.6.2 alignment:</strong>
+  <strong>Independent fulfilment per store</strong> — 3 separate delivery partners (Rajesh K. / Suresh M. / Anita R.) on different vehicles with separate license plates · Per-store ETAs (8 / 15 / 2 min) · Per-store status (On the way / Picking up / Arriving) · <strong>Stylized live map</strong> with 3 partner pins (red/gold/purple) + animated pulse ring on arriving partner + customer home pin · Expandable per-store cards with full <strong>5-step timeline</strong> per order, partner card with <strong>masked call/chat</strong>, <strong>4-digit delivery OTP</strong> per store · <strong>Rate + tip per store</strong> after delivery (5-star + tip pills + submit) · One-rejected-others-proceed flow · Live tracking link valid until 2h after last delivery · Master order ID #LBM4XK29P with 3 sub-order IDs (#M / #G / #S 4XK29P)
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'default';
+  const STATE = {
+    magnolia: { status: 'on-the-way', eta: 8, partner: 'Rajesh K.', role: 'Magnolia Bakery delivery partner', number: '+91 80 4467 9201', delivered: false, rejected: false },
+    glens:    { status: 'picking-up', eta: 15, partner: 'Suresh M.', role: "Glen's Bakehouse delivery partner", number: '+91 80 4467 9202', delivered: false, rejected: false },
+    sapna:    { status: 'arriving', eta: 2, partner: 'Anita R.', role: 'Sapna Book House delivery partner', number: '+91 80 4467 9203', delivered: false, rejected: false },
+  };
+  let activeCallStore = null;
+  let progressInterval = null;
+  let storeTipSelections = {};
+
+  // ── Refs ──
+  const callModal = document.getElementById('callModal');
+  const callName = document.getElementById('callName');
+  const callRole = document.getElementById('callRole');
+  const callNumber = document.getElementById('callNumber');
+  const shareOverlay = document.getElementById('shareOverlay');
+  const shareSheet = document.getElementById('shareSheet');
+  const liveCountNum = document.getElementById('liveCountNum');
+  const liveCountTitle = document.getElementById('liveCountTitle');
+  const liveCountSub = document.getElementById('liveCountSub');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  function updateSummary() {
+    let inProgress = 0, delivered = 0, rejected = 0;
+    Object.values(STATE).forEach(s => {
+      if (s.delivered) delivered++;
+      else if (s.rejected) rejected++;
+      else inProgress++;
+    });
+    if (rejected > 0 && inProgress === 0 && delivered === 0) {
+      liveCountNum.innerHTML = `<em>${rejected}</em>`;
+      liveCountTitle.textContent = `${rejected === 1 ? 'order' : 'orders'} rejected`;
+      liveCountSub.innerHTML = '<strong>Refunds initiated</strong>';
+    } else if (delivered === 3) {
+      liveCountNum.innerHTML = '<em>3</em>';
+      liveCountTitle.textContent = 'all stores delivered';
+      liveCountSub.innerHTML = '<strong>Tap to rate</strong>';
+    } else if (inProgress > 0) {
+      liveCountNum.innerHTML = `<em>${inProgress}</em>`;
+      liveCountTitle.textContent = inProgress === 1 ? 'delivery in progress' : 'deliveries in progress';
+      let parts = [];
+      if (delivered > 0) parts.push(`${delivered} delivered`);
+      if (rejected > 0) parts.push(`${rejected} rejected`);
+      liveCountSub.innerHTML = parts.length > 0 ? `<strong>${parts.join(' · ')}</strong>` : 'Updated <strong>now</strong>';
+    }
+  }
+
+  // ── Expand toggle ──
+  document.querySelectorAll('[data-toggle]').forEach(header => {
+    header.addEventListener('click', () => {
+      const store = header.getAttribute('data-toggle');
+      const card = document.getElementById(`stc-${store}`);
+      card.classList.toggle('expanded');
+    });
+  });
+
+  // ── Call ──
+  document.querySelectorAll('[data-act="call"]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const store = btn.getAttribute('data-partner');
+      activeCallStore = store;
+      callName.textContent = STATE[store].partner;
+      callRole.textContent = STATE[store].role;
+      callNumber.textContent = STATE[store].number;
+      callModal.classList.add('active');
+    });
+  });
+  document.querySelectorAll('[data-act="chat"]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const store = btn.getAttribute('data-partner');
+      showToast(`→ Chat with ${STATE[store].partner}`, 'success');
+    });
+  });
+  document.getElementById('callCancel').addEventListener('click', () => callModal.classList.remove('active'));
+  document.getElementById('callConfirm').addEventListener('click', () => {
+    callModal.classList.remove('active');
+    showToast(`📞 Connecting to ${STATE[activeCallStore].partner} via masked number`, 'success');
+  });
+
+  // ── Share ──
+  function openShareSheet() { shareOverlay.classList.add('active'); shareSheet.classList.add('active'); }
+  function closeShareSheet() { shareOverlay.classList.remove('active'); shareSheet.classList.remove('active'); }
+  document.getElementById('msShareBtn').addEventListener('click', openShareSheet);
+  document.getElementById('bottomShareBtn').addEventListener('click', openShareSheet);
+  shareOverlay.addEventListener('click', closeShareSheet);
+  document.getElementById('shareLinkCopy').addEventListener('click', () => showToast('Tracking link copied', 'success'));
+  document.querySelectorAll('.share-sheet-option').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ch = btn.getAttribute('data-channel');
+      const labels = { whatsapp: 'WhatsApp', telegram: 'Telegram', sms: 'SMS', copy: 'Copy link' };
+      closeShareSheet();
+      showToast(`Tracking link shared via ${labels[ch]}`, 'success');
+    });
+  });
+
+  // ── Rate stars ──
+  document.querySelectorAll('[data-rate]').forEach(starsRow => {
+    starsRow.querySelectorAll('.rate-star').forEach(star => {
+      star.addEventListener('click', () => {
+        const num = parseInt(star.getAttribute('data-star'));
+        starsRow.querySelectorAll('.rate-star').forEach((s, i) => {
+          s.classList.toggle('filled', i < num);
+        });
+      });
+    });
+  });
+  document.querySelectorAll('[data-tip-store]').forEach(pill => {
+    pill.addEventListener('click', () => {
+      const store = pill.getAttribute('data-tip-store');
+      const tip = pill.getAttribute('data-tip');
+      document.querySelectorAll(`[data-tip-store="${store}"]`).forEach(p => p.classList.remove('selected'));
+      pill.classList.add('selected');
+      storeTipSelections[store] = tip;
+    });
+  });
+  document.querySelectorAll('[data-submit]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const store = btn.getAttribute('data-submit');
+      const tip = storeTipSelections[store] || 0;
+      showToast(`Rating submitted for ${STATE[store].partner.split(' ')[0]} · Tip ₹${tip}`, 'success');
+    });
+  });
+
+  // ── Other ──
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to Order Confirmed'));
+  document.getElementById('helpBtn').addEventListener('click', () => showToast('→ Order help'));
+  document.getElementById('mapZoomBtn').addEventListener('click', () => showToast('→ Full map view'));
+  document.getElementById('supportBtn').addEventListener('click', () => showToast('→ Contact support · Multi-store order'));
+
+  // ── Scenarios ──
+  function reset() {
+    if (progressInterval) { clearInterval(progressInterval); progressInterval = null; }
+    STATE.magnolia = { status: 'on-the-way', eta: 8, partner: 'Rajesh K.', role: 'Magnolia Bakery delivery partner', number: '+91 80 4467 9201', delivered: false, rejected: false };
+    STATE.glens    = { status: 'picking-up', eta: 15, partner: 'Suresh M.', role: "Glen's Bakehouse delivery partner", number: '+91 80 4467 9202', delivered: false, rejected: false };
+    STATE.sapna    = { status: 'arriving', eta: 2, partner: 'Anita R.', role: 'Sapna Book House delivery partner', number: '+91 80 4467 9203', delivered: false, rejected: false };
+    storeTipSelections = {};
+
+    // Reset DOM expansions
+    document.querySelectorAll('.stc').forEach(c => c.classList.remove('expanded'));
+    callModal.classList.remove('active');
+    closeShareSheet();
+    document.getElementById('rate-sapna').style.display = 'none';
+    document.querySelectorAll('.rate-star').forEach(s => s.classList.remove('filled'));
+    document.querySelectorAll('.tip-pill').forEach(p => p.classList.remove('selected'));
+
+    // Reset card visuals
+    document.getElementById('status-magnolia').textContent = 'On the way · Rajesh K.';
+    document.getElementById('eta-magnolia').textContent = '8 min';
+    document.getElementById('status-glens').textContent = 'Picking up · Suresh M.';
+    document.getElementById('eta-glens').textContent = '15 min';
+    document.getElementById('status-sapna').textContent = 'Arriving in 2 min · Anita R.';
+    document.getElementById('eta-sapna').textContent = '2 min';
+
+    bodyScroll.scrollTop = 0;
+    updateSummary();
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      // default
+    }
+    else if (scenario === 'expand') {
+      setTimeout(() => {
+        document.getElementById('stc-magnolia').classList.add('expanded');
+        document.getElementById('stc-magnolia').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showToast('Tap any card to expand · See timeline + partner', 'success');
+      }, 400);
+    }
+    else if (scenario === 'call') {
+      setTimeout(() => {
+        document.getElementById('stc-magnolia').classList.add('expanded');
+      }, 300);
+      setTimeout(() => {
+        document.querySelector('[data-partner="magnolia"][data-act="call"]').click();
+      }, 800);
+    }
+    else if (scenario === 'progress') {
+      // Auto-progress Magnolia 8min → arriving
+      setTimeout(() => {
+        document.getElementById('stc-magnolia').classList.add('expanded');
+        document.getElementById('stc-magnolia').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 300);
+
+      let etaSec = 8;
+      progressInterval = setInterval(() => {
+        etaSec--;
+        document.getElementById('eta-magnolia').textContent = etaSec + ' min';
+        if (etaSec === 5) {
+          document.getElementById('status-magnolia').textContent = 'Almost there · Rajesh K.';
+          showToast('Magnolia partner 5 min away', 'success');
+        }
+        if (etaSec === 2) {
+          document.getElementById('status-magnolia').textContent = 'Arriving · Rajesh K.';
+        }
+        if (etaSec <= 0) {
+          clearInterval(progressInterval);
+          progressInterval = null;
+          document.getElementById('eta-magnolia').textContent = 'Now';
+          document.getElementById('status-magnolia').textContent = 'At your door · OTP needed';
+          showToast('Rajesh has arrived · Share OTP 4827', 'success');
+        }
+      }, 800);
+    }
+    else if (scenario === 'otp') {
+      setTimeout(() => {
+        document.getElementById('stc-magnolia').classList.add('expanded');
+        const otp = document.getElementById('otp-magnolia');
+        otp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        otp.style.transform = 'scale(1.04)';
+        otp.style.transition = 'transform 0.4s';
+        setTimeout(() => { otp.style.transform = 'scale(1)'; }, 600);
+        showToast('OTP 4827 · Share with partner only at the door', 'success');
+      }, 400);
+    }
+    else if (scenario === 'delivered') {
+      setTimeout(() => {
+        STATE.sapna.delivered = true;
+        document.getElementById('status-sapna').textContent = 'Delivered · OTP confirmed';
+        document.getElementById('eta-sapna').textContent = '✓';
+        document.getElementById('eta-sapna').style.color = 'var(--forest)';
+        document.getElementById('dot-sapna').classList.remove('preparing', 'rejected');
+        document.getElementById('rate-sapna').style.display = 'block';
+        document.getElementById('stc-sapna').classList.add('expanded');
+        document.getElementById('stc-sapna').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        updateSummary();
+        showToast('Sapna delivered · Rate + tip Anita', 'success');
+      }, 400);
+    }
+    else if (scenario === 'rejected') {
+      setTimeout(() => {
+        STATE.glens.rejected = true;
+        document.getElementById('status-glens').textContent = 'Rejected · Refund initiated';
+        document.getElementById('eta-glens').textContent = '—';
+        document.getElementById('dot-glens').classList.remove('preparing');
+        document.getElementById('dot-glens').classList.add('rejected');
+        document.getElementById('stc-glens').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        updateSummary();
+        showToast("Glen's rejected · ₹180 refund initiated · Others proceed", 'danger');
+      }, 400);
+    }
+    else if (scenario === 'share') {
+      setTimeout(() => openShareSheet(), 400);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('default');
+</script>
+
+</body>
+</html>

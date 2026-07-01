@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turtu Rider — R2 — Delivered</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight:'#001D2F', forest:'#008D67', pine:'#306B30', steel:'#33617E',
+    slate:'#5C8198', amber:'#FFC01F', gold:'#DE980D', sage:'#92CAAF',
+    frost:'#DEF3DF', mist:'#E1E4EC', paper:'#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E; --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF; --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ font-family:'DM Sans',sans-serif; background:#15181B; min-height:100vh; padding:32px 16px 80px; color:white; }
+  .toolbar{ max-width:1100px; margin:0 auto 28px; background:#25282B; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px 22px; }
+  .toolbar-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .toolbar-title{ font-family:'Fraunces',serif; font-size:19px; font-weight:500; color:white; }
+  .toolbar-meta{ font-size:11px; color:rgba(255,255,255,0.45); margin-left:auto; }
+  .toolbar-meta span{ color:var(--amber); font-weight:600; }
+  .toolbar-section{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.06); }
+  .toolbar-label{ font-size:10px; font-weight:700; color:rgba(255,255,255,0.4); letter-spacing:0.1em; text-transform:uppercase; margin-right:6px; }
+  .scenario-btn{ background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:500; font-family:'DM Sans',sans-serif; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .scenario-btn:hover{ background:rgba(255,255,255,0.09); color:white; border-color:rgba(255,255,255,0.18); }
+  .scenario-btn.active{ background:var(--forest); color:white; border-color:var(--forest); box-shadow:0 2px 12px rgba(0,141,103,0.35); }
+  .scenario-btn.warn.active{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+  .scenario-btn.danger.active{ background:var(--danger); border-color:var(--danger); }
+  .replay-btn{ background:rgba(255,192,31,0.12); color:var(--amber); border:1px solid rgba(255,192,31,0.3); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:600; font-family:'DM Sans',sans-serif; cursor:pointer; margin-left:auto; }
+  .phone-wrap{ display:flex; justify-content:center; perspective:1200px; }
+  .phone{ width:390px; height:844px; background:var(--paper); border-radius:50px; border:11px solid #0a0c0e; overflow:hidden; position:relative; box-shadow:inset 0 0 0 2px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.6), 0 60px 120px rgba(0,0,0,0.4); }
+  .phone::before{ content:''; position:absolute; top:11px; left:50%; transform:translateX(-50%); width:122px; height:32px; background:#0a0c0e; border-radius:0 0 18px 18px; z-index:100; }
+  .status-bar{ position:absolute; top:0; left:0; right:0; height:47px; display:flex; align-items:center; justify-content:space-between; padding:0 32px; z-index:50; font-size:14px; font-weight:600; color:white; }
+  .status-bar-icons{ display:flex; align-items:center; gap:5px; }
+  /* celebratory dark-green takeover at top, paper below */
+  .screen{ position:absolute; inset:0; background:var(--paper); overflow:hidden; display:flex; flex-direction:column; }
+
+  /* HERO success */
+  .hero{ background:linear-gradient(170deg, var(--forest) 0%, var(--pine) 100%); padding:64px 22px 30px; position:relative; overflow:hidden; flex-shrink:0; text-align:center; }
+  .hero::before{ content:''; position:absolute; top:-50px; right:-40px; width:180px; height:180px; background:rgba(146,202,175,0.4); border-radius:50%; filter:blur(50px); }
+  .hero::after{ content:''; position:absolute; bottom:-40px; left:-30px; width:140px; height:140px; background:rgba(255,192,31,0.28); border-radius:50%; filter:blur(45px); }
+  /* confetti */
+  .confetti{ position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:1; }
+  .cf{ position:absolute; width:8px; height:12px; border-radius:2px; opacity:0; animation:fall 1.6s ease-in forwards; }
+  @keyframes fall{ 0%{ transform:translateY(-30px) rotate(0); opacity:1; } 100%{ transform:translateY(280px) rotate(420deg); opacity:0; } }
+  .check-ring{ width:96px; height:96px; border-radius:50%; background:var(--amber); display:inline-flex; align-items:center; justify-content:center; color:var(--ink); position:relative; z-index:3; box-shadow:0 14px 34px rgba(0,29,47,0.3); animation:pop 0.6s cubic-bezier(0.34,1.56,0.64,1) both; }
+  @keyframes pop{ from{transform:scale(0) rotate(-15deg);} to{transform:scale(1) rotate(0);} }
+  .check-ring svg path{ stroke-dasharray:30; stroke-dashoffset:30; animation:draw 0.5s ease 0.4s forwards; }
+  @keyframes draw{ to{ stroke-dashoffset:0; } }
+  .hero-title{ font-family:'Fraunces',serif; font-size:27px; font-weight:500; color:white; margin-top:18px; position:relative; z-index:3; animation:fadeUp 0.5s ease 0.3s both; }
+  .hero-sub{ font-size:13px; color:rgba(255,255,255,0.88); margin-top:6px; position:relative; z-index:3; animation:fadeUp 0.5s ease 0.42s both; }
+  .hero-sub strong{ color:white; }
+  @keyframes fadeUp{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+
+  .body-scroll{ flex:1; overflow-y:auto; padding:0 16px 120px; margin-top:-18px; position:relative; z-index:5; }
+  .body-scroll::-webkit-scrollbar{ display:none; }
+
+  /* earnings added card */
+  .earn-card{ background:var(--ink); border-radius:20px; padding:18px; position:relative; overflow:hidden; box-shadow:0 12px 30px rgba(0,29,47,0.18); }
+  .earn-card::before{ content:''; position:absolute; top:-30px; right:-20px; width:130px; height:130px; background:rgba(255,192,31,0.3); border-radius:50%; filter:blur(42px); }
+  .ec-row{ display:flex; align-items:center; gap:12px; position:relative; z-index:2; }
+  .ec-plus{ width:50px; height:50px; border-radius:14px; background:var(--amber); color:var(--ink); display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-size:24px; font-weight:600; flex-shrink:0; }
+  .ec-label{ font-size:11px; font-weight:600; color:rgba(255,255,255,0.6); letter-spacing:0.05em; text-transform:uppercase; }
+  .ec-amt{ font-family:'Fraunces',serif; font-size:30px; font-weight:600; color:var(--amber); line-height:1; margin-top:2px; }
+  .ec-divider{ height:1px; background:rgba(255,255,255,0.12); margin:14px 0; position:relative; z-index:2; }
+  .ec-bal{ display:flex; justify-content:space-between; align-items:center; position:relative; z-index:2; }
+  .ec-bal-k{ font-size:12px; color:rgba(255,255,255,0.7); }
+  .ec-bal-v{ font-family:'JetBrains Mono',monospace; font-size:16px; font-weight:700; color:white; }
+  .ec-bal-v .up{ color:var(--sage); font-size:11px; margin-left:5px; }
+
+  /* trip summary */
+  .sect-label{ font-size:12px; font-weight:700; color:var(--ink); margin:20px 0 11px; }
+  .trip-card{ background:white; border:1px solid var(--mist); border-radius:16px; padding:15px; }
+  .trip-head{ display:flex; align-items:center; gap:11px; padding-bottom:13px; border-bottom:1px solid var(--mist); }
+  .trip-ico{ width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg,#E8612C,#C94A1B); color:white; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .trip-name{ font-size:14.5px; font-weight:700; color:var(--ink); }
+  .trip-id{ font-size:11px; color:var(--slate); font-family:'JetBrains Mono',monospace; margin-top:1px; }
+  .trip-time{ margin-left:auto; text-align:right; }
+  .trip-time-v{ font-size:13px; font-weight:700; color:var(--ink); font-family:'JetBrains Mono',monospace; }
+  .trip-time-l{ font-size:10px; color:var(--slate); }
+  .trip-stats{ display:flex; padding-top:13px; }
+  .ts{ flex:1; text-align:center; }
+  .ts + .ts{ border-left:1px solid var(--mist); }
+  .ts-v{ font-family:'Fraunces',serif; font-size:18px; font-weight:600; color:var(--ink); }
+  .ts-l{ font-size:10.5px; color:var(--slate); margin-top:1px; }
+  /* earnings breakdown */
+  .break-list{ margin-top:11px; }
+  .bl-row{ display:flex; justify-content:space-between; align-items:center; padding:6px 0; font-size:13px; }
+  .bl-k{ color:var(--slate); }
+  .bl-v{ font-family:'JetBrains Mono',monospace; font-weight:700; color:var(--ink); }
+  .bl-row.total{ border-top:1px dashed var(--mist); margin-top:5px; padding-top:9px; }
+  .bl-row.total .bl-k{ color:var(--ink); font-weight:700; }
+  .bl-row.total .bl-v{ color:var(--forest); font-size:15px; }
+
+  /* rate customer prompt */
+  .rate-card{ background:white; border:1.5px solid var(--amber); border-radius:16px; padding:16px; margin-top:14px; }
+  .rate-head{ display:flex; align-items:center; gap:11px; margin-bottom:12px; }
+  .rate-av{ width:44px; height:44px; border-radius:12px; background:var(--ink); color:var(--amber); display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-size:17px; font-weight:600; flex-shrink:0; }
+  .rate-q{ font-size:14px; font-weight:700; color:var(--ink); }
+  .rate-sub{ font-size:11.5px; color:var(--slate); margin-top:1px; }
+  .stars{ display:flex; gap:9px; justify-content:center; padding:6px 0 4px; }
+  .star{ cursor:pointer; color:var(--mist); transition:transform 0.1s, color 0.15s; }
+  .star:active{ transform:scale(0.9); }
+  .star.on{ color:var(--amber); }
+  .rate-cta{ width:100%; height:46px; border:none; border-radius:12px; background:var(--paper); color:var(--slate); font-size:13.5px; font-weight:700; cursor:pointer; margin-top:12px; transition:all 0.15s; }
+  .rate-cta.active{ background:var(--forest); color:white; }
+  .rate-cta:active{ transform:scale(0.98); }
+  .rate-skip{ display:block; width:100%; text-align:center; font-size:12px; color:var(--slate); font-weight:600; background:none; border:none; cursor:pointer; margin-top:9px; padding:4px; }
+  .rated-done{ display:flex; align-items:center; gap:8px; justify-content:center; font-size:13px; font-weight:700; color:var(--forest); padding:8px 0; }
+
+  /* bottom actions */
+  .bottom-cta{ position:absolute; left:0; right:0; bottom:0; padding:13px 16px 22px; background:linear-gradient(to top, var(--paper) 72%, transparent); display:flex; flex-direction:column; gap:9px; }
+  .cta{ width:100%; height:54px; border:none; border-radius:14px; background:var(--forest); color:white; font-family:'DM Sans',sans-serif; font-size:15.5px; font-weight:700; cursor:pointer; transition:all 0.15s; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .cta:active{ transform:scale(0.98); }
+  .cta.ghost{ background:white; border:1.5px solid var(--mist); color:var(--ink); height:48px; }
+
+  /* next-job pill (online) */
+  .next-pill{ display:flex; align-items:center; gap:10px; background:var(--frost); border:1px solid #A8DBC4; border-radius:14px; padding:12px 14px; margin-top:14px; }
+  .np-ico{ width:36px; height:36px; border-radius:10px; background:var(--forest); color:white; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .np-txt{ flex:1; font-size:12.5px; color:var(--pine); font-weight:600; line-height:1.4; }
+  .np-txt strong{ color:var(--ink); }
+
+  .toast{ position:absolute; left:50%; bottom:130px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:white; padding:11px 18px; border-radius:12px; font-size:13px; font-weight:500; z-index:80; opacity:0; transition:all 0.3s; box-shadow:0 10px 30px rgba(0,0,0,0.3); white-space:nowrap; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.warn{ background:var(--gold); color:var(--ink); }
+  .toast.success{ background:var(--forest); }
+
+  .prd-card{ max-width:1100px; margin:26px auto 0; background:#1d2024; border:1px solid rgba(255,255,255,0.08); border-left:3px solid var(--amber); border-radius:10px; padding:16px 20px; font-size:12.5px; line-height:1.7; color:rgba(255,255,255,0.7); }
+  .prd-card strong{ color:var(--amber); font-weight:600; }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+
+<!-- DEV TOOLBAR -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Rider · Delivered</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint R2 · Screen 13 of 19 · Duty &amp; Job Flow · Sprint R2 Complete!</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>Flow R2 → R3</span> · 5 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="delivered">🎉 Delivered (peak-end)</button>
+    <button class="scenario-btn" data-scenario="summary">🧾 Trip summary</button>
+    <button class="scenario-btn warn" data-scenario="rate">⭐ Rate customer</button>
+    <button class="scenario-btn" data-scenario="rated">✅ Customer rated</button>
+    <button class="scenario-btn" data-scenario="next">🛵 Next job ready</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<div class="phone-wrap">
+  <div class="phone">
+    <div class="status-bar">
+      <span>9:59</span>
+      <div class="status-bar-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="white"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="4" width="3" height="8" rx="1"/><rect x="9" y="2" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="white"><path d="M8 2.5c2.1 0 4 .8 5.4 2.1l1.3-1.3C13 1.4 10.6.5 8 .5S3 1.4 1.3 3.3l1.3 1.3C4 3.3 5.9 2.5 8 2.5z" opacity="0.9"/><path d="M8 6c1.1 0 2.1.4 2.8 1.2l1.3-1.3C11 4.7 9.6 4 8 4s-3 .7-4.1 1.9l1.3 1.3C5.9 6.4 6.9 6 8 6z"/><circle cx="8" cy="10" r="1.6"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="1" y="1" width="21" height="10" rx="2.5" stroke="white" stroke-opacity="0.5"/><rect x="2.5" y="2.5" width="16" height="7" rx="1.5" fill="white"/><rect x="23" y="4" width="1.5" height="4" rx="0.75" fill="white" fill-opacity="0.6"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+      <div class="hero">
+        <div class="confetti" id="confetti"></div>
+        <div class="check-ring">
+          <svg width="46" height="46" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="hero-title">Delivered!</div>
+        <div class="hero-sub">Order handed to <strong>Arjun Sharma</strong> · 9:59 AM</div>
+      </div>
+
+      <div class="body-scroll">
+        <!-- earnings added -->
+        <div class="earn-card">
+          <div class="ec-row">
+            <div class="ec-plus">+</div>
+            <div>
+              <div class="ec-label">Added to your balance</div>
+              <div class="ec-amt">₹68</div>
+            </div>
+          </div>
+          <div class="ec-divider"></div>
+          <div class="ec-bal">
+            <span class="ec-bal-k">Available balance</span>
+            <span class="ec-bal-v" id="balV">₹1,308 <span class="up">▲ ₹68</span></span>
+          </div>
+        </div>
+
+        <!-- trip summary -->
+        <div class="sect-label">Trip summary</div>
+        <div class="trip-card">
+          <div class="trip-head">
+            <div class="trip-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 3v8a3 3 0 0 0 6 0V3M8 3v18M16 3c-1.5 0-2 2-2 5s.5 4 2 4 2-1 2-4-.5-5-2-5zM16 16v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div><div class="trip-name">Meghana Foods</div><div class="trip-id">#LB28A4F71 · Food</div></div>
+            <div class="trip-time"><div class="trip-time-v">18 min</div><div class="trip-time-l">trip time</div></div>
+          </div>
+          <div class="trip-stats">
+            <div class="ts"><div class="ts-v">4.2 km</div><div class="ts-l">Distance</div></div>
+            <div class="ts"><div class="ts-v">3</div><div class="ts-l">Items</div></div>
+            <div class="ts"><div class="ts-v">OTP</div><div class="ts-l">Verified</div></div>
+          </div>
+          <div class="break-list">
+            <div class="bl-row"><span class="bl-k">Base fare</span><span class="bl-v">₹48</span></div>
+            <div class="bl-row"><span class="bl-k">Distance pay</span><span class="bl-v">₹20</span></div>
+            <div class="bl-row total"><span class="bl-k">You earned</span><span class="bl-v">₹68</span></div>
+          </div>
+        </div>
+
+        <!-- rate customer -->
+        <div class="rate-card" id="rateCard">
+          <div class="rate-head">
+            <div class="rate-av">A</div>
+            <div><div class="rate-q">How was Arjun?</div><div class="rate-sub">Rate this customer (optional)</div></div>
+          </div>
+          <div class="stars" id="stars">
+            <span class="star" data-s="1"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7L12 2z"/></svg></span>
+            <span class="star" data-s="2"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7L12 2z"/></svg></span>
+            <span class="star" data-s="3"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7L12 2z"/></svg></span>
+            <span class="star" data-s="4"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7L12 2z"/></svg></span>
+            <span class="star" data-s="5"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7L12 2z"/></svg></span>
+          </div>
+          <button class="rate-cta" id="rateCta">Tap a star to rate</button>
+          <button class="rate-skip" id="rateSkip">Skip for now</button>
+        </div>
+
+        <!-- next job pill (next scenario) -->
+        <div class="next-pill hidden" id="nextPill">
+          <div class="np-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-4.5-7-10a7 7 0 0 1 14 0c0 5.5-7 10-7 10z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="11" r="2.5" stroke="currentColor" stroke-width="2"/></svg></div>
+          <div class="np-txt"><strong>A new job is waiting!</strong> Empire Restaurant · ₹72 · 3.8 km. Tap below to view.</div>
+        </div>
+      </div>
+
+      <div class="bottom-cta" id="bottomCta">
+        <button class="cta" id="primaryBtn">Back to Duty Home</button>
+      </div>
+
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<div class="prd-card">
+  <strong>Rider Delivered — alignment:</strong>
+  Peak-end success moment (confetti + animated check). <strong>Earnings added to the running balance</strong> (₹68 → ₹1,308) with the up-tick. Full <strong>trip summary</strong>: merchant, order ID, time, distance, items, OTP-verified, and base + distance breakdown. <strong>Rate-the-customer prompt</strong> (stars, optional, skippable) bridging into Sprint R3's full rate flow. Next-job pill when another job is queued. Closes Sprint R2.
+</div>
+
+<script>
+  const el=id=>document.getElementById(id);
+  const confetti=el('confetti'), rateCard=el('rateCard'), stars=[...document.querySelectorAll('.star')];
+  const rateCta=el('rateCta'), rateSkip=el('rateSkip'), nextPill=el('nextPill'), primaryBtn=el('primaryBtn'), bottomCta=el('bottomCta');
+  const toast=el('toast');
+  const scenarioBtns=document.querySelectorAll('.scenario-btn'); const replayBtn=el('replayBtn');
+  let seq=[], toastTimer=null, rating=0;
+  const COLORS=['#FFC01F','#008D67','#92CAAF','#DE980D','#FFFFFF'];
+
+  function showToast(msg,type='default'){ toast.textContent=msg; toast.className='toast '+(type==='default'?'':type); void toast.offsetWidth; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2400); }
+  function clearSeq(){ seq.forEach(t=>{clearTimeout(t);clearInterval(t);}); seq=[]; }
+
+  function burst(){
+    confetti.innerHTML='';
+    for(let i=0;i<28;i++){
+      const c=document.createElement('div'); c.className='cf';
+      c.style.left=(Math.random()*100)+'%';
+      c.style.background=COLORS[i%COLORS.length];
+      c.style.animationDelay=(Math.random()*0.4)+'s';
+      c.style.animationDuration=(1.2+Math.random()*0.8)+'s';
+      confetti.appendChild(c);
+    }
+  }
+
+  function setStars(n){
+    rating=n;
+    stars.forEach((s,i)=>s.classList.toggle('on', i<n));
+    if(n>0){ rateCta.classList.add('active'); rateCta.textContent = n<=2 ? 'Submit & tell us more' : 'Submit rating'; }
+    else { rateCta.classList.remove('active'); rateCta.textContent='Tap a star to rate'; }
+  }
+
+  function showRated(){
+    rateCard.innerHTML='<div class="rated-done"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#008D67"/><path d="M8 12.5l2.5 2.5L16 9" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Thanks! You rated Arjun '+rating+'★</div>';
+  }
+
+  function reset(){
+    clearSeq(); confetti.innerHTML='';
+    nextPill.classList.add('hidden');
+    primaryBtn.textContent='Back to Duty Home'; primaryBtn.className='cta';
+    bottomCta.innerHTML='<button class="cta" id="primaryBtn">Back to Duty Home</button>';
+    setTimeout(()=>{ const pb=el('primaryBtn'); if(pb) pb.addEventListener('click',()=>showToast('Back to Duty Home (Screen 8)')); },0);
+  }
+
+  function runScenario(s){
+    reset();
+    if(s==='delivered'){ burst(); setStars(0); }
+    else if(s==='summary'){ /* same content, no confetti re-burst; scroll into summary */ seq.push(setTimeout(()=>el('balV').scrollIntoView({behavior:'smooth',block:'center'}),300)); }
+    else if(s==='rate'){
+      seq.push(setTimeout(()=>{ rateCard.scrollIntoView({behavior:'smooth',block:'center'}); showToast('Rate your customer (optional)','warn'); },300));
+    }
+    else if(s==='rated'){
+      setStars(5);
+      seq.push(setTimeout(()=>{ showRated(); showToast('Customer rated 5★','success'); rateCard.scrollIntoView({behavior:'smooth',block:'center'}); },400));
+    }
+    else if(s==='next'){
+      burst();
+      nextPill.classList.remove('hidden');
+      bottomCta.innerHTML='<button class="cta" id="primaryBtn">View next job <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="cta ghost" id="ghostBtn">Take a break · go offline</button>';
+      el('primaryBtn').addEventListener('click',()=>showToast('Opening next job ping (Screen 9)','success'));
+      el('ghostBtn').addEventListener('click',()=>showToast('Going offline…'));
+      seq.push(setTimeout(()=>{ nextPill.scrollIntoView({behavior:'smooth',block:'center'}); showToast('Another job is ready!','success'); },400));
+    }
+  }
+
+  // star interactions
+  stars.forEach(st=>{
+    st.addEventListener('mouseenter',()=>{ const n=+st.dataset.s; stars.forEach((s,i)=>s.style.color=i<n?'var(--amber)':'var(--mist)'); });
+    st.addEventListener('mouseleave',()=>{ stars.forEach((s,i)=>s.style.color=''); setStars(rating); });
+    st.addEventListener('click',()=>setStars(+st.dataset.s));
+  });
+  rateCta.addEventListener('click',()=>{ if(rating>0){ showRated(); showToast('Customer rated '+rating+'★','success'); } else showToast('Tap a star first','warn'); });
+  rateSkip.addEventListener('click',()=>{ rateCard.innerHTML='<div class="rated-done" style="color:var(--slate);">Rating skipped — you can rate later from history</div>'; showToast('Skipped'); });
+  el('primaryBtn').addEventListener('click',()=>showToast('Back to Duty Home (Screen 8)'));
+
+  scenarioBtns.forEach(btn=>btn.addEventListener('click',()=>{ scenarioBtns.forEach(b=>b.classList.remove('active')); btn.classList.add('active'); runScenario(btn.dataset.scenario); }));
+  replayBtn.addEventListener('click',()=>{ const a=document.querySelector('.scenario-btn.active'); runScenario(a.dataset.scenario); });
+
+  runScenario('delivered');
+</script>
+</body>
+</html>

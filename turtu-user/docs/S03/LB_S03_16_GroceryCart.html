@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S03 — Grocery Cart</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* ── Top nav ── */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 12px;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 5;
+  }
+  .top-nav-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 8px;
+  }
+  .back-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .back-btn:active { transform: scale(0.94); }
+  .top-nav-text { flex: 1; min-width: 0; }
+  .top-nav-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .top-nav-sub {
+    font-size: 12px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .top-nav-sub strong { color: var(--ink); font-weight: 600; }
+
+  /* Eta strip in top nav */
+  .eta-strip {
+    background: var(--frost);
+    border-radius: 10px;
+    padding: 8px 12px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px;
+    color: var(--pine);
+    font-weight: 600;
+  }
+  .eta-strip svg { color: var(--forest); flex-shrink: 0; }
+  .eta-strip strong { color: var(--ink); font-weight: 700; }
+
+  /* ── Body scroll ── */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 12px 16px 220px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── Day 6 expiry banner ── */
+  .expiry-banner {
+    background: linear-gradient(90deg, #FFC01F, #DE980D);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    display: none;
+    align-items: center; gap: 10px;
+    color: var(--ink);
+    box-shadow: 0 4px 12px rgba(255,192,31,0.25);
+  }
+  .expiry-banner.visible { display: flex; }
+  .expiry-icon {
+    width: 32px; height: 32px;
+    background: rgba(0,29,47,0.15);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .expiry-text { flex: 1; }
+  .expiry-title { font-size: 13px; font-weight: 700; }
+  .expiry-sub { font-size: 11px; opacity: 0.82; margin-top: 2px; }
+
+  /* ── Below min banner ── */
+  .min-banner {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    display: none;
+    align-items: center; gap: 10px;
+    color: var(--danger);
+  }
+  .min-banner.visible { display: flex; }
+  .min-banner-icon {
+    width: 32px; height: 32px;
+    background: var(--danger);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    flex-shrink: 0;
+  }
+  .min-banner-text { flex: 1; }
+  .min-banner-title { font-size: 13px; font-weight: 700; }
+  .min-banner-sub { font-size: 11px; margin-top: 2px; opacity: 0.85; }
+
+  /* ── Substitute success banner (after accepting cheaper) ── */
+  .sub-success-banner {
+    background: var(--frost);
+    border: 1px solid var(--sage);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    display: none;
+    align-items: flex-start; gap: 10px;
+    color: var(--pine);
+  }
+  .sub-success-banner.visible { display: flex; }
+  .sub-success-icon {
+    width: 32px; height: 32px;
+    background: var(--forest);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    flex-shrink: 0;
+  }
+  .sub-success-text { flex: 1; font-size: 12px; line-height: 1.4; }
+  .sub-success-title { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+
+  /* ── Card ── */
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .card-title-count {
+    background: var(--paper);
+    color: var(--slate);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 8px;
+    border-radius: 100px;
+  }
+  .card-action {
+    background: transparent;
+    border: none;
+    color: var(--forest);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    padding: 4px 6px;
+    border-radius: 6px;
+  }
+  .card-action:hover { background: rgba(0,141,103,0.08); }
+
+  /* ── Cart item ── */
+  .cart-item {
+    padding: 12px 0;
+    border-bottom: 1px dashed var(--mist);
+    display: flex; gap: 12px;
+    align-items: flex-start;
+    position: relative;
+  }
+  .cart-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .cart-item:first-of-type { padding-top: 0; }
+  .cart-item.oos { opacity: 0.95; }
+
+  .item-img {
+    width: 60px; height: 60px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .item-img.dairy { background: linear-gradient(135deg, #FFF8E1, #FFE082); }
+  .item-img.bakery { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+  .item-img.fruit { background: linear-gradient(135deg, #FFE9A8, #FFC01F); }
+  .item-img.veg { background: linear-gradient(135deg, #DEF3DF, #92CAAF); }
+  .item-img.pantry { background: linear-gradient(135deg, #F5F5F5, #E1E4EC); }
+
+  .item-content { flex: 1; min-width: 0; }
+  .item-name-row {
+    display: flex; align-items: flex-start; gap: 6px;
+    margin-bottom: 4px;
+  }
+  .item-veg-dot {
+    width: 13px; height: 13px;
+    border-radius: 3px;
+    border: 1.3px solid var(--forest);
+    background: white;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 3px;
+  }
+  .item-veg-dot::after { content: ''; width: 6px; height: 6px; background: var(--forest); border-radius: 50%; }
+  .item-veg-dot.nonveg { border-color: var(--danger); }
+  .item-veg-dot.nonveg::after {
+    width: 0; height: 0; background: transparent;
+    border-radius: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-bottom: 7px solid var(--danger);
+    margin-bottom: 1px;
+  }
+  .item-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+
+  .item-meta-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .weight-chip {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 600;
+    display: flex; align-items: center; gap: 3px;
+  }
+  .weight-chip.highlighted {
+    background: #E0F1FA;
+    color: var(--steel);
+    border: 1px solid #B0CFE0;
+  }
+  .weight-chip svg { width: 11px; height: 11px; }
+  .item-brand {
+    font-size: 11px;
+    color: var(--slate);
+  }
+
+  /* Item bottom: stepper + price */
+  .item-bottom-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .qty-stepper {
+    display: flex;
+    align-items: center;
+    background: white;
+    border: 1.5px solid var(--forest);
+    border-radius: 8px;
+    overflow: hidden;
+    height: 30px;
+    flex-shrink: 0;
+  }
+  .qty-stepper button {
+    width: 28px; height: 100%;
+    background: white;
+    border: none;
+    color: var(--forest);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .qty-stepper button:active { background: var(--frost); }
+  .qty-stepper .qty-val {
+    color: var(--forest);
+    font-size: 13px;
+    font-weight: 700;
+    min-width: 22px;
+    text-align: center;
+  }
+  .item-price-col {
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .item-price {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+  .item-old-price {
+    font-size: 11px;
+    color: var(--slate);
+    text-decoration: line-through;
+    margin-top: 2px;
+  }
+
+  /* OOS warning inline */
+  .oos-warning {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    display: flex; align-items: flex-start; gap: 8px;
+  }
+  .oos-warning-icon { color: var(--danger); flex-shrink: 0; margin-top: 1px; }
+  .oos-warning-content { flex: 1; }
+  .oos-warning-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--danger);
+    margin-bottom: 2px;
+  }
+  .oos-warning-sub {
+    font-size: 11px;
+    color: var(--danger);
+    line-height: 1.4;
+    margin-bottom: 6px;
+  }
+  .oos-warning-actions {
+    display: flex; gap: 6px;
+  }
+  .find-sub-btn {
+    background: var(--danger);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .remove-btn {
+    background: white;
+    color: var(--danger);
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* Freshness warning */
+  .fresh-warning {
+    background: #FFF8E1;
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin-top: 8px;
+    font-size: 10px;
+    color: var(--gold);
+    display: flex; align-items: center; gap: 6px;
+    font-weight: 600;
+  }
+  .fresh-warning svg { flex-shrink: 0; }
+
+  /* Substituted item indicator */
+  .substituted-badge {
+    background: var(--frost);
+    color: var(--pine);
+    border: 1px solid var(--sage);
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* Add more items */
+  .add-more {
+    width: 100%;
+    background: white;
+    border: 1.5px dashed var(--mist);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-top: 12px;
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer;
+    color: var(--steel);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .add-more:hover { border-color: var(--steel); }
+  .add-more:active { transform: scale(0.99); }
+  .add-more-icon {
+    width: 26px; height: 26px;
+    background: var(--paper);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--steel);
+  }
+
+  /* ── Coupon row ── */
+  .coupon-empty {
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer;
+    padding: 4px 0;
+  }
+  .coupon-icon-wrap {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #FFE9A8, #FFC01F);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .coupon-text { flex: 1; }
+  .coupon-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .coupon-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 1px;
+  }
+  .coupon-arrow { color: var(--slate); }
+
+  .coupon-applied {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    background: var(--frost);
+    border: 1px dashed var(--sage);
+    border-radius: 10px;
+  }
+  .coupon-applied-icon { color: var(--pine); flex-shrink: 0; }
+  .coupon-applied-text { flex: 1; }
+  .coupon-applied-code { font-size: 13px; font-weight: 700; color: var(--pine); }
+  .coupon-applied-sub { font-size: 11px; color: var(--pine); margin-top: 1px; }
+  .coupon-remove {
+    background: transparent;
+    border: none;
+    color: var(--pine);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* Tip chips */
+  .tip-row {
+    display: flex; gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .tip-row::-webkit-scrollbar { display: none; }
+  .tip-chip {
+    flex-shrink: 0;
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+    min-width: 60px;
+    text-align: center;
+  }
+  .tip-chip:active { transform: scale(0.96); }
+  .tip-chip:hover:not(.active) { border-color: var(--slate); }
+  .tip-chip.active {
+    background: var(--frost);
+    border-color: var(--forest);
+    color: var(--pine);
+  }
+
+  /* ── Donation card ── */
+  .donate-card {
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    transition: all 0.2s;
+  }
+  .donate-card.active {
+    background: linear-gradient(135deg, #FFE9A8, #FFE082);
+  }
+  .donate-row {
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .donate-icon {
+    width: 40px; height: 40px;
+    background: var(--frost);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .donate-card.active .donate-icon {
+    background: rgba(0,29,47,0.15);
+  }
+  .donate-text { flex: 1; min-width: 0; }
+  .donate-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+  .donate-sub {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.4;
+    margin-bottom: 6px;
+  }
+  .donate-card.active .donate-sub { color: var(--ink); opacity: 0.85; }
+  .donate-detail {
+    font-size: 11px;
+    color: var(--ink);
+    font-weight: 600;
+    background: var(--paper);
+    padding: 6px 10px;
+    border-radius: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .donate-card.active .donate-detail {
+    background: rgba(255,255,255,0.6);
+  }
+  .donate-detail strong { color: var(--ink); font-weight: 700; }
+
+  .toggle-switch {
+    position: relative;
+    width: 44px; height: 26px;
+    background: var(--mist);
+    border-radius: 100px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s;
+    border: none;
+    margin-top: 8px;
+  }
+  .toggle-switch::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 20px; height: 20px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 2px 4px rgba(0,29,47,0.15);
+  }
+  .toggle-switch.on { background: var(--forest); }
+  .toggle-switch.on::after { transform: translateX(18px); }
+
+  /* ── Bill summary ── */
+  .bill-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 0;
+    font-size: 13px;
+    color: var(--slate);
+  }
+  .bill-row .bill-value {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .bill-row.discount .bill-value { color: var(--forest); font-weight: 700; }
+  .bill-row.free .bill-value { color: var(--forest); font-weight: 700; text-transform: uppercase; }
+  .bill-divider {
+    height: 1px;
+    background: var(--mist);
+    margin: 6px 0;
+  }
+  .bill-total {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 10px;
+    margin-top: 4px;
+    border-top: 1.5px dashed var(--mist);
+  }
+  .bill-total-label {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .bill-total-value {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .savings-banner {
+    background: var(--frost);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--pine);
+    font-weight: 600;
+  }
+  .savings-banner svg { color: var(--forest); flex-shrink: 0; }
+
+  /* ── Sticky bottom action bar ── */
+  .action-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    padding: 12px 16px 24px;
+    border-top: 1px solid var(--mist);
+    box-shadow: 0 -8px 24px rgba(0,29,47,0.06);
+    z-index: 10;
+  }
+  .action-bar-row {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .action-bar-total {
+    flex-shrink: 0;
+  }
+  .action-bar-total-label {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .action-bar-total-value {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+  .action-bar-savings {
+    font-size: 10px;
+    color: var(--forest);
+    font-weight: 700;
+    margin-top: 2px;
+    display: none;
+  }
+  .action-bar-savings.visible { display: block; }
+  .place-order-btn {
+    flex: 1;
+    height: 52px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: 'DM Sans', sans-serif;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.20);
+  }
+  .place-order-btn:active:not(:disabled) { transform: scale(0.98); }
+  .place-order-btn:disabled {
+    background: var(--mist);
+    color: var(--slate);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  /* ── Bottom sheet (Find Substitute) ── */
+  .sheet-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+    animation: scrimIn 250ms ease-out;
+  }
+  .sheet-overlay.active { display: block; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 41;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+    max-height: 85%;
+    overflow-y: auto;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .sheet.active { transform: translateY(0); }
+  .sheet::-webkit-scrollbar { display: none; }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+  .sheet-content { padding: 14px 20px 24px; }
+  .sheet-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 16px;
+    gap: 10px;
+  }
+  .sheet-title-wrap { flex: 1; }
+  .sheet-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+  .sheet-sub {
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.4;
+  }
+  .sheet-sub strong { color: var(--ink); font-weight: 700; }
+  .sheet-close {
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+    flex-shrink: 0;
+  }
+
+  /* Substitute item */
+  .sub-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px;
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: white;
+  }
+  .sub-item:active { transform: scale(0.99); }
+  .sub-item:hover { border-color: var(--slate); }
+  .sub-item.selected {
+    border-color: var(--forest);
+    background: var(--frost);
+  }
+  .sub-img {
+    width: 50px; height: 50px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #FFF8E1, #FFE082);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    flex-shrink: 0;
+  }
+  .sub-info { flex: 1; min-width: 0; }
+  .sub-name-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 3px;
+  }
+  .sub-veg-dot {
+    width: 12px; height: 12px;
+    border-radius: 3px;
+    border: 1.3px solid var(--forest);
+    background: white;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .sub-veg-dot::after { content: ''; width: 5px; height: 5px; background: var(--forest); border-radius: 50%; }
+  .sub-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+  .sub-meta {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.4;
+  }
+  .sub-price-col {
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .sub-price {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .sub-diff {
+    font-size: 10px;
+    margin-top: 2px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .sub-diff.cheaper { color: var(--forest); }
+  .sub-diff.same { color: var(--slate); }
+  .sub-diff.costlier { color: var(--gold); }
+  .sub-best-tag {
+    display: inline-block;
+    background: var(--forest);
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-left: 4px;
+  }
+
+  /* Confirm dialog (costlier sub) */
+  .confirm-dialog-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 50;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .confirm-dialog-overlay.active {
+    display: flex;
+    animation: scrimIn 250ms ease-out;
+  }
+  .confirm-dialog {
+    background: white;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 320px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,29,47,0.30);
+    animation: dialogIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes dialogIn {
+    from { opacity: 0; transform: scale(0.92) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .confirm-icon-wrap {
+    background: linear-gradient(135deg, #FFE9A8, #FFC01F);
+    padding: 24px 0 16px;
+    text-align: center;
+  }
+  .confirm-icon-circle {
+    width: 56px; height: 56px;
+    background: var(--ink);
+    color: var(--amber);
+    border-radius: 16px;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.20);
+  }
+  .confirm-body { padding: 18px 22px 14px; text-align: center; }
+  .confirm-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 8px;
+  }
+  .confirm-desc {
+    font-size: 13px;
+    color: var(--slate);
+    line-height: 1.5;
+  }
+  .confirm-desc strong { color: var(--ink); font-weight: 700; }
+  .confirm-amount {
+    background: #FFF8E1;
+    border-radius: 10px;
+    padding: 10px;
+    margin-top: 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .confirm-amount-label { color: var(--slate); }
+  .confirm-amount-value { font-weight: 700; color: var(--gold); }
+  .confirm-actions {
+    padding: 6px 18px 22px;
+    display: flex;
+    gap: 8px;
+  }
+  .confirm-btn {
+    flex: 1;
+    height: 46px;
+    border: none;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .confirm-btn:active { transform: scale(0.98); }
+  .confirm-btn.cancel { background: var(--paper); color: var(--ink); }
+  .confirm-btn.confirm {
+    background: var(--ink);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.20);
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 110px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 60;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Grocery Cart</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 3 · Screen 16 of 20 · Grocery Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.4.2 · 9.4.3</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">🛒 Default Cart</button>
+    <button class="scenario-btn" data-scenario="weight">⚖️ Weight Items</button>
+    <button class="scenario-btn danger" data-scenario="oos">🚫 OOS — Substitute</button>
+    <button class="scenario-btn" data-scenario="sub-cheaper">✅ Sub Cheaper</button>
+    <button class="scenario-btn warn" data-scenario="sub-costlier">💰 Sub Costlier</button>
+    <button class="scenario-btn" data-scenario="donation">❤️ Donation</button>
+    <button class="scenario-btn warn" data-scenario="day6">⏰ Day 6 Expiry</button>
+    <button class="scenario-btn danger" data-scenario="below-min">⚠️ Below Min</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="back-btn" id="backBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </div>
+          <div class="top-nav-text">
+            <div class="top-nav-title">Cart</div>
+            <div class="top-nav-sub"><strong id="navCount">5</strong> items · <strong id="navWeight">2.4 kg</strong></div>
+          </div>
+        </div>
+        <div class="eta-strip">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+          <span>Delivery in <strong>20–25 min</strong> to <strong>Koramangala 1st Block</strong></span>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Day 6 expiry banner -->
+        <div class="expiry-banner" id="expiryBanner">
+          <div class="expiry-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+          </div>
+          <div class="expiry-text">
+            <div class="expiry-title">Your cart expires tomorrow</div>
+            <div class="expiry-sub">Saved for <strong>6 days</strong> — checkout today to keep these items</div>
+          </div>
+        </div>
+
+        <!-- Below min banner -->
+        <div class="min-banner" id="minBanner">
+          <div class="min-banner-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+          </div>
+          <div class="min-banner-text">
+            <div class="min-banner-title" id="minBannerTitle">Add ₹54 more to checkout</div>
+            <div class="min-banner-sub">Minimum grocery order is <strong>₹99</strong></div>
+          </div>
+        </div>
+
+        <!-- Substitute success banner -->
+        <div class="sub-success-banner" id="subSuccessBanner">
+          <div class="sub-success-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <div class="sub-success-text">
+            <div class="sub-success-title">Substitute applied · You saved ₹15</div>
+            <div>Britannia Salted Butter replaces Amul Butter. The ₹15 difference will be refunded automatically.</div>
+          </div>
+        </div>
+
+        <!-- Items card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              Your items
+              <span class="card-title-count" id="itemCount">5 items</span>
+            </div>
+          </div>
+
+          <div id="itemsList"></div>
+
+          <button class="add-more" id="addMoreBtn">
+            <div class="add-more-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </div>
+            <span style="flex:1; text-align:left;">Add more items from grocery</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Coupons -->
+        <div class="card" id="couponCard">
+          <div class="card-header">
+            <div class="card-title">Apply coupons</div>
+            <button class="card-action">View All</button>
+          </div>
+
+          <div class="coupon-empty" id="couponEmpty">
+            <div class="coupon-icon-wrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 12V8H6a2 2 0 110-4h12v4"/>
+                <path d="M4 6v12c0 1.1.9 2 2 2h14v-4"/>
+                <path d="M18 12a2 2 0 000 4h4v-4z"/>
+              </svg>
+            </div>
+            <div class="coupon-text">
+              <div class="coupon-label">FRESH100 applied automatically</div>
+              <div class="coupon-sub">₹100 off above ₹299 · You're saving!</div>
+            </div>
+            <div class="coupon-arrow">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tip card -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Tip your delivery partner</div>
+              <div style="font-size: 11px; color: var(--slate); margin-top: 2px;">100% goes to your partner</div>
+            </div>
+          </div>
+          <div class="tip-row">
+            <div class="tip-chip" data-tip="0">No tip</div>
+            <div class="tip-chip" data-tip="10">₹10</div>
+            <div class="tip-chip active" data-tip="20">₹20</div>
+            <div class="tip-chip" data-tip="30">₹30</div>
+            <div class="tip-chip" data-tip="50">₹50</div>
+            <div class="tip-chip" data-tip="custom">+ Custom</div>
+          </div>
+        </div>
+
+        <!-- Donation card -->
+        <div class="donate-card" id="donateCard">
+          <div class="donate-row">
+            <div class="donate-icon">❤️</div>
+            <div class="donate-text">
+              <div class="donate-title">Round up for charity</div>
+              <div class="donate-sub">Add a few rupees to support <strong>The Hunger Project</strong> India</div>
+              <div class="donate-detail" id="donateDetail">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--steel);">
+                  <line x1="12" y1="1" x2="12" y2="23"/>
+                  <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+                </svg>
+                <span id="donateAmount">Round up <strong>₹521</strong> → <strong>₹530</strong> · adds <strong>₹9</strong></span>
+              </div>
+            </div>
+            <button class="toggle-switch" id="donateToggle"></button>
+          </div>
+        </div>
+
+        <!-- Bill summary -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Bill details</div>
+          </div>
+
+          <div class="bill-row">
+            <div>Item total <span id="billItemNote" style="font-size: 10px; color: var(--steel);">(2.4 kg)</span></div>
+            <div class="bill-value" id="billItemTotal">₹814</div>
+          </div>
+          <div class="bill-row discount">
+            <div>Coupon discount (FRESH100)</div>
+            <div class="bill-value" style="color: var(--forest); font-weight: 700;">– ₹100</div>
+          </div>
+          <div class="bill-row discount">
+            <div>Item-level deals</div>
+            <div class="bill-value" style="color: var(--forest); font-weight: 700;">– ₹76</div>
+          </div>
+          <div class="bill-row free" id="billDeliveryFree">
+            <div>Delivery fee · 1.2 km</div>
+            <div class="bill-value">FREE</div>
+          </div>
+          <div class="bill-row" id="billDeliveryFee" style="display:none;">
+            <div>Delivery fee · 1.2 km</div>
+            <div class="bill-value">₹25</div>
+          </div>
+          <div class="bill-row">
+            <div>Handling fee</div>
+            <div class="bill-value">₹15</div>
+          </div>
+          <div class="bill-row">
+            <div>GST</div>
+            <div class="bill-value">₹41</div>
+          </div>
+          <div class="bill-row" id="billTipRow">
+            <div>Delivery partner tip</div>
+            <div class="bill-value">₹20</div>
+          </div>
+          <div class="bill-row" id="billDonationRow" style="display:none;">
+            <div>Donation · The Hunger Project</div>
+            <div class="bill-value" style="color: var(--gold); font-weight: 700;">+ ₹9</div>
+          </div>
+
+          <div class="bill-total">
+            <div class="bill-total-label">To pay</div>
+            <div class="bill-total-value" id="billTotal">₹714</div>
+          </div>
+
+          <div class="savings-banner">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+            <span>You're saving <strong id="totalSavings">₹176</strong> on this order!</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sticky bottom action -->
+      <div class="action-bar">
+        <div class="action-bar-row">
+          <div class="action-bar-total">
+            <div class="action-bar-total-label">Total</div>
+            <div class="action-bar-total-value" id="actionBarTotal">₹714</div>
+            <div class="action-bar-savings visible" id="actionBarSavings">SAVED <span id="actionBarSavingsAmt">₹176</span></div>
+          </div>
+          <button class="place-order-btn" id="placeOrderBtn">
+            <span id="placeOrderLabel">Proceed to Checkout</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ═══════ FIND SUBSTITUTE BOTTOM SHEET ═══════ -->
+      <div class="sheet-overlay" id="subOverlay"></div>
+      <div class="sheet" id="subSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <div class="sheet-title">Find substitute</div>
+              <div class="sheet-sub">For <strong>Amul Butter Salted 500g</strong> · 4 alternatives available in your area</div>
+            </div>
+            <button class="sheet-close" id="subSheetClose">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="sub-item" data-sub-id="britannia" data-price="230" data-name="Britannia Salted Butter">
+            <div class="sub-img">🧈</div>
+            <div class="sub-info">
+              <div class="sub-name-row">
+                <div class="sub-veg-dot"></div>
+                <div class="sub-name">Britannia Salted Butter <span class="sub-best-tag">Best match</span></div>
+              </div>
+              <div class="sub-meta">500 g · Britannia · Same use case</div>
+            </div>
+            <div class="sub-price-col">
+              <div class="sub-price">₹230</div>
+              <div class="sub-diff cheaper">– ₹15</div>
+            </div>
+          </div>
+
+          <div class="sub-item" data-sub-id="mother-dairy" data-price="240" data-name="Mother Dairy Yellow Butter">
+            <div class="sub-img" style="background: linear-gradient(135deg, #E0F1FA, #B0CFE0);">🧈</div>
+            <div class="sub-info">
+              <div class="sub-name-row">
+                <div class="sub-veg-dot"></div>
+                <div class="sub-name">Mother Dairy Yellow Butter</div>
+              </div>
+              <div class="sub-meta">500 g · Mother Dairy · Salted</div>
+            </div>
+            <div class="sub-price-col">
+              <div class="sub-price">₹240</div>
+              <div class="sub-diff cheaper">– ₹5</div>
+            </div>
+          </div>
+
+          <div class="sub-item" data-sub-id="amul-unsalted" data-price="250" data-name="Amul Unsalted Butter">
+            <div class="sub-img">🧈</div>
+            <div class="sub-info">
+              <div class="sub-name-row">
+                <div class="sub-veg-dot"></div>
+                <div class="sub-name">Amul Unsalted Butter</div>
+              </div>
+              <div class="sub-meta">500 g · Amul · Unsalted variant</div>
+            </div>
+            <div class="sub-price-col">
+              <div class="sub-price">₹250</div>
+              <div class="sub-diff costlier">+ ₹5</div>
+            </div>
+          </div>
+
+          <div class="sub-item" data-sub-id="nandini" data-price="265" data-name="Nandini Butter Salted">
+            <div class="sub-img" style="background: linear-gradient(135deg, #FFE9A8, #FFC01F);">🧈</div>
+            <div class="sub-info">
+              <div class="sub-name-row">
+                <div class="sub-veg-dot"></div>
+                <div class="sub-name">Nandini Butter Salted</div>
+              </div>
+              <div class="sub-meta">500 g · Nandini · Karnataka local</div>
+            </div>
+            <div class="sub-price-col">
+              <div class="sub-price">₹265</div>
+              <div class="sub-diff costlier">+ ₹20</div>
+            </div>
+          </div>
+
+          <div style="font-size: 11px; color: var(--slate); margin-top: 12px; padding: 10px; background: var(--paper); border-radius: 10px; line-height: 1.5;">
+            <strong style="color: var(--ink);">💡 How substitution works:</strong> If your chosen item costs less, the difference is automatically refunded. If it costs more, you'll be asked to confirm before we add it.
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ COSTLIER CONFIRM DIALOG ═══════ -->
+      <div class="confirm-dialog-overlay" id="confirmDialog">
+        <div class="confirm-dialog">
+          <div class="confirm-icon-wrap">
+            <div class="confirm-icon-circle">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="1" x2="12" y2="23"/>
+                <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+              </svg>
+            </div>
+          </div>
+          <div class="confirm-body">
+            <div class="confirm-title">Confirm price difference</div>
+            <div class="confirm-desc">
+              <strong id="confirmSubName">Nandini Butter Salted</strong> costs more than your original item. Confirm to add it to your cart.
+            </div>
+            <div class="confirm-amount">
+              <span class="confirm-amount-label">Extra you'll pay</span>
+              <span class="confirm-amount-value" id="confirmDiff">+ ₹20</span>
+            </div>
+          </div>
+          <div class="confirm-actions">
+            <button class="confirm-btn cancel" id="confirmCancelBtn">Cancel</button>
+            <button class="confirm-btn confirm" id="confirmConfirmBtn">Yes, add it</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.4.2 + 9.4.3 alignment:</strong>
+  Cart persists 7 days · <strong>Day 6 expiry reminder</strong> · <strong>Weight-based items</strong> · <strong>Savings summary</strong> · OOS in cart → <strong>Find Substitute</strong> bottom sheet with 3-5 alternatives · <strong>Cheaper sub auto-substitutes + refund</strong> · <strong>Costlier sub asks confirmation</strong> · <strong>Coupon stacking</strong> (1 platform + 1 store) · <strong>Donation round-up OFF by default</strong> · Min order ₹99 · Free delivery >₹499
+</div>
+
+<script>
+  // ── Cart data ──
+  const defaultItems = [
+    { id: 'i1', name: 'Amul Butter Salted', brand: 'Amul', weight: '500 g', qty: 2, price: 245, oldPrice: 260, isVeg: true, img: 'dairy', emoji: '🧈' },
+    { id: 'i2', name: 'Mother Dairy Toned Milk', brand: 'Mother Dairy', weight: '1 L pouch', qty: 2, price: 68, isVeg: true, img: 'dairy', emoji: '🥛' },
+    { id: 'i3', name: 'Britannia Brown Bread', brand: 'Britannia', weight: '400 g', qty: 2, price: 52, isVeg: true, img: 'bakery', emoji: '🍞' },
+    { id: 'i4', name: 'Banana (Robusta)', brand: 'Fresho', weight: '1 kg', qty: 1, price: 64, isVeg: true, img: 'fruit', emoji: '🍌', isWeightBased: true },
+    { id: 'i5', name: 'Tomato', brand: 'Fresho', weight: '500 g', qty: 1, price: 20, isVeg: true, img: 'veg', emoji: '🍅', isWeightBased: true },
+  ];
+
+  const weightItems = [
+    { id: 'i1', name: 'Amul Butter Salted', brand: 'Amul', weight: '500 g', qty: 2, price: 245, oldPrice: 260, isVeg: true, img: 'dairy', emoji: '🧈' },
+    { id: 'i4', name: 'Banana (Robusta)', brand: 'Fresho', weight: '1 kg', qty: 1, price: 64, isVeg: true, img: 'fruit', emoji: '🍌', isWeightBased: true, weightHighlight: true },
+    { id: 'i5', name: 'Onion', brand: 'Fresho', weight: '2 kg', qty: 1, price: 70, isVeg: true, img: 'veg', emoji: '🧅', isWeightBased: true, weightHighlight: true },
+    { id: 'i6', name: 'Tomato', brand: 'Fresho', weight: '500 g', qty: 2, price: 20, isVeg: true, img: 'veg', emoji: '🍅', isWeightBased: true, weightHighlight: true },
+    { id: 'i7', name: 'Potato', brand: 'Fresho', weight: '1 kg', qty: 2, price: 35, isVeg: true, img: 'veg', emoji: '🥔', isWeightBased: true, weightHighlight: true },
+  ];
+
+  const minItems = [
+    { id: 'i3', name: 'Britannia Brown Bread', brand: 'Britannia', weight: '400 g', qty: 1, price: 45, isVeg: true, img: 'bakery', emoji: '🍞' },
+  ];
+
+  // ── State ──
+  let activeScenario = 'default';
+  let cartItems = [...defaultItems];
+  let oosIds = new Set();
+  let substitutedIds = new Map(); // itemId -> { name, price, oldPrice }
+  let day6Active = false;
+  let donationActive = false;
+  let activeTip = 20;
+  let confirmingSubId = null;
+  let freshnessWarnIds = new Set();
+
+  // ── Refs ──
+  const itemsList = document.getElementById('itemsList');
+  const itemCountEl = document.getElementById('itemCount');
+  const navCount = document.getElementById('navCount');
+  const navWeight = document.getElementById('navWeight');
+  const expiryBanner = document.getElementById('expiryBanner');
+  const minBanner = document.getElementById('minBanner');
+  const minBannerTitle = document.getElementById('minBannerTitle');
+  const subSuccessBanner = document.getElementById('subSuccessBanner');
+  const donateCard = document.getElementById('donateCard');
+  const donateToggle = document.getElementById('donateToggle');
+  const donateDetail = document.getElementById('donateDetail');
+  const donateAmount = document.getElementById('donateAmount');
+  const billItemTotal = document.getElementById('billItemTotal');
+  const billItemNote = document.getElementById('billItemNote');
+  const billDeliveryFree = document.getElementById('billDeliveryFree');
+  const billDeliveryFee = document.getElementById('billDeliveryFee');
+  const billDonationRow = document.getElementById('billDonationRow');
+  const billTotal = document.getElementById('billTotal');
+  const totalSavings = document.getElementById('totalSavings');
+  const actionBarTotal = document.getElementById('actionBarTotal');
+  const actionBarSavings = document.getElementById('actionBarSavings');
+  const actionBarSavingsAmt = document.getElementById('actionBarSavingsAmt');
+  const placeOrderBtn = document.getElementById('placeOrderBtn');
+  const placeOrderLabel = document.getElementById('placeOrderLabel');
+  const subOverlay = document.getElementById('subOverlay');
+  const subSheet = document.getElementById('subSheet');
+  const confirmDialog = document.getElementById('confirmDialog');
+  const confirmSubName = document.getElementById('confirmSubName');
+  const confirmDiff = document.getElementById('confirmDiff');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Render items ──
+  function renderItems() {
+    itemsList.innerHTML = cartItems.map(item => {
+      const isOos = oosIds.has(item.id);
+      const sub = substitutedIds.get(item.id);
+      const showFreshWarn = freshnessWarnIds.has(item.id);
+      const displayItem = sub || item;
+
+      return `
+        <div class="cart-item ${isOos ? 'oos' : ''}" data-id="${item.id}">
+          <div class="item-img ${item.img}">${item.emoji}</div>
+          <div class="item-content">
+            <div class="item-name-row">
+              <div class="item-veg-dot ${item.isVeg ? '' : 'nonveg'}"></div>
+              <div style="flex:1;">
+                <div class="item-name">${displayItem.name}${sub ? ' <span class="substituted-badge">Substituted</span>' : ''}</div>
+                <div class="item-meta-row" style="margin-top: 4px;">
+                  <span class="weight-chip ${item.weightHighlight ? 'highlighted' : ''}">
+                    ${item.isWeightBased ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>` : ''}
+                    ${displayItem.weight || item.weight}
+                  </span>
+                  <span class="item-brand">${item.brand}</span>
+                </div>
+              </div>
+            </div>
+            ${showFreshWarn ? `
+              <div class="fresh-warning">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                  <line x1="12" y1="9" x2="12" y2="13"/>
+                </svg>
+                Best ordered soon · perishable item in cart 5+ days
+              </div>
+            ` : ''}
+            ${isOos ? `
+              <div class="oos-warning">
+                <svg class="oos-warning-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="15" y1="9" x2="9" y2="15"/>
+                  <line x1="9" y1="9" x2="15" y2="15"/>
+                </svg>
+                <div class="oos-warning-content">
+                  <div class="oos-warning-title">Currently unavailable</div>
+                  <div class="oos-warning-sub">This item is out of stock. Find a similar one or remove from cart.</div>
+                  <div class="oos-warning-actions">
+                    <button class="find-sub-btn" data-find-sub="${item.id}">Find Substitute</button>
+                    <button class="remove-btn" data-remove-oos="${item.id}">Remove</button>
+                  </div>
+                </div>
+              </div>
+            ` : `
+              <div class="item-bottom-row">
+                <div class="qty-stepper" data-qty-id="${item.id}">
+                  <button data-action="dec">−</button>
+                  <span class="qty-val">${item.qty}</span>
+                  <button data-action="inc">+</button>
+                </div>
+                <div class="item-price-col">
+                  <div class="item-price">₹${(displayItem.price || item.price) * item.qty}</div>
+                  ${item.oldPrice && !sub ? `<div class="item-old-price">₹${item.oldPrice * item.qty}</div>` : ''}
+                </div>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Update count + weight
+    const totalQty = cartItems.filter(i => !oosIds.has(i.id)).reduce((s, i) => s + i.qty, 0);
+    itemCountEl.textContent = `${totalQty} item${totalQty === 1 ? '' : 's'}`;
+    navCount.textContent = totalQty;
+
+    attachItemListeners();
+  }
+
+  function attachItemListeners() {
+    document.querySelectorAll('[data-action]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const stepper = btn.closest('[data-qty-id]');
+        const id = stepper.getAttribute('data-qty-id');
+        const action = btn.getAttribute('data-action');
+        const item = cartItems.find(i => i.id === id);
+        if (!item) return;
+        if (action === 'inc' && item.qty < 10) {
+          item.qty++;
+        } else if (action === 'inc') {
+          showToast('Maximum 10 per item', 'warn');
+          return;
+        } else {
+          item.qty--;
+          if (item.qty <= 0) {
+            cartItems = cartItems.filter(i => i.id !== id);
+            showToast(`${item.name} removed`);
+          }
+        }
+        renderItems();
+        updateBill();
+      });
+    });
+    document.querySelectorAll('[data-find-sub]').forEach(btn => {
+      btn.addEventListener('click', () => openSubSheet());
+    });
+    document.querySelectorAll('[data-remove-oos]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-remove-oos');
+        cartItems = cartItems.filter(i => i.id !== id);
+        oosIds.delete(id);
+        renderItems();
+        updateBill();
+        showToast('Unavailable item removed');
+      });
+    });
+  }
+
+  // ── Bill calc ──
+  function calcSubtotal() {
+    return cartItems.filter(i => !oosIds.has(i.id)).reduce((sum, i) => {
+      const sub = substitutedIds.get(i.id);
+      const price = sub ? sub.price : i.price;
+      return sum + (price * i.qty);
+    }, 0);
+  }
+
+  function calcSavings() {
+    // Savings from old prices + coupon + sub differences
+    let savings = 0;
+    cartItems.forEach(i => {
+      if (oosIds.has(i.id)) return;
+      const sub = substitutedIds.get(i.id);
+      if (sub && sub.oldPrice) {
+        savings += (sub.oldPrice - sub.price) * i.qty;
+      } else if (i.oldPrice) {
+        savings += (i.oldPrice - i.price) * i.qty;
+      }
+    });
+    // Coupon FRESH100 (₹100) when > ₹299
+    const subtotal = calcSubtotal();
+    if (subtotal >= 299) savings += 100;
+    return savings;
+  }
+
+  function updateBill() {
+    const subtotal = calcSubtotal();
+    const tax = Math.round(subtotal * 0.05);
+    const handling = subtotal > 0 ? 15 : 0;
+
+    // Coupon
+    const coupon = subtotal >= 299 ? 100 : 0;
+    // Item-level deals (already in price diff)
+    const itemDeals = cartItems.filter(i => !oosIds.has(i.id) && i.oldPrice).reduce((s, i) => s + ((i.oldPrice - i.price) * i.qty), 0);
+
+    // Delivery
+    let delivery = 0;
+    if (subtotal >= 499) {
+      delivery = 0;
+      billDeliveryFree.style.display = '';
+      billDeliveryFee.style.display = 'none';
+    } else if (subtotal > 0) {
+      delivery = 25;
+      billDeliveryFree.style.display = 'none';
+      billDeliveryFee.style.display = '';
+    } else {
+      billDeliveryFree.style.display = 'none';
+      billDeliveryFee.style.display = 'none';
+    }
+
+    // Donation
+    let donation = 0;
+    let preDonationTotal = subtotal - coupon + delivery + handling + tax + activeTip;
+    if (donationActive) {
+      const roundUp = Math.ceil(preDonationTotal / 10) * 10;
+      donation = roundUp - preDonationTotal;
+      donateAmount.innerHTML = `Round up <strong>₹${preDonationTotal}</strong> → <strong>₹${roundUp}</strong> · adds <strong>₹${donation}</strong>`;
+      billDonationRow.style.display = '';
+      billDonationRow.querySelector('.bill-value').textContent = `+ ₹${donation}`;
+    } else {
+      billDonationRow.style.display = 'none';
+      // Recalculate for display
+      const tmpRoundUp = Math.ceil(preDonationTotal / 10) * 10;
+      const tmpDonation = tmpRoundUp - preDonationTotal;
+      donateAmount.innerHTML = `Round up <strong>₹${preDonationTotal}</strong> → <strong>₹${tmpRoundUp}</strong> · adds <strong>₹${tmpDonation}</strong>`;
+    }
+
+    const grandTotal = preDonationTotal + donation;
+
+    // Update display
+    billItemNote.textContent = `(2.4 kg)`;
+    billItemTotal.textContent = `₹${subtotal.toLocaleString('en-IN')}`;
+    billTotal.textContent = `₹${grandTotal.toLocaleString('en-IN')}`;
+    actionBarTotal.textContent = `₹${grandTotal.toLocaleString('en-IN')}`;
+
+    // Savings
+    const totalSav = coupon + itemDeals;
+    if (totalSav > 0) {
+      totalSavings.textContent = `₹${totalSav}`;
+      actionBarSavings.classList.add('visible');
+      actionBarSavingsAmt.textContent = `₹${totalSav}`;
+    } else {
+      actionBarSavings.classList.remove('visible');
+    }
+
+    // Below min
+    const MIN_ORDER = 99;
+    const subtotalAfterCoupon = subtotal - coupon;
+    if (subtotal > 0 && subtotalAfterCoupon < MIN_ORDER) {
+      const shortfall = MIN_ORDER - subtotalAfterCoupon;
+      minBanner.classList.add('visible');
+      minBannerTitle.textContent = `Add ₹${shortfall} more to checkout`;
+      placeOrderBtn.disabled = true;
+      placeOrderLabel.textContent = `Add ₹${shortfall} more`;
+    } else if (oosIds.size > 0) {
+      minBanner.classList.remove('visible');
+      placeOrderBtn.disabled = true;
+      placeOrderLabel.textContent = 'Resolve unavailable items';
+    } else {
+      minBanner.classList.remove('visible');
+      placeOrderBtn.disabled = false;
+      placeOrderLabel.textContent = 'Proceed to Checkout';
+    }
+  }
+
+  // ── Tip chips ──
+  document.querySelectorAll('.tip-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.tip-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      const v = chip.getAttribute('data-tip');
+      activeTip = v === 'custom' ? 0 : parseInt(v);
+      updateBill();
+      if (v === 'custom') showToast('→ Custom tip input opens');
+    });
+  });
+
+  // ── Donation toggle ──
+  donateToggle.addEventListener('click', () => {
+    donationActive = !donationActive;
+    donateToggle.classList.toggle('on', donationActive);
+    donateCard.classList.toggle('active', donationActive);
+    updateBill();
+    if (donationActive) {
+      showToast('₹9 will go to The Hunger Project. Thank you! ❤️', 'success');
+    }
+  });
+
+  // ── Substitute sheet ──
+  function openSubSheet() {
+    subOverlay.classList.add('active');
+    subSheet.classList.add('active');
+  }
+  function closeSubSheet() {
+    subOverlay.classList.remove('active');
+    subSheet.classList.remove('active');
+  }
+  subOverlay.addEventListener('click', closeSubSheet);
+  document.getElementById('subSheetClose').addEventListener('click', closeSubSheet);
+
+  document.querySelectorAll('.sub-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const id = item.getAttribute('data-sub-id');
+      const price = parseInt(item.getAttribute('data-price'));
+      const name = item.getAttribute('data-name');
+      const originalPrice = 245;
+      const diff = price - originalPrice;
+
+      if (diff > 0) {
+        // Costlier — confirm dialog
+        confirmingSubId = { id, price, name, diff };
+        confirmSubName.textContent = name;
+        confirmDiff.textContent = `+ ₹${diff}`;
+        closeSubSheet();
+        setTimeout(() => confirmDialog.classList.add('active'), 300);
+      } else {
+        // Cheaper or same — auto-substitute
+        substitutedIds.set('i1', { name, price, oldPrice: price > 0 ? null : null });
+        oosIds.delete('i1');
+        // Update item's name/price reference in cartItems via substitutedIds map
+        closeSubSheet();
+        renderItems();
+        updateBill();
+        if (diff < 0) {
+          subSuccessBanner.classList.add('visible');
+          showToast(`Substitute applied · You save ₹${-diff}`, 'success');
+        } else {
+          showToast(`Substitute applied at same price`, 'success');
+        }
+      }
+    });
+  });
+
+  // ── Confirm dialog ──
+  document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+    confirmDialog.classList.remove('active');
+    confirmingSubId = null;
+  });
+  document.getElementById('confirmConfirmBtn').addEventListener('click', () => {
+    if (!confirmingSubId) return;
+    const { name, price, diff } = confirmingSubId;
+    substitutedIds.set('i1', { name, price });
+    oosIds.delete('i1');
+    confirmDialog.classList.remove('active');
+    renderItems();
+    updateBill();
+    showToast(`Substitute confirmed · ₹${diff} extra added to your bill`, 'warn');
+    confirmingSubId = null;
+  });
+
+  // ── Other actions ──
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back'));
+  document.getElementById('addMoreBtn').addEventListener('click', () => showToast('← Back to Grocery Home'));
+  document.getElementById('couponEmpty').addEventListener('click', () => showToast('→ Coupon list opens'));
+  document.querySelector('#couponCard .card-action').addEventListener('click', (e) => {
+    e.stopPropagation();
+    showToast('→ Browse all coupons');
+  });
+  placeOrderBtn.addEventListener('click', () => {
+    if (placeOrderBtn.disabled) return;
+    showToast('→ Grocery Checkout (Screen 18)', 'success');
+  });
+
+  // ── Scenarios ──
+  function reset() {
+    cartItems = [...defaultItems];
+    oosIds = new Set();
+    substitutedIds = new Map();
+    day6Active = false;
+    donationActive = false;
+    activeTip = 20;
+    freshnessWarnIds = new Set();
+
+    expiryBanner.classList.remove('visible');
+    minBanner.classList.remove('visible');
+    subSuccessBanner.classList.remove('visible');
+    donateCard.classList.remove('active');
+    donateToggle.classList.remove('on');
+    closeSubSheet();
+    confirmDialog.classList.remove('active');
+
+    document.querySelectorAll('.tip-chip').forEach(c => c.classList.remove('active'));
+    document.querySelector('[data-tip="20"]').classList.add('active');
+
+    bodyScroll.scrollTop = 0;
+    placeOrderBtn.disabled = false;
+    placeOrderLabel.textContent = 'Proceed to Checkout';
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      renderItems();
+      updateBill();
+    }
+    else if (scenario === 'weight') {
+      cartItems = [...weightItems];
+      renderItems();
+      updateBill();
+      setTimeout(() => showToast('Weight items highlighted with weight chips', 'success'), 200);
+    }
+    else if (scenario === 'oos') {
+      oosIds.add('i1');
+      renderItems();
+      updateBill();
+      setTimeout(() => {
+        showToast('Amul Butter is unavailable — try a substitute', 'warn');
+        // Auto-open the substitute sheet after 800ms
+        setTimeout(() => openSubSheet(), 800);
+      }, 200);
+    }
+    else if (scenario === 'sub-cheaper') {
+      // Pre-substitute Amul Butter with Britannia (cheaper)
+      oosIds.add('i1');
+      renderItems();
+      updateBill();
+      setTimeout(() => {
+        // Auto-pick the cheapest substitute
+        substitutedIds.set('i1', { name: 'Britannia Salted Butter', price: 230 });
+        oosIds.delete('i1');
+        renderItems();
+        updateBill();
+        subSuccessBanner.classList.add('visible');
+        showToast('Substitute applied · You saved ₹15', 'success');
+        bodyScroll.scrollTop = 0;
+      }, 600);
+    }
+    else if (scenario === 'sub-costlier') {
+      oosIds.add('i1');
+      renderItems();
+      updateBill();
+      setTimeout(() => {
+        openSubSheet();
+        // Then auto-trigger the confirm dialog for Nandini
+        setTimeout(() => {
+          const nandiniItem = document.querySelector('[data-sub-id="nandini"]');
+          if (nandiniItem) nandiniItem.click();
+        }, 1000);
+      }, 400);
+    }
+    else if (scenario === 'donation') {
+      renderItems();
+      updateBill();
+      setTimeout(() => {
+        donateToggle.click();
+        // Scroll to donation card
+        donateCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 400);
+    }
+    else if (scenario === 'day6') {
+      day6Active = true;
+      expiryBanner.classList.add('visible');
+      // Add freshness warnings to perishables
+      freshnessWarnIds.add('i2'); // Milk
+      freshnessWarnIds.add('i4'); // Banana
+      freshnessWarnIds.add('i5'); // Tomato
+      renderItems();
+      updateBill();
+      bodyScroll.scrollTop = 0;
+      setTimeout(() => showToast('Cart expires tomorrow — checkout to keep these items', 'warn'), 200);
+    }
+    else if (scenario === 'below-min') {
+      cartItems = [...minItems];
+      renderItems();
+      updateBill();
+      setTimeout(() => showToast('Add ₹54 more to reach ₹99 minimum', 'danger'), 200);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('default');
+</script>
+
+</body>
+</html>

@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turtu Rider — R1 — Login · OTP</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight:'#001D2F', forest:'#008D67', pine:'#306B30', steel:'#33617E',
+    slate:'#5C8198', amber:'#FFC01F', gold:'#DE980D', sage:'#92CAAF',
+    frost:'#DEF3DF', mist:'#E1E4EC', paper:'#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E; --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF; --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ font-family:'DM Sans',sans-serif; background:#15181B; min-height:100vh; padding:32px 16px 80px; color:white; }
+  .toolbar{ max-width:1100px; margin:0 auto 28px; background:#25282B; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px 22px; }
+  .toolbar-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .toolbar-title{ font-family:'Fraunces',serif; font-size:19px; font-weight:500; color:white; }
+  .toolbar-meta{ font-size:11px; color:rgba(255,255,255,0.45); margin-left:auto; }
+  .toolbar-meta span{ color:var(--amber); font-weight:600; }
+  .toolbar-section{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.06); }
+  .toolbar-label{ font-size:10px; font-weight:700; color:rgba(255,255,255,0.4); letter-spacing:0.1em; text-transform:uppercase; margin-right:6px; }
+  .scenario-btn{ background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:500; font-family:'DM Sans',sans-serif; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .scenario-btn:hover{ background:rgba(255,255,255,0.09); color:white; border-color:rgba(255,255,255,0.18); }
+  .scenario-btn.active{ background:var(--forest); color:white; border-color:var(--forest); box-shadow:0 2px 12px rgba(0,141,103,0.35); }
+  .scenario-btn.warn.active{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+  .scenario-btn.danger.active{ background:var(--danger); border-color:var(--danger); }
+  .replay-btn{ background:rgba(255,192,31,0.12); color:var(--amber); border:1px solid rgba(255,192,31,0.3); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:600; font-family:'DM Sans',sans-serif; cursor:pointer; margin-left:auto; }
+  .phone-wrap{ display:flex; justify-content:center; perspective:1200px; }
+  .phone{ width:390px; height:844px; background:var(--paper); border-radius:50px; border:11px solid #0a0c0e; overflow:hidden; position:relative; box-shadow:inset 0 0 0 2px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.6), 0 60px 120px rgba(0,0,0,0.4); }
+  .phone::before{ content:''; position:absolute; top:11px; left:50%; transform:translateX(-50%); width:122px; height:32px; background:#0a0c0e; border-radius:0 0 18px 18px; z-index:100; }
+  .status-bar{ position:absolute; top:0; left:0; right:0; height:47px; display:flex; align-items:center; justify-content:space-between; padding:0 32px; z-index:50; font-size:14px; font-weight:600; color:var(--ink); }
+  .status-bar-icons{ display:flex; align-items:center; gap:5px; }
+  .screen{ position:absolute; inset:0; background:var(--paper); overflow:hidden; display:flex; flex-direction:column; }
+
+  /* Hero header */
+  .auth-hero{ background:linear-gradient(165deg, var(--forest) 0%, var(--pine) 100%); padding:64px 24px 30px; position:relative; overflow:hidden; flex-shrink:0; }
+  .auth-hero::before{ content:''; position:absolute; top:-40px; right:-30px; width:160px; height:160px; background:rgba(146,202,175,0.4); border-radius:50%; filter:blur(40px); }
+  .auth-hero::after{ content:''; position:absolute; bottom:-40px; left:-30px; width:130px; height:130px; background:rgba(255,192,31,0.25); border-radius:50%; filter:blur(40px); }
+  .hero-logo{ width:52px; height:52px; background:var(--amber); border-radius:15px; display:flex; align-items:center; justify-content:center; color:var(--ink); position:relative; z-index:2; box-shadow:0 8px 20px rgba(0,29,47,0.25); }
+  .hero-rider-tag{ display:inline-flex; align-items:center; gap:5px; margin-top:16px; background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.22); padding:4px 11px; border-radius:999px; font-size:10.5px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:white; position:relative; z-index:2; }
+  .hero-title{ font-family:'Fraunces',serif; font-size:27px; font-weight:500; color:white; margin-top:12px; position:relative; z-index:2; letter-spacing:-0.01em; }
+  .hero-sub{ font-size:13px; color:rgba(255,255,255,0.82); margin-top:5px; position:relative; z-index:2; }
+
+  .body-scroll{ flex:1; overflow-y:auto; padding:24px 24px 28px; }
+  .body-scroll::-webkit-scrollbar{ display:none; }
+
+  .field-label{ font-size:12px; font-weight:600; color:var(--ink); margin-bottom:7px; display:block; }
+  .phone-input-wrap{ display:flex; align-items:center; background:white; border:1.5px solid var(--mist); border-radius:14px; padding:0 14px; height:54px; transition:border-color 0.18s; }
+  .phone-input-wrap.focus{ border-color:var(--forest); }
+  .phone-input-wrap.error{ border-color:var(--danger); }
+  .country-code{ font-size:15px; font-weight:600; color:var(--ink); padding-right:10px; margin-right:10px; border-right:1px solid var(--mist); font-family:'JetBrains Mono',monospace; }
+  .phone-input{ flex:1; border:none; outline:none; font-size:17px; font-weight:500; color:var(--ink); font-family:'JetBrains Mono',monospace; letter-spacing:0.04em; background:transparent; }
+  .phone-input::placeholder{ color:var(--slate); font-weight:400; letter-spacing:0; }
+
+  .cta{ width:100%; height:54px; border:none; border-radius:14px; background:var(--forest); color:white; font-family:'DM Sans',sans-serif; font-size:15.5px; font-weight:700; cursor:pointer; margin-top:22px; transition:all 0.15s; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .cta:active{ transform:scale(0.97); }
+  .cta:disabled{ background:var(--mist); color:var(--slate); cursor:not-allowed; }
+
+  .divider{ display:flex; align-items:center; gap:12px; margin:22px 0; }
+  .divider::before,.divider::after{ content:''; flex:1; height:1px; background:var(--mist); }
+  .divider span{ font-size:11.5px; color:var(--slate); font-weight:500; }
+  .google-btn{ width:100%; height:52px; border:1.5px solid var(--mist); border-radius:14px; background:white; color:var(--ink); font-family:'DM Sans',sans-serif; font-size:14.5px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; transition:all 0.15s; }
+  .google-btn:active{ transform:scale(0.97); }
+
+  .terms{ font-size:11px; color:var(--slate); text-align:center; margin-top:20px; line-height:1.6; }
+  .terms a{ color:var(--forest); font-weight:600; text-decoration:none; }
+
+  /* OTP step */
+  .otp-edit{ display:flex; align-items:center; gap:6px; font-size:13px; color:var(--slate); margin-bottom:22px; }
+  .otp-edit strong{ color:var(--ink); font-family:'JetBrains Mono',monospace; font-weight:700; }
+  .otp-edit button{ color:var(--forest); font-weight:600; font-size:12.5px; background:none; border:none; cursor:pointer; margin-left:4px; }
+  .otp-boxes{ display:flex; gap:11px; justify-content:space-between; margin-bottom:8px; }
+  .otp-box{ width:60px; height:64px; border:1.5px solid var(--mist); border-radius:14px; background:white; font-family:'JetBrains Mono',monospace; font-size:26px; font-weight:700; color:var(--ink); text-align:center; display:flex; align-items:center; justify-content:center; transition:all 0.15s; }
+  .otp-box.filled{ border-color:var(--forest); background:var(--frost); }
+  .otp-box.cursor{ border-color:var(--forest); box-shadow:0 0 0 3px rgba(0,141,103,0.12); }
+  .otp-box.error{ border-color:var(--danger); background:#FEF2F2; color:var(--danger); }
+  .otp-boxes.shake{ animation:shake 0.4s; }
+  @keyframes shake{ 0%,100%{transform:translateX(0);} 20%,60%{transform:translateX(-7px);} 40%,80%{transform:translateX(7px);} }
+  .inline-err{ font-size:12px; color:var(--danger); font-weight:500; margin-top:4px; display:flex; align-items:center; gap:5px; min-height:18px; }
+  .resend-row{ font-size:12.5px; color:var(--slate); margin-top:20px; text-align:center; }
+  .resend-row button{ color:var(--forest); font-weight:700; background:none; border:none; cursor:pointer; font-size:12.5px; }
+  .resend-row button:disabled{ color:var(--slate); cursor:not-allowed; }
+  .resend-row .count{ font-family:'JetBrains Mono',monospace; font-weight:700; color:var(--ink); }
+  .demo-hint{ font-size:11px; color:var(--steel); text-align:center; margin-top:14px; background:var(--frost); border-radius:10px; padding:8px; }
+  .demo-hint strong{ font-family:'JetBrains Mono',monospace; color:var(--forest); }
+
+  /* Lockout / suspended banners */
+  .gate-card{ margin-top:8px; background:white; border:1.5px solid #FECACA; border-radius:18px; padding:24px 20px; text-align:center; }
+  .gate-icon{ width:58px; height:58px; border-radius:16px; display:inline-flex; align-items:center; justify-content:center; margin-bottom:14px; }
+  .gate-title{ font-family:'Fraunces',serif; font-size:20px; font-weight:600; color:var(--ink); margin-bottom:6px; }
+  .gate-sub{ font-size:13px; color:var(--slate); line-height:1.55; }
+  .gate-timer{ font-family:'JetBrains Mono',monospace; font-size:30px; font-weight:700; color:var(--danger); margin:16px 0 4px; }
+
+  .toast{ position:absolute; left:50%; bottom:34px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:white; padding:11px 18px; border-radius:12px; font-size:13px; font-weight:500; z-index:80; opacity:0; transition:all 0.3s; box-shadow:0 10px 30px rgba(0,0,0,0.3); white-space:nowrap; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.warn{ background:var(--gold); color:var(--ink); }
+  .toast.danger{ background:var(--danger); }
+  .toast.success{ background:var(--forest); }
+
+  .prd-card{ max-width:1100px; margin:26px auto 0; background:#1d2024; border:1px solid rgba(255,255,255,0.08); border-left:3px solid var(--amber); border-radius:10px; padding:16px 20px; font-size:12.5px; line-height:1.7; color:rgba(255,255,255,0.7); }
+  .prd-card strong{ color:var(--amber); font-weight:600; }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+
+<!-- DEV TOOLBAR -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Rider · Login &amp; OTP</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint R1 · Screen 2 of 7 · Onboarding &amp; Approval</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>Flow R1</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="phone-empty">📱 Phone entry</button>
+    <button class="scenario-btn" data-scenario="phone-filled">✅ Number entered</button>
+    <button class="scenario-btn" data-scenario="otp-sent">🔢 OTP sent</button>
+    <button class="scenario-btn" data-scenario="otp-correct">🎉 Verified (returning)</button>
+    <button class="scenario-btn" data-scenario="otp-new">🆕 Verified (new rider)</button>
+    <button class="scenario-btn warn" data-scenario="otp-wrong">⚠️ Wrong OTP</button>
+    <button class="scenario-btn danger" data-scenario="lockout">🔒 Lockout (3 fails)</button>
+    <button class="scenario-btn danger" data-scenario="suspended">🚫 Suspended</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<div class="phone-wrap">
+  <div class="phone">
+    <div class="status-bar" style="color:white;">
+      <span>9:41</span>
+      <div class="status-bar-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="white"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="4" width="3" height="8" rx="1"/><rect x="9" y="2" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="white"><path d="M8 2.5c2.1 0 4 .8 5.4 2.1l1.3-1.3C13 1.4 10.6.5 8 .5S3 1.4 1.3 3.3l1.3 1.3C4 3.3 5.9 2.5 8 2.5z" opacity="0.9"/><path d="M8 6c1.1 0 2.1.4 2.8 1.2l1.3-1.3C11 4.7 9.6 4 8 4s-3 .7-4.1 1.9l1.3 1.3C5.9 6.4 6.9 6 8 6z"/><circle cx="8" cy="10" r="1.6"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="1" y="1" width="21" height="10" rx="2.5" stroke="white" stroke-opacity="0.5"/><rect x="2.5" y="2.5" width="16" height="7" rx="1.5" fill="white"/><rect x="23" y="4" width="1.5" height="4" rx="0.75" fill="white" fill-opacity="0.6"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+      <div class="auth-hero">
+        <div class="hero-logo">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M3 13l2-5h8l3 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="16.5" r="2.5" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="16.5" r="2.5" stroke="currentColor" stroke-width="2"/><path d="M9 16.5h6M16 13V8h3l2 4v4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="hero-rider-tag">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.4H22l-6 4.5 2.3 7.1L12 16.6 5.7 21l2.3-7.1-6-4.5h7.6z"/></svg>
+          Rider Partner
+        </div>
+        <div class="hero-title" id="heroTitle">Welcome, partner</div>
+        <div class="hero-sub" id="heroSub">Sign in to start delivering with Turtu</div>
+      </div>
+
+      <div class="body-scroll">
+        <!-- PHONE STEP -->
+        <div id="phoneStep">
+          <label class="field-label">Mobile number</label>
+          <div class="phone-input-wrap" id="phoneWrap">
+            <span class="country-code">+91</span>
+            <input class="phone-input" id="phoneInput" type="tel" maxlength="10" placeholder="98765 43210" readonly>
+          </div>
+          <div class="inline-err" id="phoneErr"></div>
+          <button class="cta" id="continueBtn" disabled>Get OTP</button>
+          <div class="divider"><span>or</span></div>
+          <button class="google-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.3 9.14 5.38 12 5.38z"/></svg>
+            Continue with Google
+          </button>
+          <div class="terms">By continuing you agree to Turtu's <a>Partner Terms</a> &amp; <a>Privacy Policy</a></div>
+        </div>
+
+        <!-- OTP STEP -->
+        <div id="otpStep" class="hidden">
+          <div class="otp-edit">Code sent to <strong>+91 98765 43210</strong> <button data-act="edit">Edit</button></div>
+          <label class="field-label">Enter 4-digit OTP</label>
+          <div class="otp-boxes" id="otpBoxes">
+            <div class="otp-box" data-i="0"></div>
+            <div class="otp-box" data-i="1"></div>
+            <div class="otp-box" data-i="2"></div>
+            <div class="otp-box" data-i="3"></div>
+          </div>
+          <div class="inline-err" id="otpErr"></div>
+          <button class="cta" id="verifyBtn" disabled>Verify &amp; continue</button>
+          <div class="resend-row" id="resendRow">Didn't get it? Resend in <span class="count" id="resendCount">00:30</span></div>
+          <div class="demo-hint">Demo OTP: <strong>1234</strong></div>
+        </div>
+
+        <!-- LOCKOUT GATE -->
+        <div id="lockStep" class="hidden">
+          <div class="gate-card">
+            <div class="gate-icon" style="background:#FEF2F2; color:var(--danger);">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2"/></svg>
+            </div>
+            <div class="gate-title">Too many attempts</div>
+            <div class="gate-sub">You've entered the wrong OTP 3 times. For your security, login is locked. Try again in:</div>
+            <div class="gate-timer" id="lockTimer">10:00</div>
+            <div class="gate-sub">Need help? <a style="color:var(--forest);font-weight:600;">Contact support</a></div>
+          </div>
+        </div>
+
+        <!-- SUSPENDED GATE -->
+        <div id="suspendStep" class="hidden">
+          <div class="gate-card">
+            <div class="gate-icon" style="background:#FEF2F2; color:var(--danger);">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M5.6 5.6l12.8 12.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+            <div class="gate-title">Account suspended</div>
+            <div class="gate-sub">This rider account has been suspended by the Turtu operations team. Please contact your fleet manager or support to resolve this.</div>
+            <button class="cta" style="margin-top:18px;background:var(--ink);">Contact support</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<div class="prd-card">
+  <strong>Rider Login · OTP — alignment:</strong>
+  Mobile + OTP sign-in (demo <strong>1234</strong>) with Google Sign-In · single screen for new &amp; returning riders · OTP <strong>auto-advance</strong> 4 boxes · wrong OTP shake + attempts remaining · resend after <strong>30s</strong> countdown, max 3 · <strong>10-min lockout</strong> after 3 fails · suspended/blocked rider gate · returning → home, new → profile onboarding. PRD Flow R1.
+</div>
+
+<script>
+  const els = {
+    heroTitle:document.getElementById('heroTitle'), heroSub:document.getElementById('heroSub'),
+    phoneStep:document.getElementById('phoneStep'), otpStep:document.getElementById('otpStep'),
+    lockStep:document.getElementById('lockStep'), suspendStep:document.getElementById('suspendStep'),
+    phoneWrap:document.getElementById('phoneWrap'), phoneInput:document.getElementById('phoneInput'),
+    phoneErr:document.getElementById('phoneErr'), continueBtn:document.getElementById('continueBtn'),
+    otpBoxes:document.getElementById('otpBoxes'), otpErr:document.getElementById('otpErr'),
+    verifyBtn:document.getElementById('verifyBtn'), resendRow:document.getElementById('resendRow'),
+    resendCount:document.getElementById('resendCount'), lockTimer:document.getElementById('lockTimer'),
+    toast:document.getElementById('toast')
+  };
+  const boxes = [...els.otpBoxes.querySelectorAll('.otp-box')];
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const replayBtn = document.getElementById('replayBtn');
+  let seq = [], toastTimer=null, resendInt=null, lockInt=null;
+
+  function showToast(msg,type='default'){ els.toast.textContent=msg; els.toast.className='toast '+(type==='default'?'':type); void els.toast.offsetWidth; els.toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>els.toast.classList.remove('show'),2400); }
+  function clearSeq(){ seq.forEach(t=>clearTimeout(t)); seq=[]; clearInterval(resendInt); clearInterval(lockInt); }
+
+  function fillOtp(code, opts={}){
+    boxes.forEach((b,i)=>{ b.className='otp-box'; b.textContent=''; });
+    code.split('').forEach((d,i)=>{
+      seq.push(setTimeout(()=>{
+        boxes[i].textContent=d;
+        boxes[i].classList.add(opts.error?'error':'filled');
+        if(i<3 && !opts.error) boxes[i+1].classList.add('cursor');
+        if(i===3){ els.verifyBtn.disabled=false; els.verifyBtn.style.background = opts.error? 'var(--mist)':'var(--forest)'; els.verifyBtn.style.color = opts.error?'var(--slate)':'white'; }
+      }, 280*(i+1)));
+    });
+  }
+
+  function startResend(){
+    let t=30; els.resendCount.textContent='00:'+String(t).padStart(2,'0');
+    els.resendRow.innerHTML='Didn\u2019t get it? Resend in <span class="count" id="rc">00:'+String(t).padStart(2,'0')+'</span>';
+    const rc=document.getElementById('rc');
+    resendInt=setInterval(()=>{ t--; if(t<=0){ clearInterval(resendInt); els.resendRow.innerHTML='Didn\u2019t get it? <button id="resendBtn">Resend OTP</button> · 3 left'; document.getElementById('resendBtn').onclick=()=>{ showToast('OTP resent','success'); startResend(); }; } else { rc.textContent='00:'+String(t).padStart(2,'0'); } },1000);
+  }
+
+  function startLock(){
+    let t=600; const upd=()=>{ const m=Math.floor(t/60),s=t%60; els.lockTimer.textContent=m+':'+String(s).padStart(2,'0'); };
+    upd(); lockInt=setInterval(()=>{ t--; if(t<=0){ clearInterval(lockInt); } upd(); },1000);
+  }
+
+  function reset(){
+    clearSeq();
+    [els.phoneStep,els.otpStep,els.lockStep,els.suspendStep].forEach(s=>s.classList.add('hidden'));
+    boxes.forEach(b=>{ b.className='otp-box'; b.textContent=''; });
+    els.phoneInput.value=''; els.phoneWrap.classList.remove('focus','error');
+    els.phoneErr.textContent=''; els.otpErr.textContent='';
+    els.continueBtn.disabled=true; els.verifyBtn.disabled=true;
+    els.verifyBtn.style.background='var(--mist)'; els.verifyBtn.style.color='var(--slate)';
+    els.continueBtn.textContent='Get OTP';
+  }
+
+  function runScenario(s){
+    reset();
+    if(s==='phone-empty'){
+      els.phoneStep.classList.remove('hidden');
+      els.heroTitle.textContent='Welcome, partner'; els.heroSub.textContent='Sign in to start delivering with Turtu';
+      seq.push(setTimeout(()=>els.phoneWrap.classList.add('focus'),400));
+    }
+    else if(s==='phone-filled'){
+      els.phoneStep.classList.remove('hidden');
+      els.phoneWrap.classList.add('focus');
+      let n='9876543210', i=0;
+      const typeInt=setInterval(()=>{ els.phoneInput.value=n.slice(0,++i); if(i>=10){ clearInterval(typeInt); els.continueBtn.disabled=false; } },90);
+      seq.push(setTimeout(()=>{},1200));
+    }
+    else if(s==='otp-sent'){
+      els.otpStep.classList.remove('hidden');
+      els.heroTitle.textContent='Verify your number'; els.heroSub.textContent='We sent a 4-digit code to your phone';
+      boxes[0].classList.add('cursor');
+      startResend();
+      seq.push(setTimeout(()=>showToast('OTP sent to +91 98765 43210','success'),300));
+    }
+    else if(s==='otp-correct'){
+      els.otpStep.classList.remove('hidden');
+      els.heroTitle.textContent='Verify your number'; els.heroSub.textContent='We sent a 4-digit code to your phone';
+      startResend(); fillOtp('1234');
+      seq.push(setTimeout(()=>{ showToast('Verified! Welcome back, Suresh','success'); els.heroSub.textContent='Routing to Duty Home →'; },1500));
+    }
+    else if(s==='otp-new'){
+      els.otpStep.classList.remove('hidden');
+      els.heroTitle.textContent='Verify your number'; els.heroSub.textContent='We sent a 4-digit code to your phone';
+      startResend(); fillOtp('1234');
+      seq.push(setTimeout(()=>{ showToast('New rider — let\u2019s set up your profile','success'); els.heroSub.textContent='Routing to profile setup →'; },1500));
+    }
+    else if(s==='otp-wrong'){
+      els.otpStep.classList.remove('hidden');
+      els.heroTitle.textContent='Verify your number'; els.heroSub.textContent='We sent a 4-digit code to your phone';
+      startResend(); fillOtp('9999',{error:true});
+      seq.push(setTimeout(()=>{ els.otpBoxes.classList.add('shake'); els.otpErr.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Incorrect OTP. 2 attempts remaining.'; showToast('Incorrect OTP','danger'); },1500));
+      seq.push(setTimeout(()=>els.otpBoxes.classList.remove('shake'),1900));
+    }
+    else if(s==='lockout'){
+      els.lockStep.classList.remove('hidden');
+      els.heroTitle.textContent='Login locked'; els.heroSub.textContent='Too many incorrect attempts';
+      startLock();
+      seq.push(setTimeout(()=>showToast('Locked for 10 minutes','danger'),300));
+    }
+    else if(s==='suspended'){
+      els.suspendStep.classList.remove('hidden');
+      els.heroTitle.textContent='Account issue'; els.heroSub.textContent='We couldn\u2019t sign you in';
+      seq.push(setTimeout(()=>showToast('This account has been suspended','danger'),300));
+    }
+  }
+
+  // edit / interactive
+  document.querySelector('[data-act="edit"]').addEventListener('click',()=>{
+    document.querySelector('.scenario-btn[data-scenario="phone-empty"]').click();
+  });
+
+  scenarioBtns.forEach(btn=>btn.addEventListener('click',()=>{ scenarioBtns.forEach(b=>b.classList.remove('active')); btn.classList.add('active'); runScenario(btn.dataset.scenario); }));
+  replayBtn.addEventListener('click',()=>{ const a=document.querySelector('.scenario-btn.active'); runScenario(a.dataset.scenario); });
+
+  runScenario('phone-empty');
+</script>
+</body>
+</html>

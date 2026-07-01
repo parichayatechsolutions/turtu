@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S07 — Loyalty Tier</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+    --bronze: #C9A87C;
+    --bronze-dark: #8B7355;
+    --silver: #B8C0CC;
+    --silver-dark: #7B8694;
+    --platinum: #E0E0E0;
+    --platinum-dark: #888;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 22px 0 28px; z-index: 101;
+    font-size: 14px; font-weight: 600; color: white;
+    text-shadow: 0 1px 4px rgba(0,29,47,0.4);
+    pointer-events: none;
+  }
+  .status-bar.dark { color: var(--ink); text-shadow: none; }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* ── Hero (gold gradient with crown halo) ── */
+  .hero {
+    background: linear-gradient(160deg, var(--gold) 0%, #B17800 60%, #8B5A00 100%);
+    padding: 47px 16px 90px;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+    z-index: 1;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -60px; left: 50%;
+    transform: translateX(-50%);
+    width: 280px; height: 280px;
+    background: radial-gradient(circle, rgba(255,255,255,0.30) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: 60%; right: -40px;
+    width: 120px; height: 120px;
+    background: rgba(255,192,31,0.30);
+    border-radius: 50%;
+    filter: blur(40px);
+  }
+
+  /* Sparkle decorations */
+  .sparkle {
+    position: absolute;
+    color: rgba(255,255,255,0.6);
+    font-size: 14px;
+    animation: sparkleFade 3s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .sparkle.s1 { top: 18%; left: 12%; font-size: 12px; animation-delay: 0s; }
+  .sparkle.s2 { top: 35%; right: 15%; font-size: 16px; animation-delay: 0.7s; }
+  .sparkle.s3 { top: 60%; left: 20%; font-size: 10px; animation-delay: 1.4s; }
+  .sparkle.s4 { top: 25%; right: 30%; font-size: 11px; animation-delay: 2.1s; }
+  @keyframes sparkleFade {
+    0%, 100% { opacity: 0; transform: scale(0.6); }
+    50% { opacity: 1; transform: scale(1.2); }
+  }
+
+  .hero-top-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 12px;
+    position: relative; z-index: 3;
+  }
+  .hero-back-btn {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.18);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.20);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: white;
+    flex-shrink: 0;
+  }
+  .hero-back-btn:active { transform: scale(0.94); }
+  .hero-title-text {
+    flex: 1;
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: white;
+    letter-spacing: -0.01em;
+    opacity: 0.95;
+  }
+  .hero-share-btn {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.18);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.20);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  /* Tier badge centerpiece */
+  .tier-badge-wrap {
+    text-align: center;
+    position: relative; z-index: 3;
+    margin-bottom: 14px;
+  }
+  .tier-medal {
+    width: 110px; height: 110px;
+    margin: 0 auto;
+    position: relative;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .tier-medal::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, rgba(255,255,255,0.5), rgba(255,255,255,0.1), rgba(255,255,255,0.5));
+    animation: medalSpin 8s linear infinite;
+    z-index: 0;
+  }
+  @keyframes medalSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .tier-medal-inner {
+    width: 110px; height: 110px;
+    background: radial-gradient(circle at 30% 30%, #FFE9A8, var(--gold) 50%, #8B5A00);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 28px rgba(139,90,0,0.50), inset 0 -4px 12px rgba(139,90,0,0.40), inset 0 4px 12px rgba(255,255,255,0.40);
+    position: relative;
+    z-index: 2;
+    color: #4F3000;
+    font-size: 60px;
+    font-family: 'Fraunces', serif;
+  }
+  .tier-medal-ribbon {
+    position: absolute;
+    bottom: -4px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--amber);
+    border-radius: 100px;
+    padding: 4px 12px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    box-shadow: 0 4px 10px rgba(0,29,47,0.30);
+    z-index: 3;
+    white-space: nowrap;
+  }
+  .hero-member-name {
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 500;
+    color: white;
+    letter-spacing: -0.02em;
+    margin-top: 22px;
+    line-height: 1.1;
+    text-shadow: 0 2px 12px rgba(139,90,0,0.30);
+  }
+  .hero-since {
+    font-size: 11px;
+    color: rgba(255,255,255,0.85);
+    margin-top: 4px;
+    font-weight: 600;
+  }
+  .hero-since strong { color: white; font-weight: 700; }
+
+  /* Stats below medal */
+  .hero-stats {
+    display: flex; justify-content: center;
+    gap: 24px;
+    margin-top: 14px;
+    position: relative; z-index: 3;
+  }
+  .hero-stat {
+    text-align: center;
+  }
+  .hero-stat-num {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: white;
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  .hero-stat-label {
+    font-size: 10px;
+    color: rgba(255,255,255,0.85);
+    margin-top: 3px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .hero-stat-divider {
+    width: 1px;
+    background: rgba(255,255,255,0.30);
+  }
+
+  /* Body */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 0 0 32px;
+    position: relative;
+    z-index: 6;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── Progress ladder card (overlaps hero) ── */
+  .progress-card {
+    margin: -50px 16px 14px;
+    background: white;
+    border-radius: 16px;
+    padding: 16px 14px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.10);
+    position: relative;
+    z-index: 5;
+  }
+  .progress-headline-row {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .progress-headline {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .progress-headline em {
+    font-style: italic;
+    color: var(--gold);
+    font-weight: 600;
+  }
+  .progress-eta {
+    font-size: 10px;
+    color: var(--slate);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .progress-eta strong { color: var(--gold); font-weight: 700; }
+
+  /* Tier ladder */
+  .tier-ladder {
+    position: relative;
+    padding: 0 4px 4px;
+  }
+  .tier-track {
+    position: absolute;
+    top: 11px;
+    left: 16px; right: 16px;
+    height: 4px;
+    background: var(--mist);
+    border-radius: 100px;
+  }
+  .tier-track-fill {
+    position: absolute;
+    top: 0; left: 0;
+    height: 100%;
+    background: linear-gradient(90deg, var(--bronze), var(--silver-dark), var(--gold));
+    border-radius: 100px;
+    width: 67%; /* 2/3 — Bronze + Silver + Gold midpoint */
+    transition: width 0.5s ease;
+  }
+  .tier-stops {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    position: relative;
+    z-index: 2;
+  }
+  .tier-stop {
+    text-align: center;
+  }
+  .tier-stop-dot {
+    width: 24px; height: 24px;
+    background: white;
+    border: 3px solid var(--mist);
+    border-radius: 50%;
+    margin: 0 auto;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+  }
+  .tier-stop.done .tier-stop-dot {
+    background: var(--bronze);
+    border-color: var(--bronze);
+    color: white;
+  }
+  .tier-stop.silver-done .tier-stop-dot {
+    background: var(--silver-dark);
+    border-color: var(--silver-dark);
+    color: white;
+  }
+  .tier-stop.current .tier-stop-dot {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: white;
+    transform: scale(1.25);
+    box-shadow: 0 0 0 4px rgba(255,192,31,0.30), 0 4px 10px rgba(222,152,13,0.40);
+    animation: currentPulse 2s ease-in-out infinite;
+  }
+  @keyframes currentPulse {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(255,192,31,0.30), 0 4px 10px rgba(222,152,13,0.40); }
+    50% { box-shadow: 0 0 0 7px rgba(255,192,31,0.10), 0 4px 14px rgba(222,152,13,0.55); }
+  }
+  .tier-stop-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--slate);
+    margin-top: 5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .tier-stop.done .tier-stop-label,
+  .tier-stop.silver-done .tier-stop-label,
+  .tier-stop.current .tier-stop-label { color: var(--ink); }
+  .tier-stop.current .tier-stop-label { color: var(--gold); }
+  .tier-stop-orders {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--slate);
+    margin-top: 1px;
+    font-weight: 600;
+  }
+
+  /* Section title */
+  .section-title {
+    font-size: 10.5px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin: 4px 16px 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .section-title-action {
+    background: transparent;
+    border: none;
+    color: var(--forest);
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .section-title-action:hover { background: var(--frost); }
+
+  /* ── Perks card ── */
+  .perks-card {
+    margin: 0 16px 12px;
+    background: white;
+    border-radius: 16px;
+    padding: 8px 0;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .perk-row {
+    padding: 11px 14px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .perk-row + .perk-row {
+    border-top: 1px solid var(--mist);
+  }
+  .perk-row:hover { background: var(--paper); }
+  .perk-row:active { transform: scale(0.99); }
+  .perk-icon {
+    width: 36px; height: 36px;
+    border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 18px;
+  }
+  .perk-icon.unlocked {
+    background: linear-gradient(135deg, var(--amber), var(--gold));
+    color: var(--ink);
+  }
+  .perk-icon.locked {
+    background: var(--paper);
+    color: var(--mist);
+    border: 1.5px dashed var(--mist);
+  }
+  .perk-info { flex: 1; min-width: 0; }
+  .perk-name-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 2px;
+  }
+  .perk-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .perk-name.locked { color: var(--slate); }
+  .perk-tag {
+    background: var(--frost);
+    color: var(--pine);
+    border-radius: 4px;
+    padding: 2px 5px;
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .perk-tag.platinum {
+    background: linear-gradient(135deg, #E0E0E0, #888);
+    color: white;
+  }
+  .perk-desc {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.4;
+  }
+  .perk-desc strong { color: var(--ink); font-weight: 700; }
+  .perk-check {
+    color: var(--forest);
+    flex-shrink: 0;
+  }
+  .perk-lock {
+    color: var(--slate);
+    flex-shrink: 0;
+  }
+
+  /* ── Next tier card ── */
+  .next-tier-card {
+    margin: 0 16px 14px;
+    background: linear-gradient(135deg, var(--ink) 0%, #002B47 100%);
+    color: white;
+    border-radius: 16px;
+    padding: 14px;
+    cursor: pointer;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 4px 14px rgba(0,29,47,0.18);
+  }
+  .next-tier-card::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 130px; height: 130px;
+    background: rgba(224,224,224,0.18);
+    border-radius: 50%;
+    filter: blur(35px);
+  }
+  .next-tier-card:active { transform: scale(0.99); }
+  .ntc-row {
+    display: flex; align-items: center; gap: 14px;
+    z-index: 2; position: relative;
+  }
+  .ntc-medal {
+    width: 50px; height: 50px;
+    background: radial-gradient(circle at 30% 30%, #F5F5F5, var(--platinum) 50%, var(--platinum-dark));
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 28px;
+    color: var(--ink);
+    box-shadow: 0 4px 14px rgba(160,160,160,0.40), inset 0 -2px 6px rgba(0,0,0,0.20), inset 0 2px 6px rgba(255,255,255,0.50);
+  }
+  .ntc-info { flex: 1; min-width: 0; }
+  .ntc-tag {
+    background: var(--platinum);
+    color: var(--ink);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    display: inline-block;
+    margin-bottom: 3px;
+  }
+  .ntc-title {
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: white;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .ntc-title em {
+    color: var(--platinum);
+    font-style: italic;
+    font-weight: 600;
+  }
+  .ntc-sub {
+    font-size: 10.5px;
+    color: rgba(255,255,255,0.70);
+    margin-top: 2px;
+  }
+  .ntc-arrow {
+    color: var(--platinum);
+    flex-shrink: 0;
+    z-index: 2; position: relative;
+  }
+  .ntc-progress-row {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,0.15);
+    z-index: 2; position: relative;
+  }
+  .ntc-progress {
+    background: rgba(255,255,255,0.18);
+    height: 6px;
+    border-radius: 100px;
+    overflow: hidden;
+  }
+  .ntc-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--platinum), white);
+    width: 44%; /* 22/50 of Gold tier */
+    border-radius: 100px;
+  }
+  .ntc-progress-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--platinum);
+    margin-top: 4px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  /* ── Plus banner ── */
+  .plus-banner {
+    margin: 0 16px 14px;
+    background: linear-gradient(135deg, #6E5BC5 0%, #4A3B95 100%);
+    color: white;
+    border-radius: 16px;
+    padding: 14px;
+    cursor: pointer;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 4px 14px rgba(110,91,197,0.30);
+  }
+  .plus-banner::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 140px; height: 140px;
+    background: rgba(255,192,31,0.22);
+    border-radius: 50%;
+    filter: blur(40px);
+  }
+  .plus-banner::after {
+    content: '';
+    position: absolute;
+    bottom: -40px; left: -20px;
+    width: 100px; height: 100px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 50%;
+    filter: blur(35px);
+  }
+  .plus-banner:active { transform: scale(0.99); }
+  .plus-row {
+    display: flex; align-items: center; gap: 14px;
+    z-index: 2; position: relative;
+  }
+  .plus-icon {
+    width: 50px; height: 50px;
+    background: var(--amber);
+    color: var(--ink);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(255,192,31,0.40);
+  }
+  .plus-info { flex: 1; min-width: 0; }
+  .plus-tag {
+    background: var(--amber);
+    color: var(--ink);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    display: inline-block;
+    margin-bottom: 3px;
+  }
+  .plus-title {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: white;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+  }
+  .plus-title em { color: var(--amber); font-style: italic; font-weight: 600; }
+  .plus-sub {
+    font-size: 11px;
+    color: rgba(255,255,255,0.85);
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+  .plus-sub strong { color: white; font-weight: 700; }
+  .plus-cta {
+    background: var(--amber);
+    color: var(--ink);
+    border: none;
+    border-radius: 100px;
+    padding: 8px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+    z-index: 2; position: relative;
+    box-shadow: 0 4px 12px rgba(255,192,31,0.30);
+  }
+  .plus-cta:active { transform: scale(0.96); }
+
+  /* Journey card */
+  .journey-card {
+    margin: 0 16px 14px;
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .journey-card:hover { box-shadow: 0 4px 12px rgba(0,29,47,0.08); }
+  .journey-card:active { transform: scale(0.99); }
+  .journey-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 8px;
+  }
+  .journey-row:last-child { margin-bottom: 0; }
+  .journey-title-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 10px;
+  }
+  .journey-title {
+    flex: 1;
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .journey-arrow { color: var(--slate); }
+  .journey-mini {
+    display: flex; gap: 12px;
+    align-items: center;
+  }
+  .journey-step {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center;
+    text-align: center;
+    position: relative;
+  }
+  .journey-step-icon {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    box-shadow: 0 2px 6px rgba(0,29,47,0.10);
+  }
+  .journey-step-icon.bronze { background: linear-gradient(135deg, var(--bronze), var(--bronze-dark)); }
+  .journey-step-icon.silver { background: linear-gradient(135deg, var(--silver), var(--silver-dark)); }
+  .journey-step-icon.gold { background: linear-gradient(135deg, var(--amber), var(--gold)); }
+  .journey-step-name {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-top: 4px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .journey-step-date {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8.5px;
+    color: var(--slate);
+    margin-top: 1px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .journey-connector {
+    flex-shrink: 0;
+    width: 14px;
+    height: 2px;
+    background: var(--mist);
+    margin-top: -16px;
+  }
+
+  /* Footer card */
+  .footer-card {
+    margin: 0 16px;
+    background: white;
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .footer-link {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 4px;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
+  .footer-link + .footer-link {
+    border-top: 1px solid var(--mist);
+    margin-top: 4px;
+    padding-top: 12px;
+  }
+  .footer-link:hover { background: var(--paper); }
+  .footer-link svg { color: var(--steel); flex-shrink: 0; }
+  .footer-link-text { flex: 1; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  .footer-link-arrow { color: var(--slate); }
+
+  /* ── Sheets / modals ── */
+  .sheet-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+  }
+  .sheet-overlay.active { display: block; animation: scrimIn 250ms ease-out; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 41;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+    max-height: 88%;
+    overflow-y: auto;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .sheet.active { transform: translateY(0); }
+  .sheet::-webkit-scrollbar { display: none; }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+  .sheet-content { padding: 14px 20px 24px; }
+  .sheet-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .sheet-title-wrap { flex: 1; }
+  .sheet-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .sheet-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .sheet-sub strong { color: var(--gold); font-weight: 700; }
+  .sheet-close-btn {
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+  }
+
+  /* Next-tier full sheet */
+  .nt-hero-card {
+    margin-bottom: 14px;
+    background: linear-gradient(135deg, #F5F5F5, var(--platinum));
+    color: var(--ink);
+    border-radius: 16px;
+    padding: 18px 14px;
+    text-align: center;
+    box-shadow: 0 8px 20px rgba(160,160,160,0.30);
+  }
+  .nt-hero-medal {
+    width: 70px; height: 70px;
+    background: radial-gradient(circle at 30% 30%, white, var(--platinum) 50%, var(--platinum-dark));
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 38px;
+    box-shadow: 0 6px 18px rgba(160,160,160,0.40), inset 0 -3px 8px rgba(0,0,0,0.20);
+    margin-bottom: 8px;
+  }
+  .nt-hero-name {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .nt-hero-orders {
+    font-size: 11px;
+    color: var(--ink);
+    opacity: 0.65;
+    margin-top: 4px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .nt-hero-orders strong { opacity: 1; font-weight: 700; }
+
+  /* Plus subscription sheet */
+  .plus-feature-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0;
+  }
+  .plus-feature-row + .plus-feature-row {
+    border-top: 1px solid var(--mist);
+  }
+  .plus-feature-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #6E5BC5, #4A3B95);
+    color: white;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .plus-feature-text { flex: 1; }
+  .plus-feature-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .plus-feature-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+  .plus-price-card {
+    background: var(--paper);
+    border: 1.5px solid var(--mist);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+  .plus-price-num {
+    font-family: 'Fraunces', serif;
+    font-size: 36px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .plus-price-num em {
+    font-size: 18px;
+    color: var(--slate);
+    font-weight: 500;
+    font-style: normal;
+  }
+  .plus-price-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 4px;
+    font-weight: 700;
+  }
+  .plus-trial-pill {
+    display: inline-block;
+    background: var(--frost);
+    color: var(--pine);
+    border-radius: 100px;
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin-top: 8px;
+  }
+
+  /* Locked perk modal */
+  .modal-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.65);
+    backdrop-filter: blur(4px);
+    z-index: 60;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.active { display: flex; animation: scrimIn 250ms ease-out; }
+  .modal {
+    background: white;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 320px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,29,47,0.30);
+    animation: modalIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-content { padding: 22px; }
+  .modal-icon-center { display: flex; justify-content: center; }
+  .modal-icon-wrap {
+    width: 70px; height: 70px;
+    background: radial-gradient(circle at 30% 30%, white, var(--platinum) 50%, var(--platinum-dark));
+    color: var(--ink);
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px;
+    font-size: 36px;
+    box-shadow: 0 6px 18px rgba(160,160,160,0.40);
+  }
+  .modal-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    text-align: center;
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .modal-sub {
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.5;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .modal-sub strong { color: var(--ink); font-weight: 700; }
+  .modal-sub em {
+    font-style: normal;
+    color: var(--gold);
+    font-weight: 700;
+  }
+  .modal-actions { display: flex; gap: 8px; }
+  .modal-btn {
+    flex: 1;
+    height: 44px;
+    border: none;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .modal-btn:active { transform: scale(0.97); }
+  .modal-btn.cancel { background: var(--paper); color: var(--ink); }
+  .modal-btn.confirm {
+    background: var(--ink);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.20);
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .modal-btn.purple {
+    background: linear-gradient(135deg, #6E5BC5, #4A3B95);
+    color: white;
+    box-shadow: 0 4px 12px rgba(110,91,197,0.30);
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Loyalty Tier (Gold member)</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 7 · Screen 45 of 47 · Growth Features</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.8.4</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">🥇 Default View</button>
+    <button class="scenario-btn" data-scenario="perks">🎁 My Perks</button>
+    <button class="scenario-btn" data-scenario="next-tier">💎 Next Tier</button>
+    <button class="scenario-btn" data-scenario="journey">📊 Tier Journey</button>
+    <button class="scenario-btn warn" data-scenario="plus">⭐ Plus Sub</button>
+    <button class="scenario-btn" data-scenario="locked">🔒 Locked Perk</button>
+    <button class="scenario-btn" data-scenario="rules">⚠️ Tier Rules</button>
+    <button class="scenario-btn" data-scenario="upgrade">🚀 Order to Upgrade</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar" id="statusBar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- ═══ Hero (gold gradient) ═══ -->
+      <div class="hero">
+        <div class="sparkle s1">✦</div>
+        <div class="sparkle s2">✧</div>
+        <div class="sparkle s3">✦</div>
+        <div class="sparkle s4">✧</div>
+
+        <div class="hero-top-row">
+          <div class="hero-back-btn" id="backBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </div>
+          <div class="hero-title-text">Loyalty status</div>
+          <div class="hero-share-btn" id="shareBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"/>
+              <circle cx="6" cy="12" r="3"/>
+              <circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Tier medal -->
+        <div class="tier-badge-wrap">
+          <div class="tier-medal">
+            <div class="tier-medal-inner">🥇</div>
+            <div class="tier-medal-ribbon">GOLD MEMBER</div>
+          </div>
+          <div class="hero-member-name">Arjun S.</div>
+          <div class="hero-since">Member since <strong>Jan 2024</strong> · ID <strong>LB-839224</strong></div>
+        </div>
+
+        <!-- Stats row -->
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <div class="hero-stat-num">47</div>
+            <div class="hero-stat-label">ORDERS</div>
+          </div>
+          <div class="hero-stat-divider"></div>
+          <div class="hero-stat">
+            <div class="hero-stat-num">₹342</div>
+            <div class="hero-stat-label">SAVED</div>
+          </div>
+          <div class="hero-stat-divider"></div>
+          <div class="hero-stat">
+            <div class="hero-stat-num">1.5×</div>
+            <div class="hero-stat-label">COIN BOOST</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Progress ladder card (overlap hero) -->
+        <div class="progress-card">
+          <div class="progress-headline-row">
+            <div class="progress-headline"><em>28 orders</em> to Platinum</div>
+            <div class="progress-eta"><strong>~3 MO</strong> AT YOUR PACE</div>
+          </div>
+
+          <div class="tier-ladder">
+            <div class="tier-track">
+              <div class="tier-track-fill" id="trackFill"></div>
+            </div>
+            <div class="tier-stops">
+              <div class="tier-stop done">
+                <div class="tier-stop-dot">🥉</div>
+                <div class="tier-stop-label">Bronze</div>
+                <div class="tier-stop-orders">0+</div>
+              </div>
+              <div class="tier-stop silver-done">
+                <div class="tier-stop-dot">🥈</div>
+                <div class="tier-stop-label">Silver</div>
+                <div class="tier-stop-orders">10+</div>
+              </div>
+              <div class="tier-stop current">
+                <div class="tier-stop-dot">🥇</div>
+                <div class="tier-stop-label">Gold</div>
+                <div class="tier-stop-orders">25+</div>
+              </div>
+              <div class="tier-stop">
+                <div class="tier-stop-dot">💎</div>
+                <div class="tier-stop-label">Platinum</div>
+                <div class="tier-stop-orders">75+</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Your perks -->
+        <div class="section-title">
+          <span>Your Gold perks</span>
+          <button class="section-title-action" id="perksAction">5 ACTIVE</button>
+        </div>
+        <div class="perks-card" id="perksCard">
+
+          <div class="perk-row" data-perk="boost">
+            <div class="perk-icon unlocked">⚡</div>
+            <div class="perk-info">
+              <div class="perk-name-row">
+                <div class="perk-name">1.5× LocalCoins boost</div>
+                <div class="perk-tag">ACTIVE</div>
+              </div>
+              <div class="perk-desc">Earn <strong>7.5 coins per ₹100</strong> spent · upgraded from Silver's 6.25</div>
+            </div>
+            <svg class="perk-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+
+          <div class="perk-row" data-perk="delivery">
+            <div class="perk-icon unlocked">🚚</div>
+            <div class="perk-info">
+              <div class="perk-name-row">
+                <div class="perk-name">Free delivery on ₹299+</div>
+                <div class="perk-tag">ACTIVE</div>
+              </div>
+              <div class="perk-desc">Down from ₹399 at Silver · saved <strong>₹290</strong> this month</div>
+            </div>
+            <svg class="perk-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+
+          <div class="perk-row" data-perk="early">
+            <div class="perk-icon unlocked">⏰</div>
+            <div class="perk-info">
+              <div class="perk-name-row">
+                <div class="perk-name">Early access to offers</div>
+                <div class="perk-tag">ACTIVE</div>
+              </div>
+              <div class="perk-desc"><strong>24-hour head start</strong> on flash sales and new restaurants</div>
+            </div>
+            <svg class="perk-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+
+          <div class="perk-row" data-perk="agent">
+            <div class="perk-icon unlocked">💬</div>
+            <div class="perk-info">
+              <div class="perk-name-row">
+                <div class="perk-name">Dedicated chat agent</div>
+                <div class="perk-tag">ACTIVE</div>
+              </div>
+              <div class="perk-desc">Skip the queue · <strong>Priya</strong> handles your tickets in &lt;2 min</div>
+            </div>
+            <svg class="perk-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+
+          <div class="perk-row" data-perk="birthday">
+            <div class="perk-icon unlocked">🎂</div>
+            <div class="perk-info">
+              <div class="perk-name-row">
+                <div class="perk-name">Birthday treat</div>
+                <div class="perk-tag">ACTIVE</div>
+              </div>
+              <div class="perk-desc"><strong>₹150 off</strong> in your birthday month · auto-applied</div>
+            </div>
+            <svg class="perk-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+
+          <div class="perk-row" data-perk="locked-unlimited" data-locked="true">
+            <div class="perk-icon locked">🚀</div>
+            <div class="perk-info">
+              <div class="perk-name-row">
+                <div class="perk-name locked">Unlimited free delivery</div>
+                <div class="perk-tag platinum">PLATINUM</div>
+              </div>
+              <div class="perk-desc">No minimum order · all verticals · unlock at <strong>75 orders</strong></div>
+            </div>
+            <svg class="perk-lock" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2"/>
+              <path d="M7 11V7a5 5 0 0110 0v4"/>
+            </svg>
+          </div>
+
+          <div class="perk-row" data-perk="locked-whiteglove" data-locked="true">
+            <div class="perk-icon locked">👑</div>
+            <div class="perk-info">
+              <div class="perk-name-row">
+                <div class="perk-name locked">White-glove support</div>
+                <div class="perk-tag platinum">PLATINUM</div>
+              </div>
+              <div class="perk-desc">24/7 priority phone line · personalised concierge</div>
+            </div>
+            <svg class="perk-lock" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2"/>
+              <path d="M7 11V7a5 5 0 0110 0v4"/>
+            </svg>
+          </div>
+
+        </div>
+
+        <!-- Next tier preview -->
+        <div class="section-title">
+          <span>Coming up</span>
+        </div>
+        <div class="next-tier-card" id="nextTierCard">
+          <div class="ntc-row">
+            <div class="ntc-medal">💎</div>
+            <div class="ntc-info">
+              <div class="ntc-tag">PLATINUM</div>
+              <div class="ntc-title">Unlock <em>2× coins</em> + concierge</div>
+              <div class="ntc-sub">5 exclusive perks await</div>
+            </div>
+            <svg class="ntc-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+          <div class="ntc-progress-row">
+            <div class="ntc-progress">
+              <div class="ntc-progress-fill" id="ntcFill"></div>
+            </div>
+            <div class="ntc-progress-text">22 OF 50 ORDERS · 28 TO GO</div>
+          </div>
+        </div>
+
+        <!-- Plus banner -->
+        <div class="section-title">
+          <span>Or skip the wait</span>
+        </div>
+        <div class="plus-banner" id="plusBanner">
+          <div class="plus-row">
+            <div class="plus-icon">+</div>
+            <div class="plus-info">
+              <div class="plus-tag">SUBSCRIPTION</div>
+              <div class="plus-title">LocalBites <em>Plus</em></div>
+              <div class="plus-sub">Get all <strong>Platinum perks</strong> instantly · ₹99/month</div>
+            </div>
+            <button class="plus-cta" id="plusCta">Try free</button>
+          </div>
+        </div>
+
+        <!-- Tier journey -->
+        <div class="section-title">
+          <span>Your journey</span>
+        </div>
+        <div class="journey-card" id="journeyCard">
+          <div class="journey-title-row">
+            <div class="journey-title">3 tiers in 16 months</div>
+            <svg class="journey-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+          <div class="journey-mini">
+            <div class="journey-step">
+              <div class="journey-step-icon bronze">🥉</div>
+              <div class="journey-step-name">Bronze</div>
+              <div class="journey-step-date">JAN 2024</div>
+            </div>
+            <div class="journey-connector"></div>
+            <div class="journey-step">
+              <div class="journey-step-icon silver">🥈</div>
+              <div class="journey-step-name">Silver</div>
+              <div class="journey-step-date">JUN 2024</div>
+            </div>
+            <div class="journey-connector"></div>
+            <div class="journey-step">
+              <div class="journey-step-icon gold">🥇</div>
+              <div class="journey-step-name">Gold</div>
+              <div class="journey-step-date">DEC 2024</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer-card">
+          <div class="footer-link" id="rulesLink">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <div class="footer-link-text">How tier rules work</div>
+            <svg class="footer-link-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+          <div class="footer-link" id="orderLink">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+            <div class="footer-link-text">Order to climb tiers faster</div>
+            <svg class="footer-link-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ═══ Next-tier full sheet ═══ -->
+      <div class="sheet-overlay" id="ntOverlay"></div>
+      <div class="sheet" id="ntSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <div class="sheet-title">Platinum awaits</div>
+              <div class="sheet-sub"><strong>28 more orders</strong> to unlock</div>
+            </div>
+            <button class="sheet-close-btn" data-close="nt">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="nt-hero-card">
+            <div class="nt-hero-medal">💎</div>
+            <div class="nt-hero-name">Platinum tier</div>
+            <div class="nt-hero-orders">UNLOCKS AT <strong>75 ORDERS</strong> · 28 TO GO</div>
+          </div>
+
+          <div class="perks-card" style="margin: 0; box-shadow: none; padding: 0;">
+            <div class="perk-row">
+              <div class="perk-icon unlocked" style="background: linear-gradient(135deg, var(--platinum), var(--platinum-dark)); color: var(--ink);">⚡</div>
+              <div class="perk-info">
+                <div class="perk-name-row">
+                  <div class="perk-name">2× LocalCoins boost</div>
+                </div>
+                <div class="perk-desc"><strong>10 coins per ₹100</strong> spent · double Bronze rate</div>
+              </div>
+            </div>
+            <div class="perk-row">
+              <div class="perk-icon unlocked" style="background: linear-gradient(135deg, var(--platinum), var(--platinum-dark)); color: var(--ink);">🚀</div>
+              <div class="perk-info">
+                <div class="perk-name-row">
+                  <div class="perk-name">Unlimited free delivery</div>
+                </div>
+                <div class="perk-desc"><strong>No minimum order</strong> · all verticals (food/grocery/parcel/stores)</div>
+              </div>
+            </div>
+            <div class="perk-row">
+              <div class="perk-icon unlocked" style="background: linear-gradient(135deg, var(--platinum), var(--platinum-dark)); color: var(--ink);">👑</div>
+              <div class="perk-info">
+                <div class="perk-name-row">
+                  <div class="perk-name">White-glove support</div>
+                </div>
+                <div class="perk-desc">24/7 phone line · personalised concierge agent</div>
+              </div>
+            </div>
+            <div class="perk-row">
+              <div class="perk-icon unlocked" style="background: linear-gradient(135deg, var(--platinum), var(--platinum-dark)); color: var(--ink);">🎁</div>
+              <div class="perk-info">
+                <div class="perk-name-row">
+                  <div class="perk-name">Exclusive partner offers</div>
+                </div>
+                <div class="perk-desc">Tanishq <strong>10% off</strong> · partner restaurant table reservations · early menu access</div>
+              </div>
+            </div>
+            <div class="perk-row">
+              <div class="perk-icon unlocked" style="background: linear-gradient(135deg, var(--platinum), var(--platinum-dark)); color: var(--ink);">🎂</div>
+              <div class="perk-info">
+                <div class="perk-name-row">
+                  <div class="perk-name">Birthday treat ×3</div>
+                </div>
+                <div class="perk-desc"><strong>₹500 voucher</strong> in birthday month · upgraded from ₹150 Gold</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top: 14px; display: flex; gap: 8px;">
+            <button class="modal-btn cancel" data-close="nt" style="height: 48px; flex: 1; border-radius: 12px; border: none; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer;">Got it</button>
+            <button class="modal-btn confirm" id="ntOrderBtn" style="height: 48px; flex: 1; border-radius: 12px; border: none; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; background: var(--ink); color: white; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,29,47,0.20);">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+              Order more
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Plus subscription sheet ═══ -->
+      <div class="sheet-overlay" id="plusOverlay"></div>
+      <div class="sheet" id="plusSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <div class="sheet-title">LocalBites Plus</div>
+              <div class="sheet-sub">Skip the climb · all Platinum perks <strong>now</strong></div>
+            </div>
+            <button class="sheet-close-btn" data-close="plus">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="plus-price-card">
+            <div class="plus-price-num">₹99 <em>/ month</em></div>
+            <div class="plus-price-sub">Cancel anytime · No commitment</div>
+            <div class="plus-trial-pill">✨ FIRST 30 DAYS FREE</div>
+          </div>
+
+          <div style="background: var(--paper); border-radius: 14px; padding: 4px 12px; margin-bottom: 14px;">
+            <div class="plus-feature-row">
+              <div class="plus-feature-icon">⚡</div>
+              <div class="plus-feature-text">
+                <div class="plus-feature-title">2× LocalCoins on every order</div>
+                <div class="plus-feature-sub">From day 1 · regardless of tier</div>
+              </div>
+            </div>
+            <div class="plus-feature-row">
+              <div class="plus-feature-icon">🚀</div>
+              <div class="plus-feature-text">
+                <div class="plus-feature-title">Unlimited free delivery</div>
+                <div class="plus-feature-sub">All orders · all verticals · no minimum</div>
+              </div>
+            </div>
+            <div class="plus-feature-row">
+              <div class="plus-feature-icon">💎</div>
+              <div class="plus-feature-text">
+                <div class="plus-feature-title">5% off every order, every time</div>
+                <div class="plus-feature-sub">Auto-applied at checkout · stacks with offers</div>
+              </div>
+            </div>
+            <div class="plus-feature-row">
+              <div class="plus-feature-icon">🎂</div>
+              <div class="plus-feature-text">
+                <div class="plus-feature-title">₹500 birthday voucher</div>
+                <div class="plus-feature-sub">Auto-credited to wallet on your birthday</div>
+              </div>
+            </div>
+            <div class="plus-feature-row">
+              <div class="plus-feature-icon">👑</div>
+              <div class="plus-feature-text">
+                <div class="plus-feature-title">White-glove support</div>
+                <div class="plus-feature-sub">Dedicated 24/7 concierge phone line</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size: 11px; color: var(--slate); line-height: 1.5; text-align: center; margin-bottom: 14px;">
+            Average <strong style="color: var(--ink);">₹342 saved/year</strong> for users who order 4+ times monthly. Cancel anytime in <strong style="color: var(--ink);">Account → Subscriptions</strong>.
+          </div>
+
+          <div style="display: flex; gap: 8px;">
+            <button class="modal-btn cancel" data-close="plus" style="height: 48px; flex: 1; border-radius: 12px; border: none; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer;">Maybe later</button>
+            <button class="modal-btn purple" id="plusStartBtn" style="height: 48px; flex: 1.4; border-radius: 12px; border: none; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Start free trial
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Journey full sheet ═══ -->
+      <div class="sheet-overlay" id="journeyOverlay"></div>
+      <div class="sheet" id="journeySheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <div class="sheet-title">Your tier journey</div>
+              <div class="sheet-sub">3 tiers conquered · <strong>16 months</strong> in</div>
+            </div>
+            <button class="sheet-close-btn" data-close="journey">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div style="position: relative; padding-left: 32px;">
+            <!-- Vertical line -->
+            <div style="position: absolute; left: 13px; top: 14px; bottom: 14px; width: 2px; background: linear-gradient(180deg, var(--bronze), var(--silver-dark), var(--gold), var(--mist));"></div>
+
+            <div style="position: relative; padding-bottom: 18px;">
+              <div style="position: absolute; left: -32px; top: 0; width: 28px; height: 28px; background: linear-gradient(135deg, var(--bronze), var(--bronze-dark)); border: 3px solid white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; box-shadow: 0 2px 6px rgba(0,29,47,0.10);">🥉</div>
+              <div style="font-family: 'Fraunces', serif; font-size: 15px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em;">Bronze · joined</div>
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--slate); margin-top: 2px; font-weight: 600; letter-spacing: 0.04em;">14 JAN 2024 · ORDER #1</div>
+              <div style="font-size: 11.5px; color: var(--slate); margin-top: 4px; line-height: 1.4;">First order · Meghana Foods Biryani · welcome bonus 100 coins</div>
+            </div>
+
+            <div style="position: relative; padding-bottom: 18px;">
+              <div style="position: absolute; left: -32px; top: 0; width: 28px; height: 28px; background: linear-gradient(135deg, var(--silver), var(--silver-dark)); border: 3px solid white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; box-shadow: 0 2px 6px rgba(0,29,47,0.10);">🥈</div>
+              <div style="font-family: 'Fraunces', serif; font-size: 15px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em;">Silver · 5 months later</div>
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--slate); margin-top: 2px; font-weight: 600; letter-spacing: 0.04em;">22 JUN 2024 · ORDER #10</div>
+              <div style="font-size: 11.5px; color: var(--slate); margin-top: 4px; line-height: 1.4;">Free delivery on ₹399+ unlocked · 1.25× coins boost · saved ₹148 across Silver months</div>
+            </div>
+
+            <div style="position: relative; padding-bottom: 18px;">
+              <div style="position: absolute; left: -32px; top: 0; width: 28px; height: 28px; background: linear-gradient(135deg, var(--amber), var(--gold)); border: 3px solid white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; box-shadow: 0 2px 6px rgba(0,29,47,0.10), 0 0 0 4px rgba(255,192,31,0.20);">🥇</div>
+              <div style="font-family: 'Fraunces', serif; font-size: 15px; font-weight: 600; color: var(--gold); letter-spacing: -0.01em;">Gold · current</div>
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--slate); margin-top: 2px; font-weight: 600; letter-spacing: 0.04em;">04 DEC 2024 · ORDER #25</div>
+              <div style="font-size: 11.5px; color: var(--slate); margin-top: 4px; line-height: 1.4;">Free delivery on ₹299+ · 1.5× coins · early access · dedicated chat agent · saved ₹342 lifetime</div>
+            </div>
+
+            <div style="position: relative; padding-bottom: 0; opacity: 0.55;">
+              <div style="position: absolute; left: -32px; top: 0; width: 28px; height: 28px; background: white; border: 3px dashed var(--mist); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px;">💎</div>
+              <div style="font-family: 'Fraunces', serif; font-size: 15px; font-weight: 600; color: var(--slate); letter-spacing: -0.01em;">Platinum · ~3 months away</div>
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--slate); margin-top: 2px; font-weight: 600; letter-spacing: 0.04em;">PROJECTED · ORDER #75</div>
+              <div style="font-size: 11.5px; color: var(--slate); margin-top: 4px; line-height: 1.4;">Order at your current pace (≈10/month) for ~3 months to unlock</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Tier rules sheet ═══ -->
+      <div class="sheet-overlay" id="rulesOverlay"></div>
+      <div class="sheet" id="rulesSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <div class="sheet-title">How tier rules work</div>
+              <div class="sheet-sub">Earn it · keep it · grow it</div>
+            </div>
+            <button class="sheet-close-btn" data-close="rules">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div style="margin-bottom: 14px;">
+            <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px;">
+              <div style="width: 36px; height: 36px; background: var(--frost); color: var(--pine); border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+              </div>
+              <div style="flex: 1;">
+                <div style="font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 3px;">Tier-up · by orders</div>
+                <div style="font-size: 11.5px; color: var(--slate); line-height: 1.5;">Hit the order count to climb · <strong style="color: var(--ink);">Bronze 0+ → Silver 10+ → Gold 25+ → Platinum 75+</strong>. Cancelled orders don't count. Min order ₹99.</div>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px;">
+              <div style="width: 36px; height: 36px; background: #FFF8E1; color: var(--gold); border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div style="flex: 1;">
+                <div style="font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 3px;">Maintain · 90-day window</div>
+                <div style="font-size: 11.5px; color: var(--slate); line-height: 1.5;">Place at least <strong style="color: var(--ink);">2 orders every 90 days</strong> to keep your current tier. We'll send you a <strong style="color: var(--ink);">14-day reminder</strong> if you're at risk.</div>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px;">
+              <div style="width: 36px; height: 36px; background: #fef2f2; color: var(--danger); border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+              </div>
+              <div style="flex: 1;">
+                <div style="font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 3px;">Tier-down · 1-step only</div>
+                <div style="font-size: 11.5px; color: var(--slate); line-height: 1.5;">Inactivity drops you <strong style="color: var(--ink);">one tier at a time</strong>. Gold falls to Silver, never directly to Bronze. Your order history is preserved — re-climb is faster.</div>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: flex-start; gap: 12px;">
+              <div style="width: 36px; height: 36px; background: rgba(110,91,197,0.18); color: #6E5BC5; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+              </div>
+              <div style="flex: 1;">
+                <div style="font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 3px;">Plus · skip the climb</div>
+                <div style="font-size: 11.5px; color: var(--slate); line-height: 1.5;">Subscribe to <strong style="color: var(--ink);">Plus (₹99/month)</strong> to unlock all Platinum perks instantly. Plus subscription doesn't replace earned tier — you keep both.</div>
+              </div>
+            </div>
+          </div>
+
+          <button class="modal-btn confirm" data-close="rules" style="width: 100%; height: 48px; border: none; border-radius: 12px; background: var(--ink); color: white; font-family: 'DM Sans', sans-serif; font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer; box-shadow: 0 4px 12px rgba(0,29,47,0.20);">Got it</button>
+        </div>
+      </div>
+
+      <!-- ═══ Locked perk modal ═══ -->
+      <div class="modal-overlay" id="lockedModal">
+        <div class="modal">
+          <div class="modal-content">
+            <div class="modal-icon-center">
+              <div class="modal-icon-wrap">💎</div>
+            </div>
+            <div class="modal-title" id="lockedTitle">Unlimited free delivery</div>
+            <div class="modal-sub" id="lockedSub">A <strong>Platinum perk</strong> · unlocks at <em>75 orders</em> (you're at 47). Order <strong>28 more</strong> times to claim it · or skip the wait with LocalBites Plus.</div>
+
+            <div class="modal-actions">
+              <button class="modal-btn cancel" id="lockedClose">Got it</button>
+              <button class="modal-btn purple" id="lockedPlus">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                Try Plus
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.8.4 alignment:</strong>
+  <strong>Hero</strong> (gold gradient with animated sparkles, conic-gradient halo around medal, 3D gradient gold medal "🥇" with "GOLD MEMBER" ribbon) shows current tier, Member since Jan 2024 + ID LB-839224, 3 hero stats (47 ORDERS / ₹342 SAVED / 1.5× COIN BOOST) · <strong>Progress ladder</strong> (overlaps hero) shows 4-stop visualization Bronze → Silver → Gold (current, glowing pulse) → Platinum (locked) with order thresholds 0+/10+/25+/75+ · <strong>Your perks card</strong> with 5 active perks (1.5× boost / Free delivery ₹299+ / Early access / Dedicated chat agent / Birthday treat) plus 2 locked Platinum perks (Unlimited delivery / White-glove) · <strong>Next tier card</strong> (ink + amber blob) with 22/50 progress bar · <strong>Plus banner</strong> (purple gradient with amber blob) with ₹99/month CTA · <strong>Journey card</strong> showing 3-step Bronze → Silver → Gold mini-timeline · <strong>Next-tier sheet</strong> with 5 Platinum perks list · <strong>Plus subscription sheet</strong> with ₹99/mo price card, 30-day free trial pill, 5 features · <strong>Journey full sheet</strong> with vertical timeline including projected Platinum date · <strong>Tier rules sheet</strong> with 4 sections (Tier-up / Maintain 90-day / Tier-down 1-step / Plus skip) · <strong>Locked perk modal</strong> with Try Plus CTA · Bengaluru context: Arjun Sharma · ID LB-839224 · Tanishq partner offer
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'default';
+
+  // ── Refs ──
+  const ntOverlay = document.getElementById('ntOverlay');
+  const ntSheet = document.getElementById('ntSheet');
+  const plusOverlay = document.getElementById('plusOverlay');
+  const plusSheet = document.getElementById('plusSheet');
+  const journeyOverlay = document.getElementById('journeyOverlay');
+  const journeySheet = document.getElementById('journeySheet');
+  const rulesOverlay = document.getElementById('rulesOverlay');
+  const rulesSheet = document.getElementById('rulesSheet');
+  const lockedModal = document.getElementById('lockedModal');
+  const lockedTitle = document.getElementById('lockedTitle');
+  const lockedSub = document.getElementById('lockedSub');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Sheets ──
+  function openSheet(name) {
+    const map = { nt: [ntOverlay, ntSheet], plus: [plusOverlay, plusSheet], journey: [journeyOverlay, journeySheet], rules: [rulesOverlay, rulesSheet] };
+    const [o, s] = map[name];
+    o.classList.add('active');
+    s.classList.add('active');
+  }
+  function closeSheet(name) {
+    const map = { nt: [ntOverlay, ntSheet], plus: [plusOverlay, plusSheet], journey: [journeyOverlay, journeySheet], rules: [rulesOverlay, rulesSheet] };
+    const [o, s] = map[name];
+    o.classList.remove('active');
+    s.classList.remove('active');
+  }
+  function closeAll() {
+    ['nt','plus','journey','rules'].forEach(closeSheet);
+    lockedModal.classList.remove('active');
+  }
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => closeSheet(btn.getAttribute('data-close')));
+  });
+  ntOverlay.addEventListener('click', () => closeSheet('nt'));
+  plusOverlay.addEventListener('click', () => closeSheet('plus'));
+  journeyOverlay.addEventListener('click', () => closeSheet('journey'));
+  rulesOverlay.addEventListener('click', () => closeSheet('rules'));
+
+  // ── Triggers ──
+  document.getElementById('nextTierCard').addEventListener('click', () => openSheet('nt'));
+  document.getElementById('plusBanner').addEventListener('click', () => openSheet('plus'));
+  document.getElementById('plusCta').addEventListener('click', (e) => {
+    e.stopPropagation();
+    openSheet('plus');
+  });
+  document.getElementById('journeyCard').addEventListener('click', () => openSheet('journey'));
+  document.getElementById('rulesLink').addEventListener('click', () => openSheet('rules'));
+  document.getElementById('orderLink').addEventListener('click', () => showToast('→ Home · Order to climb tiers', 'success'));
+
+  document.getElementById('ntOrderBtn').addEventListener('click', () => {
+    closeSheet('nt');
+    showToast('→ Home · Order to climb to Platinum', 'success');
+  });
+  document.getElementById('plusStartBtn').addEventListener('click', () => {
+    closeSheet('plus');
+    showToast('🎉 Plus trial started · 30 days free', 'success');
+  });
+
+  // Locked perks
+  const PERK_DATA = {
+    'locked-unlimited': { title: 'Unlimited free delivery', sub: 'A <strong>Platinum perk</strong> · unlocks at <em>75 orders</em> (you\'re at 47). Order <strong>28 more</strong> times to claim it · or skip the wait with LocalBites Plus.' },
+    'locked-whiteglove': { title: 'White-glove support', sub: 'A <strong>Platinum perk</strong> · unlocks at <em>75 orders</em>. Get 24/7 priority phone access and a personalised concierge agent. Order <strong>28 more</strong> times to claim it.' },
+  };
+
+  document.querySelectorAll('.perk-row').forEach(row => {
+    row.addEventListener('click', () => {
+      const isLocked = row.getAttribute('data-locked') === 'true';
+      const id = row.getAttribute('data-perk');
+      if (isLocked) {
+        const data = PERK_DATA[id];
+        if (data) {
+          lockedTitle.textContent = data.title;
+          lockedSub.innerHTML = data.sub;
+        }
+        lockedModal.classList.add('active');
+      } else {
+        const name = row.querySelector('.perk-name').textContent;
+        showToast(`✓ ${name} active`, 'success');
+      }
+    });
+  });
+
+  document.getElementById('lockedClose').addEventListener('click', () => lockedModal.classList.remove('active'));
+  document.getElementById('lockedPlus').addEventListener('click', () => {
+    lockedModal.classList.remove('active');
+    setTimeout(() => openSheet('plus'), 300);
+  });
+
+  // Other
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to Account'));
+  document.getElementById('shareBtn').addEventListener('click', () => showToast('🥇 Share Gold status · WhatsApp / Instagram', 'success'));
+  document.getElementById('perksAction').addEventListener('click', () => {
+    document.getElementById('perksCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // ── Scenarios ──
+  function reset() {
+    closeAll();
+    bodyScroll.scrollTop = 0;
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      // default
+    }
+    else if (scenario === 'perks') {
+      setTimeout(() => {
+        document.getElementById('perksCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showToast('5 Gold perks active · 2 Platinum perks locked', 'success');
+      }, 300);
+    }
+    else if (scenario === 'next-tier') {
+      setTimeout(() => openSheet('nt'), 400);
+    }
+    else if (scenario === 'journey') {
+      setTimeout(() => openSheet('journey'), 400);
+    }
+    else if (scenario === 'plus') {
+      setTimeout(() => openSheet('plus'), 400);
+    }
+    else if (scenario === 'locked') {
+      setTimeout(() => {
+        document.querySelector('[data-perk="locked-unlimited"]').click();
+      }, 500);
+    }
+    else if (scenario === 'rules') {
+      setTimeout(() => openSheet('rules'), 400);
+    }
+    else if (scenario === 'upgrade') {
+      setTimeout(() => {
+        bodyScroll.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 200);
+      setTimeout(() => {
+        document.querySelector('.tier-stop.current').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('🎯 28 more orders → Platinum unlocks', 'success');
+      }, 800);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('default');
+</script>
+
+</body>
+</html>

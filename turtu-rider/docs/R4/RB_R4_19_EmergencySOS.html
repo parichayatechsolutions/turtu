@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turtu Rider — R4 — Emergency / SOS</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight:'#001D2F', forest:'#008D67', pine:'#306B30', steel:'#33617E',
+    slate:'#5C8198', amber:'#FFC01F', gold:'#DE980D', sage:'#92CAAF',
+    frost:'#DEF3DF', mist:'#E1E4EC', paper:'#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E; --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF; --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ font-family:'DM Sans',sans-serif; background:#15181B; min-height:100vh; padding:32px 16px 80px; color:white; }
+  .toolbar{ max-width:1100px; margin:0 auto 28px; background:#25282B; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px 22px; }
+  .toolbar-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .toolbar-title{ font-family:'Fraunces',serif; font-size:19px; font-weight:500; color:white; }
+  .toolbar-meta{ font-size:11px; color:rgba(255,255,255,0.45); margin-left:auto; }
+  .toolbar-meta span{ color:var(--amber); font-weight:600; }
+  .toolbar-section{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.06); }
+  .toolbar-label{ font-size:10px; font-weight:700; color:rgba(255,255,255,0.4); letter-spacing:0.1em; text-transform:uppercase; margin-right:6px; }
+  .scenario-btn{ background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:500; font-family:'DM Sans',sans-serif; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .scenario-btn:hover{ background:rgba(255,255,255,0.09); color:white; border-color:rgba(255,255,255,0.18); }
+  .scenario-btn.active{ background:var(--forest); color:white; border-color:var(--forest); box-shadow:0 2px 12px rgba(0,141,103,0.35); }
+  .scenario-btn.warn.active{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+  .scenario-btn.danger.active{ background:var(--danger); border-color:var(--danger); }
+  .replay-btn{ background:rgba(255,192,31,0.12); color:var(--amber); border:1px solid rgba(255,192,31,0.3); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:600; font-family:'DM Sans',sans-serif; cursor:pointer; margin-left:auto; }
+  .phone-wrap{ display:flex; justify-content:center; perspective:1200px; }
+  .phone{ width:390px; height:844px; background:var(--paper); border-radius:50px; border:11px solid #0a0c0e; overflow:hidden; position:relative; box-shadow:inset 0 0 0 2px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.6), 0 60px 120px rgba(0,0,0,0.4); }
+  .phone::before{ content:''; position:absolute; top:11px; left:50%; transform:translateX(-50%); width:122px; height:32px; background:#0a0c0e; border-radius:0 0 18px 18px; z-index:100; }
+  .status-bar{ position:absolute; top:0; left:0; right:0; height:47px; display:flex; align-items:center; justify-content:space-between; padding:0 32px; z-index:50; font-size:14px; font-weight:600; color:var(--ink); transition:color 0.3s; }
+  .status-bar.light{ color:white; }
+  .status-bar-icons{ display:flex; align-items:center; gap:5px; }
+  .screen{ position:absolute; inset:0; background:var(--paper); overflow:hidden; display:flex; flex-direction:column; transition:background 0.4s; }
+  .screen.alerting{ background:#2A0A0A; }
+
+  .top-nav{ background:white; padding:55px 16px 14px; border-bottom:1px solid var(--mist); flex-shrink:0; z-index:6; transition:all 0.3s; }
+  .screen.alerting .top-nav{ background:#3A0D0D; border-bottom-color:rgba(255,255,255,0.08); }
+  .top-nav-row{ display:flex; align-items:center; gap:12px; }
+  .icon-btn{ width:38px; height:38px; background:var(--paper); border:1px solid var(--mist); border-radius:12px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--ink); flex-shrink:0; }
+  .screen.alerting .icon-btn{ background:rgba(255,255,255,0.1); border-color:rgba(255,255,255,0.15); color:white; }
+  .icon-btn:active{ transform:scale(0.94); }
+  .nav-title{ font-size:16px; font-weight:700; color:var(--ink); }
+  .nav-sub{ font-size:11.5px; color:var(--slate); margin-top:1px; }
+  .screen.alerting .nav-title{ color:white; } .screen.alerting .nav-sub{ color:rgba(255,255,255,0.6); }
+
+  .body-scroll{ flex:1; overflow-y:auto; padding:22px 18px 40px; }
+  .body-scroll::-webkit-scrollbar{ display:none; }
+
+  /* SOS button (idle) */
+  .sos-zone{ text-align:center; padding:14px 0 8px; }
+  .sos-hint{ font-size:13px; color:var(--slate); line-height:1.5; max-width:290px; margin:0 auto 26px; }
+  .sos-btn{ width:188px; height:188px; border-radius:50%; border:none; background:radial-gradient(circle at 50% 40%, #EF4444, var(--danger)); color:white; cursor:pointer; position:relative; display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; box-shadow:0 16px 40px rgba(220,38,38,0.4); }
+  .sos-btn:active{ transform:scale(0.97); }
+  .sos-btn::before, .sos-btn::after{ content:''; position:absolute; inset:0; border-radius:50%; border:2px solid rgba(220,38,38,0.5); animation:sosRing 2.4s ease-out infinite; }
+  .sos-btn::after{ animation-delay:1.2s; }
+  @keyframes sosRing{ 0%{ transform:scale(1); opacity:0.7; } 100%{ transform:scale(1.35); opacity:0; } }
+  .sos-text{ font-family:'Fraunces',serif; font-size:40px; font-weight:600; letter-spacing:0.05em; }
+  .sos-label{ font-size:12px; font-weight:600; opacity:0.9; }
+  .sos-tap{ font-size:12px; color:var(--slate); margin-top:22px; }
+
+  /* hold-to-confirm */
+  .hold-overlay{ position:absolute; inset:0; z-index:55; background:rgba(0,0,0,0.6); backdrop-filter:blur(3px); display:none; flex-direction:column; align-items:center; justify-content:center; padding:34px; }
+  .hold-overlay.show{ display:flex; }
+  .hold-card{ background:white; border-radius:24px; padding:26px 22px; width:100%; text-align:center; }
+  .hold-title{ font-family:'Fraunces',serif; font-size:22px; font-weight:500; color:var(--ink); }
+  .hold-sub{ font-size:13px; color:var(--slate); margin-top:8px; line-height:1.5; }
+  .hold-btn{ width:120px; height:120px; border-radius:50%; border:none; background:var(--danger); color:white; margin:22px auto 0; position:relative; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; overflow:hidden; }
+  .hold-ring{ position:absolute; inset:0; }
+  .hold-ring circle{ fill:none; stroke:rgba(255,255,255,0.9); stroke-width:5; stroke-linecap:round; transform:rotate(-90deg); transform-origin:50% 50%; transition:stroke-dashoffset 0.1s linear; }
+  .hold-cancel{ margin-top:18px; font-size:14px; font-weight:600; color:var(--slate); background:none; border:none; cursor:pointer; }
+
+  /* ACTIVE ALERT state */
+  .alert-active{ display:none; }
+  .alert-active.show{ display:block; }
+  .aa-badge{ display:flex; align-items:center; gap:9px; background:rgba(220,38,38,0.18); border:1px solid rgba(239,68,68,0.4); border-radius:14px; padding:13px 15px; }
+  .aa-pulse{ width:11px; height:11px; border-radius:50%; background:#EF4444; flex-shrink:0; position:relative; }
+  .aa-pulse::after{ content:''; position:absolute; inset:-4px; border-radius:50%; background:rgba(239,68,68,0.5); animation:sosRing 1.4s ease-out infinite; }
+  .aa-badge-txt{ font-size:13px; font-weight:700; color:#FCA5A5; }
+  .aa-badge-sub{ font-size:11px; color:rgba(255,255,255,0.6); margin-top:1px; }
+
+  /* live location card */
+  .loc-card{ background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:16px; padding:14px; margin-top:14px; }
+  .loc-map{ height:120px; border-radius:12px; background:linear-gradient(135deg, #1a3a30, #0f2820); position:relative; overflow:hidden; }
+  .loc-map-grid{ position:absolute; inset:0; background-image:linear-gradient(0deg, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px); background-size:24px 24px; }
+  .loc-dot{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:16px; height:16px; }
+  .loc-dot::before{ content:''; position:absolute; inset:0; border-radius:50%; background:#EF4444; border:3px solid white; }
+  .loc-dot::after{ content:''; position:absolute; inset:-10px; border-radius:50%; background:rgba(239,68,68,0.3); animation:sosRing 2s ease-out infinite; }
+  .loc-foot{ display:flex; align-items:center; gap:8px; margin-top:11px; }
+  .loc-foot-ico{ color:var(--sage); flex-shrink:0; }
+  .loc-foot-txt{ font-size:11.5px; color:rgba(255,255,255,0.8); line-height:1.4; }
+  .loc-foot-txt strong{ color:white; }
+  .loc-addr{ font-size:11px; color:rgba(255,255,255,0.6); font-family:'JetBrains Mono',monospace; margin-top:8px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1); }
+
+  /* shared-with list */
+  .shared-title{ font-size:11px; font-weight:700; color:rgba(255,255,255,0.5); letter-spacing:0.06em; text-transform:uppercase; margin:18px 0 10px; }
+  .shared-row{ display:flex; align-items:center; gap:11px; padding:7px 0; }
+  .shared-check{ width:24px; height:24px; border-radius:50%; background:var(--forest); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .shared-txt{ font-size:13px; color:white; font-weight:600; }
+  .shared-txt span{ color:rgba(255,255,255,0.55); font-weight:400; }
+
+  /* call buttons */
+  .call-title{ font-size:12px; font-weight:700; color:var(--ink); margin:6px 0 12px; }
+  .screen.alerting .call-title{ color:white; }
+  .call-btn{ display:flex; align-items:center; gap:13px; width:100%; border-radius:15px; padding:15px; border:1.5px solid var(--mist); background:white; cursor:pointer; margin-bottom:11px; transition:all 0.15s; text-align:left; }
+  .call-btn:active{ transform:scale(0.99); }
+  .screen.alerting .call-btn{ background:rgba(255,255,255,0.07); border-color:rgba(255,255,255,0.12); }
+  .cb-ico{ width:46px; height:46px; border-radius:13px; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:white; }
+  .cb-ico.fleet{ background:var(--steel); }
+  .cb-ico.support{ background:var(--forest); }
+  .cb-ico.police{ background:var(--danger); }
+  .cb-info{ flex:1; min-width:0; }
+  .cb-name{ font-size:14.5px; font-weight:700; color:var(--ink); }
+  .screen.alerting .cb-name{ color:white; }
+  .cb-sub{ font-size:11.5px; color:var(--slate); margin-top:1px; }
+  .screen.alerting .cb-sub{ color:rgba(255,255,255,0.55); }
+  .cb-num{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--steel); margin-top:2px; }
+  .screen.alerting .cb-num{ color:var(--sage); }
+  .cb-call{ width:44px; height:44px; border-radius:12px; background:var(--forest); color:white; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+
+  /* safety tips (idle) */
+  .tips{ background:white; border:1px solid var(--mist); border-radius:16px; padding:15px; margin-top:8px; }
+  .tips-title{ font-size:12px; font-weight:700; color:var(--ink); margin-bottom:10px; }
+  .tip{ display:flex; gap:9px; padding:5px 0; }
+  .tip-ico{ color:var(--forest); flex-shrink:0; margin-top:1px; }
+  .tip-txt{ font-size:12px; color:var(--steel); line-height:1.4; }
+
+  /* resolve bar */
+  .resolve-bar{ position:absolute; left:0; right:0; bottom:0; padding:14px 18px 24px; background:linear-gradient(to top, #2A0A0A 72%, transparent); display:none; }
+  .resolve-bar.show{ display:block; }
+  .resolve-btn{ width:100%; height:52px; border:1.5px solid rgba(255,255,255,0.25); background:rgba(255,255,255,0.1); color:white; border-radius:14px; font-size:14.5px; font-weight:700; cursor:pointer; }
+  .resolve-btn:active{ transform:scale(0.98); }
+
+  .toast{ position:absolute; left:50%; bottom:100px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:white; padding:11px 18px; border-radius:12px; font-size:13px; font-weight:500; z-index:80; opacity:0; transition:all 0.3s; box-shadow:0 10px 30px rgba(0,0,0,0.3); white-space:nowrap; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.warn{ background:var(--gold); color:var(--ink); }
+  .toast.success{ background:var(--forest); }
+  .toast.danger{ background:var(--danger); }
+
+  .prd-card{ max-width:1100px; margin:26px auto 0; background:#1d2024; border:1px solid rgba(255,255,255,0.08); border-left:3px solid var(--amber); border-radius:10px; padding:16px 20px; font-size:12.5px; line-height:1.7; color:rgba(255,255,255,0.7); }
+  .prd-card strong{ color:var(--amber); font-weight:600; }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+
+<!-- DEV TOOLBAR -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Rider · Emergency / SOS</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint R4 · Screen 19 of 19 · Account &amp; Safety · FINAL SCREEN</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>Flow R4 · Req 7</span> · 6 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="idle">🆘 SOS ready</button>
+    <button class="scenario-btn warn" data-scenario="confirm">✋ Hold to confirm</button>
+    <button class="scenario-btn danger" data-scenario="active">🚨 Alert active</button>
+    <button class="scenario-btn" data-scenario="call-fleet">📞 Call fleet manager</button>
+    <button class="scenario-btn" data-scenario="call-support">🎧 Call support</button>
+    <button class="scenario-btn" data-scenario="resolved">✅ Marked safe</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<div class="phone-wrap">
+  <div class="phone">
+    <div class="status-bar" id="statusBar">
+      <span>10:35</span>
+      <div class="status-bar-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="4" width="3" height="8" rx="1"/><rect x="9" y="2" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.5c2.1 0 4 .8 5.4 2.1l1.3-1.3C13 1.4 10.6.5 8 .5S3 1.4 1.3 3.3l1.3 1.3C4 3.3 5.9 2.5 8 2.5z" opacity="0.9"/><path d="M8 6c1.1 0 2.1.4 2.8 1.2l1.3-1.3C11 4.7 9.6 4 8 4s-3 .7-4.1 1.9l1.3 1.3C5.9 6.4 6.9 6 8 6z"/><circle cx="8" cy="10" r="1.6"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="1" y="1" width="21" height="10" rx="2.5" stroke="currentColor" stroke-opacity="0.5"/><rect x="2.5" y="2.5" width="16" height="7" rx="1.5" fill="currentColor"/><rect x="23" y="4" width="1.5" height="4" rx="0.75" fill="currentColor" fill-opacity="0.6"/></svg>
+      </div>
+    </div>
+
+    <div class="screen" id="screen">
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="icon-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div>
+            <div class="nav-title" id="navTitle">Emergency &amp; safety</div>
+            <div class="nav-sub" id="navSub">Help is one tap away</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="body-scroll">
+        <!-- IDLE: SOS button + calls + tips -->
+        <div id="idleZone">
+          <div class="sos-zone">
+            <div class="sos-hint">In an emergency, trigger SOS to instantly share your live location with the Turtu safety team and your fleet manager.</div>
+            <button class="sos-btn" id="sosBtn">
+              <span class="sos-text">SOS</span>
+              <span class="sos-label">Hold to alert</span>
+            </button>
+            <div class="sos-tap">Press &amp; hold for 3 seconds to confirm</div>
+          </div>
+
+          <div class="call-title" style="margin-top:24px;">Quick contacts</div>
+          <button class="call-btn" id="idleFleet">
+            <div class="cb-ico fleet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="2"/><path d="M5 20c0-3.5 3.1-5.5 7-5.5s7 2 7 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+            <div class="cb-info"><div class="cb-name">Fleet manager</div><div class="cb-sub">Ramesh · Koramangala hub</div><div class="cb-num">+91 80471 12233</div></div>
+            <div class="cb-call"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M5 4h3l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+          </button>
+          <button class="call-btn" id="idleSupport">
+            <div class="cb-ico support"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 12a7 7 0 0 1 14 0M4 12h2v5H5a1 1 0 0 1-1-1v-4zM18 12h2v4a1 1 0 0 1-1 1h-1v-5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+            <div class="cb-info"><div class="cb-name">Turtu support</div><div class="cb-sub">24×7 rider helpline</div><div class="cb-num">1800 200 8080</div></div>
+            <div class="cb-call"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M5 4h3l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+          </button>
+
+          <div class="tips">
+            <div class="tips-title">Stay safe on the road</div>
+            <div class="tip"><span class="tip-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tip-txt">Always wear your helmet, even on short trips.</span></div>
+            <div class="tip"><span class="tip-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tip-txt">If you feel unsafe at a drop, call your fleet manager before proceeding.</span></div>
+            <div class="tip"><span class="tip-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tip-txt">SOS keeps sharing your location until you mark yourself safe.</span></div>
+          </div>
+        </div>
+
+        <!-- ACTIVE ALERT -->
+        <div class="alert-active" id="alertZone">
+          <div class="aa-badge">
+            <span class="aa-pulse"></span>
+            <div><div class="aa-badge-txt">SOS alert active</div><div class="aa-badge-sub" id="aaSub">Triggered 0:04 ago · help is being notified</div></div>
+          </div>
+
+          <div class="loc-card">
+            <div class="loc-map">
+              <div class="loc-map-grid"></div>
+              <div class="loc-dot"></div>
+            </div>
+            <div class="loc-foot">
+              <span class="loc-foot-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 11l18-7-7 18-2.5-7.5L3 11z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
+              <span class="loc-foot-txt"><strong>Live location sharing on.</strong> Updating every few seconds.</span>
+            </div>
+            <div class="loc-addr">📍 Koramangala 1st Block, 5th Cross · 12.9352, 77.6245</div>
+          </div>
+
+          <div class="shared-title">Shared with</div>
+          <div class="shared-row">
+            <div class="shared-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="shared-txt">Turtu safety team <span>· admin notified</span></div>
+          </div>
+          <div class="shared-row">
+            <div class="shared-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="shared-txt">Fleet manager · Ramesh <span>· alerted</span></div>
+          </div>
+
+          <div class="call-title" style="margin-top:20px;">Call for help now</div>
+          <button class="call-btn" id="activeFleet">
+            <div class="cb-ico fleet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="2"/><path d="M5 20c0-3.5 3.1-5.5 7-5.5s7 2 7 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+            <div class="cb-info"><div class="cb-name">Fleet manager</div><div class="cb-sub">Ramesh · Koramangala hub</div></div>
+            <div class="cb-call"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M5 4h3l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+          </button>
+          <button class="call-btn" id="activeSupport">
+            <div class="cb-ico support"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 12a7 7 0 0 1 14 0M4 12h2v5H5a1 1 0 0 1-1-1v-4zM18 12h2v4a1 1 0 0 1-1 1h-1v-5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+            <div class="cb-info"><div class="cb-name">Turtu support</div><div class="cb-sub">24×7 rider helpline</div></div>
+            <div class="cb-call"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M5 4h3l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+          </button>
+          <button class="call-btn" id="activePolice">
+            <div class="cb-ico police"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+            <div class="cb-info"><div class="cb-name">Police · 112</div><div class="cb-sub">National emergency number</div></div>
+            <div class="cb-call" style="background:var(--danger);"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M5 4h3l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+          </button>
+        </div>
+      </div>
+
+      <!-- resolve bar (active only) -->
+      <div class="resolve-bar" id="resolveBar">
+        <button class="resolve-btn" id="resolveBtn">I'm safe — end alert</button>
+      </div>
+
+      <!-- hold-to-confirm overlay -->
+      <div class="hold-overlay" id="holdOverlay">
+        <div class="hold-card">
+          <div class="hold-title">Trigger SOS?</div>
+          <div class="hold-sub">This shares your live location with the Turtu safety team and your fleet manager, and opens emergency call options.</div>
+          <button class="hold-btn" id="holdBtn">
+            <svg class="hold-ring" viewBox="0 0 120 120"><circle id="holdRing" cx="60" cy="60" r="54" stroke-dasharray="339.3" stroke-dashoffset="339.3"/></svg>
+            <span id="holdBtnTxt">HOLD</span>
+          </button>
+          <button class="hold-cancel" id="holdCancel">Cancel</button>
+        </div>
+      </div>
+
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<div class="prd-card">
+  <strong>Rider Emergency / SOS — alignment:</strong>
+  Req 7 + the locked SOS decision. A <strong>confirm-guarded SOS</strong> button (press &amp; hold 3s to prevent accidental triggers) that, on confirm, <strong>shares live location with admin / fleet</strong> (live map + "shared with" list) and surfaces <strong>call options — fleet manager + Turtu support</strong> (plus Police 112 in active state). Idle state offers the same quick contacts &amp; safety tips. "I'm safe" ends the alert. PRD Flow R4. <strong>Completes the Turtu Rider app.</strong>
+</div>
+
+<script>
+  const el=id=>document.getElementById(id);
+  const screen=el('screen'), statusBar=el('statusBar'), navTitle=el('navTitle'), navSub=el('navSub');
+  const idleZone=el('idleZone'), alertZone=el('alertZone'), resolveBar=el('resolveBar');
+  const holdOverlay=el('holdOverlay'), holdRing=el('holdRing'), holdBtnTxt=el('holdBtnTxt'), aaSub=el('aaSub');
+  const toast=el('toast');
+  const RING=339.3;
+  const scenarioBtns=document.querySelectorAll('.scenario-btn'); const replayBtn=el('replayBtn');
+  let seq=[], toastTimer=null, holdTimer=null, holdProg=0, alertSecs=0, alertInt=null;
+
+  function showToast(msg,type='default'){ toast.textContent=msg; toast.className='toast '+(type==='default'?'':type); void toast.offsetWidth; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2400); }
+  function clearAll(){ seq.forEach(t=>{clearTimeout(t);clearInterval(t);}); seq=[]; clearInterval(holdTimer); clearInterval(alertInt); }
+
+  function setIdle(){
+    screen.classList.remove('alerting'); statusBar.classList.remove('light');
+    idleZone.classList.remove('hidden'); alertZone.classList.remove('show');
+    resolveBar.classList.remove('show'); holdOverlay.classList.remove('show');
+    navTitle.textContent='Emergency & safety'; navSub.textContent='Help is one tap away';
+  }
+  function setActive(){
+    screen.classList.add('alerting'); statusBar.classList.add('light');
+    idleZone.classList.add('hidden'); alertZone.classList.add('show');
+    resolveBar.classList.add('show'); holdOverlay.classList.remove('show');
+    navTitle.textContent='SOS active'; navSub.textContent='Stay calm — help is on the way';
+    alertSecs=4; aaSub.textContent='Triggered 0:0'+alertSecs+' ago · help is being notified';
+    clearInterval(alertInt);
+    alertInt=setInterval(()=>{ alertSecs++; const m=Math.floor(alertSecs/60), s=alertSecs%60; aaSub.textContent='Triggered '+m+':'+(s<10?'0':'')+s+' ago · location updating'; },1000);
+  }
+
+  function openHold(){ holdOverlay.classList.add('show'); holdProg=0; holdRing.style.strokeDashoffset=RING; holdBtnTxt.textContent='HOLD'; }
+  function startHold(){
+    clearInterval(holdTimer); 
+    holdTimer=setInterval(()=>{
+      holdProg+=4; // ~3s
+      holdRing.style.strokeDashoffset = RING*(1-holdProg/100);
+      if(holdProg>=100){ clearInterval(holdTimer); holdBtnTxt.textContent='SENT'; setTimeout(()=>{ document.querySelector('.scenario-btn[data-scenario="active"]').click(); showToast('SOS sent — location shared','danger'); },300); }
+    },120);
+  }
+  function stopHold(){ if(holdProg<100){ clearInterval(holdTimer); holdProg=0; holdRing.style.strokeDashoffset=RING; holdBtnTxt.textContent='HOLD'; } }
+
+  function reset(){ clearAll(); setIdle(); holdProg=0; }
+
+  function runScenario(s){
+    reset();
+    if(s==='idle'){ /* pristine */ }
+    else if(s==='confirm'){ openHold(); seq.push(setTimeout(()=>showToast('Press & hold the red button','warn'),400)); }
+    else if(s==='active'){ setActive(); }
+    else if(s==='call-fleet'){ setActive(); seq.push(setTimeout(()=>{ el('activeFleet').scrollIntoView({behavior:'smooth',block:'center'}); showToast('Calling fleet manager Ramesh…','success'); },500)); }
+    else if(s==='call-support'){ setActive(); seq.push(setTimeout(()=>{ el('activeSupport').scrollIntoView({behavior:'smooth',block:'center'}); showToast('Calling Turtu support…','success'); },500)); }
+    else if(s==='resolved'){ setActive();
+      seq.push(setTimeout(()=>{ clearInterval(alertInt); setIdle(); showToast('Alert ended — glad you\u2019re safe','success'); navSub.textContent='Help is one tap away'; },1200));
+    }
+  }
+
+  // SOS button -> open hold overlay
+  el('sosBtn').addEventListener('click',()=>document.querySelector('.scenario-btn[data-scenario="confirm"]').click());
+  // hold interactions (pointer + touch)
+  const holdBtn=el('holdBtn');
+  holdBtn.addEventListener('mousedown',startHold); holdBtn.addEventListener('mouseup',stopHold); holdBtn.addEventListener('mouseleave',stopHold);
+  holdBtn.addEventListener('touchstart',(e)=>{e.preventDefault();startHold();}); holdBtn.addEventListener('touchend',stopHold);
+  el('holdCancel').addEventListener('click',()=>{ stopHold(); holdOverlay.classList.remove('show'); document.querySelector('.scenario-btn[data-scenario="idle"]').click(); showToast('SOS cancelled'); });
+
+  // call buttons
+  ['idleFleet','activeFleet'].forEach(id=>{ const e=el(id); if(e) e.addEventListener('click',()=>showToast('Calling fleet manager Ramesh…','success')); });
+  ['idleSupport','activeSupport'].forEach(id=>{ const e=el(id); if(e) e.addEventListener('click',()=>showToast('Calling Turtu support…','success')); });
+  el('activePolice').addEventListener('click',()=>showToast('Calling Police · 112…','danger'));
+  el('resolveBtn').addEventListener('click',()=>document.querySelector('.scenario-btn[data-scenario="resolved"]').click());
+
+  scenarioBtns.forEach(btn=>btn.addEventListener('click',()=>{ scenarioBtns.forEach(b=>b.classList.remove('active')); btn.classList.add('active'); runScenario(btn.dataset.scenario); }));
+  replayBtn.addEventListener('click',()=>{ const a=document.querySelector('.scenario-btn.active'); runScenario(a.dataset.scenario); });
+
+  runScenario('idle');
+</script>
+</body>
+</html>

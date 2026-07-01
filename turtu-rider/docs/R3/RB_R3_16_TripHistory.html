@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turtu Rider — R3 — Trip History</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight:'#001D2F', forest:'#008D67', pine:'#306B30', steel:'#33617E',
+    slate:'#5C8198', amber:'#FFC01F', gold:'#DE980D', sage:'#92CAAF',
+    frost:'#DEF3DF', mist:'#E1E4EC', paper:'#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E; --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF; --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ font-family:'DM Sans',sans-serif; background:#15181B; min-height:100vh; padding:32px 16px 80px; color:white; }
+  .toolbar{ max-width:1100px; margin:0 auto 28px; background:#25282B; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px 22px; }
+  .toolbar-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .toolbar-title{ font-family:'Fraunces',serif; font-size:19px; font-weight:500; color:white; }
+  .toolbar-meta{ font-size:11px; color:rgba(255,255,255,0.45); margin-left:auto; }
+  .toolbar-meta span{ color:var(--amber); font-weight:600; }
+  .toolbar-section{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.06); }
+  .toolbar-label{ font-size:10px; font-weight:700; color:rgba(255,255,255,0.4); letter-spacing:0.1em; text-transform:uppercase; margin-right:6px; }
+  .scenario-btn{ background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:500; font-family:'DM Sans',sans-serif; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .scenario-btn:hover{ background:rgba(255,255,255,0.09); color:white; border-color:rgba(255,255,255,0.18); }
+  .scenario-btn.active{ background:var(--forest); color:white; border-color:var(--forest); box-shadow:0 2px 12px rgba(0,141,103,0.35); }
+  .scenario-btn.warn.active{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+  .scenario-btn.danger.active{ background:var(--danger); border-color:var(--danger); }
+  .replay-btn{ background:rgba(255,192,31,0.12); color:var(--amber); border:1px solid rgba(255,192,31,0.3); border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:600; font-family:'DM Sans',sans-serif; cursor:pointer; margin-left:auto; }
+  .phone-wrap{ display:flex; justify-content:center; perspective:1200px; }
+  .phone{ width:390px; height:844px; background:var(--paper); border-radius:50px; border:11px solid #0a0c0e; overflow:hidden; position:relative; box-shadow:inset 0 0 0 2px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.6), 0 60px 120px rgba(0,0,0,0.4); }
+  .phone::before{ content:''; position:absolute; top:11px; left:50%; transform:translateX(-50%); width:122px; height:32px; background:#0a0c0e; border-radius:0 0 18px 18px; z-index:100; }
+  .status-bar{ position:absolute; top:0; left:0; right:0; height:47px; display:flex; align-items:center; justify-content:space-between; padding:0 32px; z-index:50; font-size:14px; font-weight:600; color:var(--ink); }
+  .status-bar-icons{ display:flex; align-items:center; gap:5px; }
+  .screen{ position:absolute; inset:0; background:var(--paper); overflow:hidden; display:flex; flex-direction:column; }
+
+  .top-nav{ background:white; padding:55px 16px 0; border-bottom:1px solid var(--mist); flex-shrink:0; z-index:6; }
+  .top-nav-row{ display:flex; align-items:center; gap:12px; padding-bottom:13px; }
+  .icon-btn{ width:38px; height:38px; background:var(--paper); border:1px solid var(--mist); border-radius:12px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--ink); flex-shrink:0; }
+  .icon-btn:active{ transform:scale(0.94); }
+  .nav-title{ font-size:16px; font-weight:700; color:var(--ink); }
+  .nav-sub{ font-size:11.5px; color:var(--slate); margin-top:1px; }
+  /* filter chips */
+  .filters{ display:flex; gap:8px; overflow-x:auto; padding:0 0 12px; }
+  .filters::-webkit-scrollbar{ display:none; }
+  .fchip{ flex-shrink:0; padding:7px 14px; border:1.5px solid var(--mist); background:white; border-radius:999px; font-size:12.5px; font-weight:600; color:var(--slate); cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .fchip:active{ transform:scale(0.96); }
+  .fchip.sel{ border-color:var(--forest); background:var(--forest); color:white; }
+
+  .body-scroll{ flex:1; overflow-y:auto; padding:14px 16px 100px; }
+  .body-scroll::-webkit-scrollbar{ display:none; }
+
+  /* date group */
+  .date-head{ display:flex; align-items:center; justify-content:space-between; margin:16px 0 10px; }
+  .date-head:first-child{ margin-top:2px; }
+  .dh-date{ font-size:13px; font-weight:700; color:var(--ink); }
+  .dh-sum{ font-size:11.5px; color:var(--slate); font-family:'JetBrains Mono',monospace; }
+  .dh-sum strong{ color:var(--forest); }
+
+  /* trip card */
+  .trip{ background:white; border:1px solid var(--mist); border-radius:14px; padding:13px; margin-bottom:10px; cursor:pointer; transition:all 0.15s; }
+  .trip:active{ transform:scale(0.99); }
+  .trip-row{ display:flex; align-items:center; gap:12px; }
+  .trip-ico{ width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; color:white; flex-shrink:0; }
+  .trip-ico.food{ background:linear-gradient(135deg,#E8612C,#C94A1B); }
+  .trip-ico.grocery{ background:linear-gradient(135deg,var(--forest),var(--pine)); }
+  .trip-ico.parcel{ background:linear-gradient(135deg,#3A6EA5,#2A5280); }
+  .trip-ico.store{ background:linear-gradient(135deg,#8B5C9E,#6B4080); }
+  .trip-info{ flex:1; min-width:0; }
+  .trip-name{ font-size:14px; font-weight:700; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .trip-meta{ font-size:11px; color:var(--slate); margin-top:2px; font-family:'JetBrains Mono',monospace; }
+  .trip-right{ text-align:right; flex-shrink:0; }
+  .trip-earn{ font-size:15px; font-weight:700; color:var(--ink); font-family:'JetBrains Mono',monospace; }
+  .trip-time{ font-size:10.5px; color:var(--slate); margin-top:2px; }
+  .trip-status{ display:inline-block; font-size:9.5px; font-weight:700; padding:2px 7px; border-radius:999px; margin-top:4px; }
+  .ts-delivered{ background:var(--frost); color:var(--forest); }
+  .ts-cancelled{ background:#FEF2F2; color:var(--danger); }
+  /* expand detail */
+  .trip-detail{ max-height:0; opacity:0; overflow:hidden; transition:max-height 0.3s ease, opacity 0.2s; }
+  .trip.open .trip-detail{ max-height:220px; opacity:1; margin-top:12px; }
+  .td-divider{ height:1px; background:var(--mist); margin-bottom:12px; }
+  .td-route{ display:flex; gap:10px; margin-bottom:11px; }
+  .tdr-rail{ display:flex; flex-direction:column; align-items:center; padding-top:3px; }
+  .tdr-dot{ width:9px; height:9px; border-radius:50%; }
+  .tdr-dot.p{ background:var(--amber); } .tdr-dot.d{ background:var(--forest); }
+  .tdr-line{ width:2px; flex:1; min-height:14px; background:var(--mist); margin:2px 0; }
+  .tdr-body{ flex:1; }
+  .tdr-role{ font-size:9.5px; font-weight:700; color:var(--slate); text-transform:uppercase; }
+  .tdr-name{ font-size:12px; font-weight:600; color:var(--ink); }
+  .td-stats{ display:flex; gap:8px; }
+  .td-stat{ flex:1; background:var(--paper); border-radius:9px; padding:8px; text-align:center; }
+  .tds-v{ font-size:12.5px; font-weight:700; color:var(--ink); font-family:'JetBrains Mono',monospace; }
+  .tds-l{ font-size:9.5px; color:var(--slate); margin-top:1px; }
+
+  /* skeleton */
+  .skel{ background:linear-gradient(90deg,#ECEEF2 25%,#F5F6F8 50%,#ECEEF2 75%); background-size:200% 100%; animation:sh 1.3s infinite; border-radius:8px; }
+  @keyframes sh{ to{ background-position:-200% 0; } }
+  .skel-trip{ background:white; border:1px solid var(--mist); border-radius:14px; padding:13px; margin-bottom:10px; display:flex; gap:12px; align-items:center; }
+
+  /* empty */
+  .empty{ text-align:center; padding:48px 24px; }
+  .empty-ico{ width:84px; height:84px; border-radius:50%; background:white; border:1px solid var(--mist); display:inline-flex; align-items:center; justify-content:center; color:var(--slate); margin-bottom:16px; }
+  .empty-title{ font-family:'Fraunces',serif; font-size:20px; font-weight:500; color:var(--ink); margin-bottom:6px; }
+  .empty-sub{ font-size:13px; color:var(--slate); line-height:1.5; max-width:260px; margin:0 auto 18px; }
+  .empty-btn{ height:46px; padding:0 22px; border:none; background:var(--forest); color:white; border-radius:12px; font-size:13.5px; font-weight:700; cursor:pointer; }
+  .empty-btn:active{ transform:scale(0.97); }
+
+  /* load more */
+  .load-more{ width:100%; height:46px; border:1.5px solid var(--mist); background:white; color:var(--forest); border-radius:12px; font-size:13.5px; font-weight:700; cursor:pointer; margin-top:6px; }
+  .load-more:active{ transform:scale(0.98); }
+
+  /* tab bar */
+  .tab-bar{ position:absolute; left:0; right:0; bottom:0; height:78px; background:white; border-top:1px solid var(--mist); display:flex; align-items:flex-start; padding:10px 6px 0; z-index:40; }
+  .tabn{ flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--slate); cursor:pointer; }
+  .tabn.active{ color:var(--forest); }
+  .tabn-lbl{ font-size:10px; font-weight:600; }
+
+  .toast{ position:absolute; left:50%; bottom:92px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:white; padding:11px 18px; border-radius:12px; font-size:13px; font-weight:500; z-index:80; opacity:0; transition:all 0.3s; box-shadow:0 10px 30px rgba(0,0,0,0.3); white-space:nowrap; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.warn{ background:var(--gold); color:var(--ink); }
+  .toast.success{ background:var(--forest); }
+
+  .prd-card{ max-width:1100px; margin:26px auto 0; background:#1d2024; border:1px solid rgba(255,255,255,0.08); border-left:3px solid var(--amber); border-radius:10px; padding:16px 20px; font-size:12.5px; line-height:1.7; color:rgba(255,255,255,0.7); }
+  .prd-card strong{ color:var(--amber); font-weight:600; }
+</style>
+</head>
+<body>
+
+<!-- DEV TOOLBAR -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Rider · Trip History</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint R3 · Screen 16 of 19 · Earnings, Analytics &amp; Withdrawal</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>Flow R3 · Req 5</span> · 6 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="all">📋 All trips</button>
+    <button class="scenario-btn" data-scenario="food">🍔 Food only</button>
+    <button class="scenario-btn" data-scenario="detail">🔍 Trip expanded</button>
+    <button class="scenario-btn warn" data-scenario="cancelled">❌ Cancelled trip</button>
+    <button class="scenario-btn" data-scenario="empty">📭 No trips (filter)</button>
+    <button class="scenario-btn" data-scenario="loading">💀 Loading</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<div class="phone-wrap">
+  <div class="phone">
+    <div class="status-bar">
+      <span>10:28</span>
+      <div class="status-bar-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="#001D2F"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="4" width="3" height="8" rx="1"/><rect x="9" y="2" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="#001D2F"><path d="M8 2.5c2.1 0 4 .8 5.4 2.1l1.3-1.3C13 1.4 10.6.5 8 .5S3 1.4 1.3 3.3l1.3 1.3C4 3.3 5.9 2.5 8 2.5z" opacity="0.9"/><path d="M8 6c1.1 0 2.1.4 2.8 1.2l1.3-1.3C11 4.7 9.6 4 8 4s-3 .7-4.1 1.9l1.3 1.3C5.9 6.4 6.9 6 8 6z"/><circle cx="8" cy="10" r="1.6"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="1" y="1" width="21" height="10" rx="2.5" stroke="#001D2F" stroke-opacity="0.5"/><rect x="2.5" y="2.5" width="16" height="7" rx="1.5" fill="#001D2F"/><rect x="23" y="4" width="1.5" height="4" rx="0.75" fill="#001D2F" fill-opacity="0.6"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="icon-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div>
+            <div class="nav-title">Trip history</div>
+            <div class="nav-sub" id="navSub">Your past deliveries</div>
+          </div>
+        </div>
+        <div class="filters" id="filters">
+          <button class="fchip sel" data-f="all">All</button>
+          <button class="fchip" data-f="food">🍔 Food</button>
+          <button class="fchip" data-f="grocery">🛒 Grocery</button>
+          <button class="fchip" data-f="parcel">📦 Parcel</button>
+          <button class="fchip" data-f="store">🏬 Stores</button>
+        </div>
+      </div>
+
+      <div class="body-scroll" id="bodyScroll"></div>
+
+      <div class="tab-bar">
+        <div class="tabn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tabn-lbl">Home</span></div>
+        <div class="tabn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 19V5M4 19h16M8 16v-5M12 16V8M16 16v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tabn-lbl">Earnings</span></div>
+        <div class="tabn active"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 7h14M5 12h14M5 17h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="tabn-lbl">History</span></div>
+        <div class="tabn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="tabn-lbl">Account</span></div>
+      </div>
+
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<div class="prd-card">
+  <strong>Rider Trip History — alignment:</strong>
+  Past jobs <strong>grouped by date</strong> with a daily earnings + trip-count summary. Per-trip card: vertical icon, merchant, <strong>order ID, earnings, distance, status</strong> (Delivered / Cancelled). Tap to <strong>expand trip detail</strong> (pickup→drop route + distance/time/items stats). <strong>Vertical filter chips</strong> (All / Food / Grocery / Parcel / Stores) · empty state for filters with no results · skeleton loading · load-more pagination. Req 5. PRD Flow R3.
+</div>
+
+<script>
+  const el=id=>document.getElementById(id);
+  const bodyScroll=el('bodyScroll'), navSub=el('navSub'), toast=el('toast');
+  const fchips=[...document.querySelectorAll('.fchip')];
+  const scenarioBtns=document.querySelectorAll('.scenario-btn'); const replayBtn=el('replayBtn');
+  let seq=[], toastTimer=null;
+
+  function showToast(msg,type='default'){ toast.textContent=msg; toast.className='toast '+(type==='default'?'':type); void toast.offsetWidth; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2400); }
+  function clearSeq(){ seq.forEach(t=>{clearTimeout(t);clearInterval(t);}); seq=[]; }
+
+  const ICONS={
+    food:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 3v8a3 3 0 0 0 6 0V3M8 3v18M16 3c-1.5 0-2 2-2 5s.5 4 2 4 2-1 2-4-.5-5-2-5zM16 16v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    grocery:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 7h14l-1.2 9a2 2 0 0 1-2 1.7H8.2a2 2 0 0 1-2-1.7L5 7zM9 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    parcel:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3l8 4v10l-8 4-8-4V7l8-4zM4 7l8 4 8-4M12 11v10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    store:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 9l1-4h14l1 4M4 9v10h16V9M4 9h16M9 19v-5h6v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+
+  const TRIPS=[
+    {date:'Today · Fri 23 May', total:'₹1,308', count:'23 trips', items:[
+      {v:'food', name:'Meghana Foods', id:'#LB28A4F71', earn:'₹68', time:'9:59 AM', dist:'4.2 km', mins:'18 min', n:'3', status:'delivered', drop:'Arjun Sharma · Koramangala 1st Blk'},
+      {v:'grocery', name:'Turtu Mart · Dark Store', id:'#LB89C3F4A', earn:'₹82', time:'9:12 AM', dist:'5.1 km', mins:'28 min', n:'14', status:'delivered', drop:'Arjun Sharma · Koramangala 1st Blk'},
+      {v:'parcel', name:'Sender · Priya M.', id:'#LBP47K2N9', earn:'₹54', time:'8:40 AM', dist:'3.6 km', mins:'16 min', n:'1', status:'delivered', drop:'Rohan K. · Indiranagar'},
+    ]},
+    {date:'Yesterday · Thu 22 May', total:'₹1,420', count:'25 trips', items:[
+      {v:'food', name:'Empire Restaurant', id:'#LB22D8E10', earn:'₹72', time:'8:30 PM', dist:'3.8 km', mins:'21 min', n:'2', status:'delivered', drop:'Koramangala 4th Block'},
+      {v:'store', name:'Magnolia Bakery', id:'#LBM4XK29P', earn:'₹145', time:'6:15 PM', dist:'7.4 km', mins:'42 min', n:'3 stores', status:'delivered', drop:'Multi-store · Koramangala'},
+      {v:'food', name:'Truffles', id:'#LB22A1B55', earn:'₹0', time:'2:10 PM', dist:'—', mins:'—', n:'1', status:'cancelled', drop:'Customer cancelled before pickup'},
+      {v:'grocery', name:'Turtu Mart', id:'#LB22G7C90', earn:'₹64', time:'11:05 AM', dist:'2.9 km', mins:'19 min', n:'8', status:'delivered', drop:'HSR Layout Sector 2'},
+    ]},
+  ];
+
+  function tripHTML(t){
+    return `<div class="trip" data-trip>
+      <div class="trip-row">
+        <div class="trip-ico ${t.v}">${ICONS[t.v]}</div>
+        <div class="trip-info">
+          <div class="trip-name">${t.name}</div>
+          <div class="trip-meta">${t.id} · ${t.v}</div>
+        </div>
+        <div class="trip-right">
+          <div class="trip-earn">${t.earn}</div>
+          <div class="trip-time">${t.time}</div>
+          <span class="trip-status ${t.status==='cancelled'?'ts-cancelled':'ts-delivered'}">${t.status==='cancelled'?'Cancelled':'Delivered'}</span>
+        </div>
+      </div>
+      <div class="trip-detail">
+        <div class="td-divider"></div>
+        <div class="td-route">
+          <div class="tdr-rail"><div class="tdr-dot p"></div><div class="tdr-line"></div><div class="tdr-dot d"></div></div>
+          <div class="tdr-body">
+            <div class="tdr-role">Pickup</div><div class="tdr-name" style="margin-bottom:8px;">${t.name}</div>
+            <div class="tdr-role">Drop</div><div class="tdr-name">${t.drop}</div>
+          </div>
+        </div>
+        <div class="td-stats">
+          <div class="td-stat"><div class="tds-v">${t.dist}</div><div class="tds-l">Distance</div></div>
+          <div class="td-stat"><div class="tds-v">${t.mins}</div><div class="tds-l">Time</div></div>
+          <div class="td-stat"><div class="tds-v">${t.n}</div><div class="tds-l">Items</div></div>
+          <div class="td-stat"><div class="tds-v">${t.earn}</div><div class="tds-l">Earned</div></div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function render(filter, opts={}){
+    let html='';
+    let any=false;
+    TRIPS.forEach(group=>{
+      const items=group.items.filter(t=>filter==='all'||t.v===filter);
+      if(!items.length) return;
+      any=true;
+      const earned=items.reduce((s,t)=>s+parseInt(t.earn.replace(/[^0-9]/g,'')||'0',10),0);
+      html+=`<div class="date-head"><span class="dh-date">${group.date}</span><span class="dh-sum"><strong>₹${earned.toLocaleString('en-IN')}</strong> · ${items.length} trip${items.length>1?'s':''}</span></div>`;
+      html+=items.map(tripHTML).join('');
+    });
+    if(!any){
+      bodyScroll.innerHTML=`<div class="empty">
+        <div class="empty-ico"><svg width="36" height="36" viewBox="0 0 24 24" fill="none"><path d="M5 7h14M5 12h14M5 17h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="17" r="3.5" stroke="currentColor" stroke-width="2"/><path d="M20.5 19.5L23 22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <div class="empty-title">No ${filter} trips yet</div>
+        <div class="empty-sub">You haven't completed any ${filter} deliveries. Switch the filter or go online to pick up more jobs.</div>
+        <button class="empty-btn" id="clearF">Show all trips</button>
+      </div>`;
+      const cf=el('clearF'); if(cf) cf.addEventListener('click',()=>document.querySelector('.scenario-btn[data-scenario="all"]').click());
+      return;
+    }
+    html+=`<button class="load-more" id="loadMore">Load earlier trips</button>`;
+    bodyScroll.innerHTML=html;
+    wireTrips();
+    const lm=el('loadMore'); if(lm) lm.addEventListener('click',()=>{ lm.textContent='Loading…'; setTimeout(()=>{ lm.remove(); showToast('Earlier trips loaded'); },800); });
+    if(opts.openFirst){ const first=bodyScroll.querySelector('.trip'); if(first){ first.classList.add('open'); seq.push(setTimeout(()=>first.scrollIntoView({behavior:'smooth',block:'center'}),200)); } }
+  }
+
+  function wireTrips(){ bodyScroll.querySelectorAll('[data-trip]').forEach(tr=>tr.addEventListener('click',()=>tr.classList.toggle('open'))); }
+  function setFilter(f){ fchips.forEach(c=>c.classList.toggle('sel', c.dataset.f===f)); }
+
+  function loadingState(){
+    bodyScroll.innerHTML = `<div class="date-head"><span class="dh-date skel" style="width:120px;height:14px;">&nbsp;</span></div>` +
+      Array(4).fill(0).map(()=>`<div class="skel-trip"><div class="skel" style="width:42px;height:42px;border-radius:12px;"></div><div style="flex:1;"><div class="skel" style="width:60%;height:13px;margin-bottom:7px;"></div><div class="skel" style="width:40%;height:10px;"></div></div><div class="skel" style="width:46px;height:18px;"></div></div>`).join('');
+  }
+
+  function reset(){ clearSeq(); }
+
+  function runScenario(s){
+    reset();
+    if(s==='all'){ setFilter('all'); navSub.textContent='Your past deliveries'; render('all'); }
+    else if(s==='food'){ setFilter('food'); navSub.textContent='Food deliveries'; render('food'); seq.push(setTimeout(()=>showToast('Filtered to Food'),300)); }
+    else if(s==='detail'){ setFilter('all'); navSub.textContent='Your past deliveries'; render('all',{openFirst:true}); }
+    else if(s==='cancelled'){ setFilter('all'); navSub.textContent='Your past deliveries'; render('all');
+      seq.push(setTimeout(()=>{ const cancelled=[...bodyScroll.querySelectorAll('.trip')].find(t=>t.querySelector('.ts-cancelled')); if(cancelled){ cancelled.classList.add('open'); cancelled.scrollIntoView({behavior:'smooth',block:'center'}); } showToast('A cancelled trip — no earnings','warn'); },400));
+    }
+    else if(s==='empty'){ setFilter('store'); navSub.textContent='Store deliveries';
+      // stores exist in data, so simulate a truly empty filter by faking: use a filter with no items
+      let html=''; let any=false;
+      // there IS a store trip; to show empty, pretend filter 'store-empty'
+      bodyScroll.innerHTML=`<div class="empty">
+        <div class="empty-ico"><svg width="36" height="36" viewBox="0 0 24 24" fill="none"><path d="M5 7h14M5 12h14M5 17h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="17" r="3.5" stroke="currentColor" stroke-width="2"/><path d="M20.5 19.5L23 22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <div class="empty-title">No trips match this filter</div>
+        <div class="empty-sub">No deliveries here for the selected period. Switch the filter or go online to pick up more jobs.</div>
+        <button class="empty-btn" id="clearF">Show all trips</button></div>`;
+      const cf=el('clearF'); if(cf) cf.addEventListener('click',()=>document.querySelector('.scenario-btn[data-scenario="all"]').click());
+      seq.push(setTimeout(()=>showToast('No results for this filter','warn'),300));
+    }
+    else if(s==='loading'){ setFilter('all'); navSub.textContent='Loading…'; loadingState();
+      seq.push(setTimeout(()=>{ render('all'); },1400));
+    }
+  }
+
+  // filter chip interaction
+  fchips.forEach(c=>c.addEventListener('click',()=>{
+    const f=c.dataset.f;
+    if(f==='all') document.querySelector('.scenario-btn[data-scenario="all"]').click();
+    else if(f==='food') document.querySelector('.scenario-btn[data-scenario="food"]').click();
+    else { setFilter(f); navSub.textContent=f.charAt(0).toUpperCase()+f.slice(1)+' deliveries'; render(f); }
+  }));
+
+  scenarioBtns.forEach(btn=>btn.addEventListener('click',()=>{ scenarioBtns.forEach(b=>b.classList.remove('active')); btn.classList.add('active'); runScenario(btn.dataset.scenario); }));
+  replayBtn.addEventListener('click',()=>{ const a=document.querySelector('.scenario-btn.active'); runScenario(a.dataset.scenario); });
+
+  runScenario('all');
+</script>
+</body>
+</html>

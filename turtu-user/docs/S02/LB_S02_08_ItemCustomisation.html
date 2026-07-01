@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S02 — Item Customisation</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: { colors: { brand: {
+      midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+      steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+      gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+      mist: '#E1E4EC', paper: '#F5F5F5'
+    }}}}
+  }
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase;
+    margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active {
+    background: var(--gold); color: var(--ink); border-color: var(--gold);
+  }
+  .scenario-btn.danger.active {
+    background: var(--danger); border-color: var(--danger);
+  }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 1000;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  /* ── Background context — restaurant detail blurred ── */
+  .backdrop {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+  }
+  .backdrop-hero {
+    height: 200px;
+    background: linear-gradient(135deg, #FFE9A8 0%, #DE980D 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 100px;
+    position: relative;
+  }
+  .backdrop-hero::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,29,47,0.05) 0%, rgba(0,29,47,0.55) 100%);
+  }
+  .backdrop-info {
+    margin: -28px 12px 0;
+    background: white;
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.08);
+  }
+  .backdrop-name {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .backdrop-cuisine {
+    font-size: 13px;
+    color: var(--slate);
+    margin-bottom: 8px;
+  }
+  .backdrop-rating {
+    background: var(--forest);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .backdrop-menu {
+    padding: 18px 16px;
+  }
+  .backdrop-menu-section-title {
+    font-family: 'Fraunces', serif;
+    font-size: 17px; font-weight: 500;
+    color: var(--ink); margin-bottom: 14px;
+  }
+  .backdrop-item {
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 10px;
+    height: 130px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+
+  /* ── Scrim ── */
+  .scrim {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(3px);
+    z-index: 10;
+    animation: scrimIn 250ms ease-out both;
+  }
+  @keyframes scrimIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* ── Bottom sheet ── */
+  .sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 28px 28px 0 0;
+    z-index: 20;
+    max-height: 90%;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 -12px 40px rgba(0,29,47,0.25);
+    animation: sheetIn 380ms cubic-bezier(0.0, 0.0, 0.2, 1) both;
+  }
+  @keyframes sheetIn {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 12px auto 0;
+    flex-shrink: 0;
+  }
+
+  /* Item header */
+  .sheet-header {
+    padding: 14px 20px 16px;
+    border-bottom: 1px solid var(--mist);
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+  .sheet-img {
+    width: 76px; height: 76px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #FFE9A8, #DE980D);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.08);
+  }
+  .sheet-header-text { flex: 1; min-width: 0; }
+  .sheet-item-row1 {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 4px;
+  }
+  .sheet-veg-dot {
+    width: 14px; height: 14px;
+    border-radius: 4px;
+    border: 1.5px solid var(--danger);
+    background: white;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .sheet-veg-dot::after {
+    content: ''; width: 0; height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-bottom: 7px solid var(--danger);
+    margin-bottom: 1px;
+  }
+  .bestseller-tag {
+    background: var(--gold);
+    color: white;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 3px;
+  }
+  .sheet-item-name {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+  .sheet-item-base {
+    font-size: 13px;
+    color: var(--slate);
+  }
+  .sheet-item-base strong { color: var(--ink); font-weight: 700; }
+  .sheet-close {
+    width: 32px; height: 32px;
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .sheet-close:hover { background: var(--mist); color: var(--ink); }
+  .sheet-close:active { transform: scale(0.92); }
+
+  /* ── Sheet body (scrollable) ── */
+  .sheet-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 0 8px;
+  }
+  .sheet-body::-webkit-scrollbar { display: none; }
+
+  /* Section header */
+  .section {
+    padding: 0 20px;
+    margin-bottom: 16px;
+  }
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .section-title-wrap {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .section-sub {
+    font-size: 12px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .req-badge {
+    background: #fef2f2;
+    color: var(--danger);
+    border: 1px solid #fecaca;
+    padding: 3px 8px;
+    border-radius: 100px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .opt-badge {
+    background: var(--paper);
+    color: var(--slate);
+    padding: 3px 8px;
+    border-radius: 100px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .pick-info {
+    font-size: 11px;
+    color: var(--slate);
+    background: var(--paper);
+    padding: 3px 8px;
+    border-radius: 100px;
+  }
+
+  /* Choice list */
+  .choice {
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .choice:active { transform: scale(0.99); }
+  .choice:hover:not(.disabled) { border-color: var(--slate); }
+  .choice.selected {
+    border-color: var(--forest);
+    background: var(--frost);
+  }
+  .choice.disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+  .choice-input {
+    width: 22px; height: 22px;
+    border: 2px solid var(--mist);
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .choice-input.checkbox {
+    border-radius: 6px;
+  }
+  .choice.selected .choice-input {
+    border-color: var(--forest);
+    background: var(--forest);
+  }
+  .choice.selected .choice-input::after {
+    content: '';
+    width: 8px; height: 8px;
+    background: white;
+    border-radius: 50%;
+  }
+  .choice.selected .choice-input.checkbox::after {
+    content: '';
+    width: 12px; height: 7px;
+    background: transparent;
+    border-radius: 0;
+    border: 2.5px solid white;
+    border-top: none;
+    border-right: none;
+    transform: rotate(-45deg) translate(1px, -1px);
+  }
+  .choice.disabled .choice-input { background: var(--paper); border-color: var(--mist); }
+
+  .choice-text { flex: 1; min-width: 0; }
+  .choice-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+  .choice-desc {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .choice.selected .choice-name { color: var(--pine); }
+
+  .choice-price {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .choice-price.add {
+    color: var(--forest);
+  }
+  .choice-price.free {
+    color: var(--forest);
+    background: var(--frost);
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+  }
+  .choice-oos {
+    background: #fef2f2;
+    color: var(--danger);
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border: 1px solid #fecaca;
+    flex-shrink: 0;
+  }
+
+  /* Quick popular badge */
+  .popular-badge {
+    background: var(--gold);
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+    display: inline-flex; align-items: center; gap: 3px;
+  }
+
+  /* Spice level row (segmented) */
+  .spice-row {
+    display: flex;
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 4px;
+    gap: 4px;
+  }
+  .spice-pill {
+    flex: 1;
+    text-align: center;
+    padding: 9px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--slate);
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.15s;
+    border: none;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .spice-pill:active { transform: scale(0.97); }
+  .spice-pill.active {
+    background: white;
+    color: var(--ink);
+    box-shadow: 0 2px 8px rgba(0,29,47,0.08);
+  }
+  .spice-pill.special.active { color: var(--danger); }
+
+  /* Cooking instructions */
+  .instructions-toggle {
+    width: 100%;
+    background: var(--paper);
+    border: 1px dashed var(--mist);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer;
+    color: var(--slate);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .instructions-toggle:hover {
+    border-color: var(--slate);
+    color: var(--ink);
+  }
+  .instructions-toggle:active { transform: scale(0.99); }
+  .instructions-toggle svg { color: var(--steel); }
+
+  .instructions-wrap {
+    display: none;
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .instructions-wrap.visible { display: block; }
+  .instructions-input {
+    width: 100%;
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    resize: none;
+    min-height: 56px;
+  }
+  .instructions-input:focus {
+    border-color: var(--forest);
+    box-shadow: 0 0 0 3px rgba(0,141,103,0.1);
+  }
+  .instructions-counter {
+    text-align: right;
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 6px;
+  }
+  .instructions-counter.warn { color: var(--gold); font-weight: 600; }
+  .instructions-counter.error { color: var(--danger); font-weight: 700; }
+
+  /* ── Bottom action bar (sticky) ── */
+  .sheet-action-bar {
+    background: white;
+    padding: 14px 16px 24px;
+    border-top: 1px solid var(--mist);
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-shrink: 0;
+    box-shadow: 0 -4px 16px rgba(0,29,47,0.05);
+  }
+
+  /* Quantity stepper */
+  .qty-stepper {
+    display: flex;
+    align-items: center;
+    background: var(--paper);
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    overflow: hidden;
+    height: 52px;
+    flex-shrink: 0;
+    width: 116px;
+  }
+  .qty-btn {
+    width: 36px; height: 100%;
+    background: transparent;
+    border: none;
+    color: var(--ink);
+    font-size: 22px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.1s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .qty-btn:active { background: var(--mist); }
+  .qty-btn:disabled {
+    color: var(--mist);
+    cursor: not-allowed;
+  }
+  .qty-value {
+    flex: 1;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* Add to Cart button */
+  .add-cart-btn {
+    flex: 1;
+    height: 52px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    box-shadow: 0 8px 20px rgba(0,29,47,0.25);
+  }
+  .add-cart-btn:active:not(:disabled) { transform: scale(0.98); }
+  .add-cart-btn:disabled {
+    background: var(--mist);
+    color: var(--slate);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  .add-cart-btn-label {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .add-cart-btn-total {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  /* Loading spinner */
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2.5px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  .add-cart-btn.success {
+    background: var(--forest);
+    box-shadow: 0 8px 20px rgba(0,141,103,0.35);
+    justify-content: center;
+  }
+
+  /* Disabled hint */
+  .disabled-hint {
+    font-size: 11px;
+    color: var(--danger);
+    margin-top: 6px;
+    text-align: center;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .disabled-hint.visible { display: flex; }
+  .disabled-hint svg { color: var(--danger); flex-shrink: 0; }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    top: 80px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 100;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible {
+    display: flex;
+    animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, -10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+
+  /* Helper for skeleton blocks in backdrop */
+  .skeleton-block {
+    background: linear-gradient(90deg, #f0f1f3 25%, #f8f9fa 50%, #f0f1f3 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.8s infinite;
+    border-radius: 6px;
+  }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Item Customisation Sheet</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 2 · Screen 8 of 12 · Food Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.3.3</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="initial">🍽 Initial (Required)</button>
+    <button class="scenario-btn" data-scenario="required-selected">✅ Required Selected</button>
+    <button class="scenario-btn" data-scenario="addons">➕ Add-ons Selected</button>
+    <button class="scenario-btn warn" data-scenario="oos">🚫 Out of Stock Add-on</button>
+    <button class="scenario-btn" data-scenario="qty">🔢 Qty Increased</button>
+    <button class="scenario-btn" data-scenario="instructions">📝 Instructions</button>
+    <button class="scenario-btn" data-scenario="full">🎯 Full Customisation</button>
+    <button class="scenario-btn" data-scenario="adding">⏳ Adding to Cart</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <!-- BACKDROP — restaurant detail context (dimmed) -->
+    <div class="backdrop">
+      <div class="backdrop-hero">
+        🍛
+      </div>
+      <div class="backdrop-info">
+        <div class="backdrop-name">Meghana Foods</div>
+        <div class="backdrop-cuisine">Biryani · Andhra · South Indian</div>
+        <div class="backdrop-rating">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+          4.4
+        </div>
+      </div>
+      <div class="backdrop-menu">
+        <div class="backdrop-menu-section-title">Bestsellers</div>
+        <div class="backdrop-item"></div>
+        <div class="backdrop-item"></div>
+      </div>
+    </div>
+
+    <!-- SCRIM -->
+    <div class="scrim"></div>
+
+    <!-- ═══════════ CUSTOMISATION SHEET ═══════════ -->
+    <div class="sheet">
+
+      <div class="sheet-handle"></div>
+
+      <!-- Item header -->
+      <div class="sheet-header">
+        <div class="sheet-img">🍛</div>
+        <div class="sheet-header-text">
+          <div class="sheet-item-row1">
+            <div class="sheet-veg-dot"></div>
+            <div class="bestseller-tag">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+              BESTSELLER
+            </div>
+          </div>
+          <div class="sheet-item-name">Chicken Biryani (Boneless)</div>
+          <div class="sheet-item-base">Starts from <strong>₹320</strong></div>
+        </div>
+        <button class="sheet-close" id="sheetCloseBtn" title="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Scrollable body -->
+      <div class="sheet-body" id="sheetBody">
+
+        <!-- ── REQUIRED: Choose portion ── -->
+        <div class="section">
+          <div class="section-header">
+            <div class="section-title-wrap">
+              <div>
+                <div class="section-title">Choose your portion</div>
+                <div class="section-sub">Pick 1 option</div>
+              </div>
+            </div>
+            <span class="req-badge">Required</span>
+          </div>
+
+          <div class="choice" data-group="portion" data-id="half" data-price="320">
+            <div class="choice-input"></div>
+            <div class="choice-text">
+              <div class="choice-name">Half plate</div>
+              <div class="choice-desc">Serves 1 · ~250g</div>
+            </div>
+            <div class="choice-price">₹320</div>
+          </div>
+
+          <div class="choice" data-group="portion" data-id="full" data-price="540">
+            <div class="choice-input"></div>
+            <div class="choice-text">
+              <div class="choice-name">
+                Full plate
+                <span class="popular-badge">⭐ Popular</span>
+              </div>
+              <div class="choice-desc">Serves 2 · ~500g</div>
+            </div>
+            <div class="choice-price">₹540</div>
+          </div>
+
+          <div class="choice" data-group="portion" data-id="family" data-price="980">
+            <div class="choice-input"></div>
+            <div class="choice-text">
+              <div class="choice-name">Family pack</div>
+              <div class="choice-desc">Serves 3–4 · ~1kg</div>
+            </div>
+            <div class="choice-price">₹980</div>
+          </div>
+        </div>
+
+        <!-- ── OPTIONAL: Add-ons ── -->
+        <div class="section">
+          <div class="section-header">
+            <div class="section-title-wrap">
+              <div>
+                <div class="section-title">Add-ons</div>
+                <div class="section-sub">Make it your way</div>
+              </div>
+            </div>
+            <span class="opt-badge">Optional</span>
+          </div>
+
+          <div class="choice" data-group="addon" data-id="raita" data-price="40">
+            <div class="choice-input checkbox"></div>
+            <div class="choice-text">
+              <div class="choice-name">Extra raita</div>
+              <div class="choice-desc">Cucumber & onion yogurt · 100ml</div>
+            </div>
+            <div class="choice-price add">+ ₹40</div>
+          </div>
+
+          <div class="choice" data-group="addon" data-id="salan" data-price="50">
+            <div class="choice-input checkbox"></div>
+            <div class="choice-text">
+              <div class="choice-name">Extra mirchi salan</div>
+              <div class="choice-desc">Andhra-style chilli gravy</div>
+            </div>
+            <div class="choice-price add">+ ₹50</div>
+          </div>
+
+          <div class="choice" data-group="addon" data-id="egg" data-price="30">
+            <div class="choice-input checkbox"></div>
+            <div class="choice-text">
+              <div class="choice-name">Boiled egg (1 pc)</div>
+              <div class="choice-desc">Add a hard-boiled egg</div>
+            </div>
+            <div class="choice-price add">+ ₹30</div>
+          </div>
+
+          <div class="choice" data-group="addon" data-id="lemon" data-price="0">
+            <div class="choice-input checkbox"></div>
+            <div class="choice-text">
+              <div class="choice-name">Extra onions & lemon</div>
+              <div class="choice-desc">Sliced onions + lemon wedges</div>
+            </div>
+            <div class="choice-price free">FREE</div>
+          </div>
+
+          <div class="choice disabled" data-group="addon" data-id="papad" data-price="35">
+            <div class="choice-input checkbox"></div>
+            <div class="choice-text">
+              <div class="choice-name">Solapuri papad</div>
+              <div class="choice-desc">Crispy roasted papad</div>
+            </div>
+            <div class="choice-oos">Out of stock</div>
+          </div>
+
+          <div class="choice" data-group="addon" data-id="sweet" data-price="60">
+            <div class="choice-input checkbox"></div>
+            <div class="choice-text">
+              <div class="choice-name">Sweet of the day</div>
+              <div class="choice-desc">Today: Double Ka Meetha · 1 pc</div>
+            </div>
+            <div class="choice-price add">+ ₹60</div>
+          </div>
+        </div>
+
+        <!-- ── OPTIONAL: Spice level ── -->
+        <div class="section">
+          <div class="section-header">
+            <div class="section-title-wrap">
+              <div>
+                <div class="section-title">Spice level</div>
+                <div class="section-sub">Default: Medium</div>
+              </div>
+            </div>
+            <span class="opt-badge">Optional</span>
+          </div>
+          <div class="spice-row" id="spiceRow">
+            <button class="spice-pill" data-spice="mild">Mild</button>
+            <button class="spice-pill active" data-spice="medium">Medium</button>
+            <button class="spice-pill" data-spice="hot">Hot 🌶</button>
+            <button class="spice-pill special" data-spice="andhra">Andhra 🌶🌶🌶</button>
+          </div>
+        </div>
+
+        <!-- ── Cooking Instructions ── -->
+        <div class="section">
+          <button class="instructions-toggle" id="instructionsToggle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+            <span style="flex:1; text-align:left;">Add cooking instructions (optional)</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+          <div class="instructions-wrap" id="instructionsWrap">
+            <textarea class="instructions-input" id="instructionsInput" placeholder="e.g. Less spicy, no onion, extra crispy..." maxlength="100"></textarea>
+            <div class="instructions-counter" id="instructionsCounter">0 / 100</div>
+          </div>
+        </div>
+
+        <div style="height: 12px;"></div>
+      </div>
+
+      <!-- Bottom action bar -->
+      <div class="sheet-action-bar">
+        <div class="qty-stepper">
+          <button class="qty-btn" id="qtyDec" disabled>−</button>
+          <span class="qty-value" id="qtyValue">1</span>
+          <button class="qty-btn" id="qtyInc">+</button>
+        </div>
+        <button class="add-cart-btn" id="addCartBtn" disabled>
+          <span class="add-cart-btn-label" id="addCartLabel">
+            Add to Cart
+          </span>
+          <span class="add-cart-btn-total" id="addCartTotal">₹0</span>
+        </button>
+      </div>
+      <div class="disabled-hint" id="disabledHint" style="padding: 0 16px 14px;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        Choose a portion to continue
+      </div>
+
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.3.3 alignment:</strong>
+  Bottom sheet slides up for items with customisation · Required choices and optional add-ons in <strong>separate sections</strong> · Add to Cart <strong>disabled until all required choices made</strong> · Each add-on shows extra cost in <strong>+₹30 format</strong> · Quantity stepper at bottom of sheet · Out of stock add-ons greyed out and unselectable
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'initial';
+  let selectedPortion = null;       // { id, price }
+  let selectedAddons = new Set();   // Set of addon ids
+  let selectedSpice = 'medium';
+  let qty = 1;
+  let instructions = '';
+
+  const ADDONS = {
+    raita: { name: 'Extra raita', price: 40 },
+    salan: { name: 'Extra mirchi salan', price: 50 },
+    egg: { name: 'Boiled egg', price: 30 },
+    lemon: { name: 'Extra onions & lemon', price: 0 },
+    papad: { name: 'Solapuri papad', price: 35 },
+    sweet: { name: 'Sweet of the day', price: 60 },
+  };
+
+  const PORTIONS = {
+    half: { name: 'Half plate', price: 320 },
+    full: { name: 'Full plate', price: 540 },
+    family: { name: 'Family pack', price: 980 },
+  };
+
+  // ── Refs ──
+  const sheetCloseBtn = document.getElementById('sheetCloseBtn');
+  const qtyValueEl = document.getElementById('qtyValue');
+  const qtyDecBtn = document.getElementById('qtyDec');
+  const qtyIncBtn = document.getElementById('qtyInc');
+  const addCartBtn = document.getElementById('addCartBtn');
+  const addCartLabel = document.getElementById('addCartLabel');
+  const addCartTotal = document.getElementById('addCartTotal');
+  const disabledHint = document.getElementById('disabledHint');
+  const instructionsToggle = document.getElementById('instructionsToggle');
+  const instructionsWrap = document.getElementById('instructionsWrap');
+  const instructionsInput = document.getElementById('instructionsInput');
+  const instructionsCounter = document.getElementById('instructionsCounter');
+  const spiceRow = document.getElementById('spiceRow');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const sheetBody = document.getElementById('sheetBody');
+  const toast = document.getElementById('toast');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Calculate total ──
+  function calcTotal() {
+    if (!selectedPortion) return 0;
+    let base = PORTIONS[selectedPortion].price;
+    let addonTotal = 0;
+    selectedAddons.forEach(id => {
+      addonTotal += ADDONS[id].price;
+    });
+    return (base + addonTotal) * qty;
+  }
+
+  // ── Update Add-to-cart button ──
+  function updateActionBar() {
+    const total = calcTotal();
+
+    if (!selectedPortion) {
+      addCartBtn.disabled = true;
+      addCartLabel.innerHTML = 'Add to Cart';
+      addCartTotal.textContent = '₹0';
+      disabledHint.classList.add('visible');
+    } else {
+      addCartBtn.disabled = false;
+      const itemCount = qty;
+      addCartLabel.innerHTML = `Add ${itemCount} to Cart`;
+      addCartTotal.textContent = `₹${total}`;
+      disabledHint.classList.remove('visible');
+    }
+
+    qtyDecBtn.disabled = qty <= 1;
+    qtyValueEl.textContent = qty;
+  }
+
+  // ── Choice click handlers ──
+  document.querySelectorAll('.choice').forEach(choice => {
+    choice.addEventListener('click', () => {
+      if (choice.classList.contains('disabled')) return;
+
+      const group = choice.getAttribute('data-group');
+      const id = choice.getAttribute('data-id');
+
+      if (group === 'portion') {
+        // Single-select (radio behaviour)
+        document.querySelectorAll('[data-group="portion"]').forEach(c => c.classList.remove('selected'));
+        choice.classList.add('selected');
+        selectedPortion = id;
+      } else if (group === 'addon') {
+        // Multi-select (checkbox behaviour)
+        if (selectedAddons.has(id)) {
+          selectedAddons.delete(id);
+          choice.classList.remove('selected');
+        } else {
+          selectedAddons.add(id);
+          choice.classList.add('selected');
+        }
+      }
+
+      updateActionBar();
+    });
+  });
+
+  // ── Spice level ──
+  spiceRow.addEventListener('click', (e) => {
+    const pill = e.target.closest('.spice-pill');
+    if (!pill) return;
+    document.querySelectorAll('.spice-pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    selectedSpice = pill.getAttribute('data-spice');
+  });
+
+  // ── Quantity stepper ──
+  qtyDecBtn.addEventListener('click', () => {
+    if (qty > 1) {
+      qty--;
+      updateActionBar();
+    }
+  });
+  qtyIncBtn.addEventListener('click', () => {
+    if (qty < 10) {
+      qty++;
+      updateActionBar();
+    }
+  });
+
+  // ── Cooking instructions ──
+  instructionsToggle.addEventListener('click', () => {
+    const isVisible = instructionsWrap.classList.contains('visible');
+    instructionsWrap.classList.toggle('visible');
+    instructionsToggle.style.display = isVisible ? '' : 'none';
+    if (!isVisible) {
+      setTimeout(() => instructionsInput.focus(), 50);
+    }
+  });
+  instructionsInput.addEventListener('input', (e) => {
+    instructions = e.target.value;
+    const len = instructions.length;
+    instructionsCounter.textContent = `${len} / 100`;
+    instructionsCounter.className = 'instructions-counter' +
+      (len >= 100 ? ' error' : len >= 80 ? ' warn' : '');
+  });
+
+  // ── Add to Cart ──
+  addCartBtn.addEventListener('click', () => {
+    if (addCartBtn.disabled) return;
+    addToCart();
+  });
+
+  function addToCart() {
+    // Show loading
+    addCartBtn.innerHTML = '<span class="spinner"></span> <span class="add-cart-btn-label" style="margin-left:10px;">Adding...</span>';
+    addCartBtn.disabled = true;
+
+    setTimeout(() => {
+      // Show success
+      addCartBtn.classList.add('success');
+      addCartBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span class="add-cart-btn-label" style="margin-left:6px;">Added to Cart</span>';
+
+      setTimeout(() => {
+        showToast(`${qty} × Chicken Biryani added`, 'success');
+        // Reset
+        setTimeout(() => {
+          addCartBtn.classList.remove('success');
+          updateActionBar();
+        }, 1200);
+      }, 600);
+    }, 900);
+  }
+
+  // ── Close ──
+  sheetCloseBtn.addEventListener('click', () => {
+    showToast('← Back to Restaurant Detail');
+  });
+
+  // ── Scenarios ──
+  function reset() {
+    selectedPortion = null;
+    selectedAddons = new Set();
+    selectedSpice = 'medium';
+    qty = 1;
+    instructions = '';
+
+    document.querySelectorAll('.choice').forEach(c => c.classList.remove('selected'));
+    document.querySelectorAll('.spice-pill').forEach(p => p.classList.remove('active'));
+    document.querySelector('.spice-pill[data-spice="medium"]').classList.add('active');
+
+    instructionsWrap.classList.remove('visible');
+    instructionsToggle.style.display = '';
+    instructionsInput.value = '';
+    instructionsCounter.textContent = '0 / 100';
+    instructionsCounter.className = 'instructions-counter';
+
+    addCartBtn.classList.remove('success');
+    addCartBtn.innerHTML = '<span class="add-cart-btn-label" id="addCartLabel">Add to Cart</span> <span class="add-cart-btn-total" id="addCartTotal">₹0</span>';
+
+    sheetBody.scrollTop = 0;
+    updateActionBar();
+  }
+
+  function selectPortion(id) {
+    document.querySelectorAll('[data-group="portion"]').forEach(c => c.classList.remove('selected'));
+    const choice = document.querySelector(`[data-group="portion"][data-id="${id}"]`);
+    if (choice) {
+      choice.classList.add('selected');
+      selectedPortion = id;
+    }
+  }
+
+  function selectAddon(id) {
+    const choice = document.querySelector(`[data-group="addon"][data-id="${id}"]`);
+    if (choice && !choice.classList.contains('disabled')) {
+      choice.classList.add('selected');
+      selectedAddons.add(id);
+    }
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'initial') {
+      // Just the default initial state — nothing selected
+    }
+    else if (scenario === 'required-selected') {
+      selectPortion('full');
+      updateActionBar();
+      setTimeout(() => showToast('Required portion selected — Add to Cart enabled', 'success'), 200);
+    }
+    else if (scenario === 'addons') {
+      selectPortion('full');
+      selectAddon('raita');
+      selectAddon('egg');
+      selectAddon('lemon');
+      updateActionBar();
+      setTimeout(() => {
+        // Scroll to add-ons
+        const target = document.querySelectorAll('.section')[1];
+        if (target) sheetBody.scrollTo({ top: target.offsetTop - 8, behavior: 'smooth' });
+      }, 200);
+    }
+    else if (scenario === 'oos') {
+      selectPortion('half');
+      updateActionBar();
+      setTimeout(() => {
+        // Scroll to addons section to show OOS
+        const choices = document.querySelectorAll('[data-group="addon"]');
+        const oosChoice = document.querySelector('[data-group="addon"][data-id="papad"]');
+        if (oosChoice) sheetBody.scrollTo({ top: oosChoice.offsetTop - 100, behavior: 'smooth' });
+      }, 200);
+      setTimeout(() => showToast('Solapuri papad is currently out of stock'), 800);
+    }
+    else if (scenario === 'qty') {
+      selectPortion('full');
+      selectAddon('raita');
+      selectAddon('egg');
+      qty = 3;
+      updateActionBar();
+      setTimeout(() => showToast(`Quantity set to ${qty} — total updated`, 'success'), 300);
+    }
+    else if (scenario === 'instructions') {
+      selectPortion('full');
+      selectAddon('raita');
+      updateActionBar();
+      setTimeout(() => {
+        // Scroll to instructions
+        const target = instructionsToggle;
+        if (target) sheetBody.scrollTo({ top: target.offsetTop - 100, behavior: 'smooth' });
+        // Open instructions
+        setTimeout(() => {
+          instructionsToggle.click();
+          // Type sample text
+          const sample = "Less oil, no green chillies please. Pack salan separately.";
+          let i = 0;
+          const interval = setInterval(() => {
+            instructionsInput.value = sample.slice(0, i+1);
+            instructions = instructionsInput.value;
+            const len = instructions.length;
+            instructionsCounter.textContent = `${len} / 100`;
+            instructionsCounter.className = 'instructions-counter' +
+              (len >= 100 ? ' error' : len >= 80 ? ' warn' : '');
+            i++;
+            if (i >= sample.length) clearInterval(interval);
+          }, 35);
+        }, 600);
+      }, 200);
+    }
+    else if (scenario === 'full') {
+      // Full customisation: required + multiple add-ons + qty + spice + instructions
+      selectPortion('full');
+      ['raita', 'salan', 'egg', 'lemon'].forEach(id => selectAddon(id));
+      qty = 2;
+      // Set spice to Andhra
+      document.querySelectorAll('.spice-pill').forEach(p => p.classList.remove('active'));
+      document.querySelector('.spice-pill[data-spice="andhra"]').classList.add('active');
+      selectedSpice = 'andhra';
+      // Open instructions and add text
+      instructionsWrap.classList.add('visible');
+      instructionsToggle.style.display = 'none';
+      const sample = "Pack salan separately, extra spicy please.";
+      instructionsInput.value = sample;
+      instructions = sample;
+      instructionsCounter.textContent = `${sample.length} / 100`;
+
+      updateActionBar();
+
+      setTimeout(() => {
+        // Scroll to bottom to show full picture
+        sheetBody.scrollTo({ top: sheetBody.scrollHeight, behavior: 'smooth' });
+      }, 300);
+      setTimeout(() => showToast('Full customisation applied', 'success'), 600);
+    }
+    else if (scenario === 'adding') {
+      selectPortion('full');
+      selectAddon('raita');
+      selectAddon('egg');
+      qty = 2;
+      updateActionBar();
+      setTimeout(() => {
+        addCartBtn.click();
+      }, 500);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('initial');
+</script>
+
+</body>
+</html>

@@ -1,0 +1,18 @@
+import type { LucideIcon } from 'lucide-react-native';
+import { ShoppingBag, BookOpen, Gem, Palette, Leaf, UtensilsCrossed, ShoppingCart, Store, Package } from '@/icons/index';
+export type ServiceTileKey = 'food' | 'grocery' | 'stores' | 'parcel';
+
+export const storeCategoryIcons: Record<string, LucideIcon> = {
+  Apparel: ShoppingBag,
+  Books: BookOpen,
+  Jewellery: Gem,
+  Arts: Palette,
+  Florist: Leaf,
+};
+
+export const searchCategoryIcons: Record<ServiceTileKey, LucideIcon> = {
+  food: UtensilsCrossed,
+  grocery: ShoppingCart,
+  stores: Store,
+  parcel: Package,
+};

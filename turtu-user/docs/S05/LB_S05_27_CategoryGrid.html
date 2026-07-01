@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S05 — Local Stores Category Grid</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; z-index: 50;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Top nav */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 12px;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 5;
+  }
+  .top-nav-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 8px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .top-nav-text { flex: 1; min-width: 0; }
+  .top-nav-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  .top-nav-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .top-nav-sub strong { color: var(--ink); font-weight: 700; }
+
+  /* Location chip */
+  .location-chip {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 100px;
+    padding: 5px 12px 5px 8px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--ink);
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .location-chip:active { transform: scale(0.98); }
+  .location-chip:hover { background: var(--mist); }
+  .location-chip-icon {
+    width: 18px; height: 18px;
+    background: var(--forest);
+    color: white;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .location-chip-text {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    max-width: 180px;
+  }
+  .location-chip-text strong { font-weight: 700; }
+
+  /* Body scroll */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 12px 0 100px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── Hero strip ── */
+  .hero-strip {
+    margin: 0 16px 14px;
+    background: linear-gradient(135deg, var(--ink) 0%, #002B47 100%);
+    color: white;
+    border-radius: 16px;
+    padding: 16px;
+    display: flex; align-items: center; gap: 14px;
+    overflow: hidden;
+    position: relative;
+  }
+  .hero-strip::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 130px; height: 130px;
+    background: rgba(255,192,31,0.18);
+    border-radius: 50%;
+    filter: blur(35px);
+  }
+  .hero-icon-wrap {
+    width: 48px; height: 48px;
+    background: var(--amber);
+    color: var(--ink);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    z-index: 2;
+    box-shadow: 0 6px 16px rgba(0,29,47,0.25);
+  }
+  .hero-text { flex: 1; min-width: 0; z-index: 2; }
+  .hero-title {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: white;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    margin-bottom: 2px;
+  }
+  .hero-title em { color: var(--amber); font-style: italic; }
+  .hero-sub {
+    font-size: 11px;
+    color: rgba(255,255,255,0.75);
+    line-height: 1.4;
+  }
+  .hero-sub strong { color: white; font-weight: 700; }
+
+  /* ── Section title ── */
+  .section-title {
+    margin: 16px 16px 10px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .section-title-text {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .section-title-text em { color: var(--forest); font-style: italic; }
+  .section-title-link {
+    background: transparent;
+    border: none;
+    color: var(--forest);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    padding: 4px 6px;
+    border-radius: 6px;
+  }
+  .section-title-link:hover { background: rgba(0,141,103,0.08); }
+
+  /* ── Featured carousel ── */
+  .featured-row {
+    display: flex; gap: 10px;
+    overflow-x: auto;
+    padding: 0 16px 6px;
+    scroll-behavior: smooth;
+  }
+  .featured-row::-webkit-scrollbar { display: none; }
+  .feat-card {
+    flex-shrink: 0;
+    width: 240px;
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.06);
+    transition: all 0.18s;
+    position: relative;
+  }
+  .feat-card:active { transform: scale(0.98); }
+  .feat-img {
+    width: 100%; height: 100px;
+    background: linear-gradient(135deg, #FFE9A8, #FFC01F);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 42px;
+    position: relative;
+    overflow: hidden;
+  }
+  .feat-img.bookstore { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); }
+  .feat-img.bakery { background: linear-gradient(135deg, #F5E6D3, #C9A87C); }
+  .feat-img.apparel { background: linear-gradient(135deg, #FCE4D6, #B85450); }
+  .feat-img.jewellery { background: linear-gradient(135deg, #FFE9A8, #DE980D); }
+
+  .feat-tag {
+    position: absolute;
+    top: 8px; left: 8px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .feat-tag.sponsored {
+    background: rgba(0,29,47,0.85);
+    color: var(--amber);
+  }
+  .feat-tag.handpicked {
+    background: white;
+    color: var(--forest);
+    box-shadow: 0 2px 6px rgba(0,29,47,0.15);
+  }
+  .feat-tag svg { width: 10px; height: 10px; }
+
+  .feat-rating-pill {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: rgba(0,29,47,0.85);
+    color: white;
+    padding: 3px 7px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex; align-items: center; gap: 3px;
+  }
+  .feat-rating-pill svg { color: var(--amber); }
+
+  .feat-body {
+    padding: 12px;
+  }
+  .feat-name {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 4px;
+    letter-spacing: -0.01em;
+  }
+  .feat-cat {
+    font-size: 11px;
+    color: var(--slate);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .feat-meta-row {
+    display: flex; align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--slate);
+  }
+  .feat-meta-row .dot { color: var(--mist); }
+  .feat-meta-row strong { color: var(--ink); font-weight: 600; }
+
+  /* ── Categories grid ── */
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding: 0 16px;
+  }
+  .cat-tile {
+    background: white;
+    border-radius: 14px;
+    padding: 12px 6px 10px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+    box-shadow: 0 1px 4px rgba(0,29,47,0.04);
+    border: 1.5px solid transparent;
+    position: relative;
+    overflow: hidden;
+  }
+  .cat-tile:active { transform: scale(0.95); }
+  .cat-tile:hover {
+    border-color: var(--mist);
+    box-shadow: 0 4px 12px rgba(0,29,47,0.08);
+  }
+  .cat-emoji {
+    font-size: 26px;
+    margin-bottom: 5px;
+    line-height: 1;
+  }
+  .cat-name {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 2px;
+  }
+  .cat-count {
+    font-size: 9px;
+    color: var(--slate);
+    font-weight: 600;
+  }
+  .cat-tile.empty .cat-name { color: var(--slate); }
+  .cat-tile.empty .cat-count {
+    color: var(--danger);
+    font-weight: 700;
+  }
+  .cat-tile.new::before {
+    content: 'NEW';
+    position: absolute;
+    top: 4px; right: 4px;
+    background: var(--amber);
+    color: var(--ink);
+    font-size: 7px;
+    font-weight: 700;
+    padding: 1.5px 4px;
+    border-radius: 3px;
+    letter-spacing: 0.06em;
+    z-index: 2;
+  }
+  .cat-tile.reorder-mode {
+    cursor: move;
+    animation: wiggle 0.18s ease-in-out infinite;
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(-1deg); }
+    50% { transform: rotate(1deg); }
+  }
+  .cat-tile.reorder-mode:nth-child(2n) {
+    animation-delay: -0.09s;
+  }
+
+  /* Reorder hint */
+  .reorder-hint {
+    background: var(--frost);
+    border: 1px dashed var(--sage);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin: 10px 16px;
+    display: none;
+    align-items: center; gap: 10px;
+    font-size: 11px;
+    color: var(--pine);
+    line-height: 1.4;
+  }
+  .reorder-hint.visible { display: flex; }
+  .reorder-hint svg { color: var(--forest); flex-shrink: 0; }
+  .reorder-hint strong { font-weight: 700; }
+  .reorder-done-btn {
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .reorder-done-btn:active { transform: scale(0.96); }
+
+  /* ── Why local strip ── */
+  .why-local {
+    margin: 16px 16px 0;
+    background: linear-gradient(135deg, var(--frost), #B8DBC9);
+    border: 1px solid var(--sage);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .why-local-icon {
+    width: 44px; height: 44px;
+    background: var(--forest);
+    color: white;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .why-local-text { flex: 1; }
+  .why-local-title {
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--pine);
+    line-height: 1.2;
+    margin-bottom: 2px;
+  }
+  .why-local-sub {
+    font-size: 11px;
+    color: var(--pine);
+    opacity: 0.85;
+    line-height: 1.4;
+  }
+
+  /* ── Search overlay ── */
+  .search-overlay {
+    position: absolute;
+    inset: 0;
+    background: white;
+    z-index: 20;
+    display: none;
+    flex-direction: column;
+    animation: searchIn 280ms cubic-bezier(0,0,0.2,1);
+  }
+  .search-overlay.active { display: flex; }
+  @keyframes searchIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .search-bar-row {
+    padding: 47px 16px 12px;
+    border-bottom: 1px solid var(--mist);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .search-input-wrap {
+    flex: 1;
+    display: flex; align-items: center; gap: 8px;
+    background: var(--paper);
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+  .search-input-wrap.focused { border-color: var(--forest); background: white; }
+  .search-input-wrap input {
+    flex: 1;
+    background: transparent;
+    border: none; outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .search-input-wrap input::placeholder { color: var(--slate); }
+  .search-cancel {
+    background: transparent;
+    border: none;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    padding: 6px 4px;
+  }
+  .search-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px;
+  }
+  .search-body::-webkit-scrollbar { display: none; }
+  .search-section-title {
+    font-size: 10px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin: 4px 0 10px;
+  }
+  .search-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 8px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .search-row:hover { background: var(--paper); }
+  .search-row:active { transform: scale(0.99); }
+  .search-row-icon {
+    width: 36px; height: 36px;
+    background: var(--paper);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--steel);
+    flex-shrink: 0;
+    font-size: 16px;
+  }
+  .search-row-text { flex: 1; min-width: 0; }
+  .search-row-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .search-row-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 1px;
+  }
+  .search-row-arrow { color: var(--slate); }
+
+  /* ── Empty category state (expand radius CTA) ── */
+  .empty-state {
+    margin: 16px;
+    background: white;
+    border-radius: 16px;
+    padding: 24px 20px;
+    text-align: center;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    display: none;
+  }
+  .empty-state.visible { display: block; }
+  .empty-state-icon {
+    width: 56px; height: 56px;
+    background: var(--paper);
+    color: var(--slate);
+    border-radius: 16px;
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    margin-bottom: 12px;
+  }
+  .empty-state-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .empty-state-desc {
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+  .empty-state-desc strong { color: var(--ink); font-weight: 700; }
+  .empty-state-actions {
+    display: flex; gap: 8px;
+  }
+  .empty-state-btn {
+    flex: 1;
+    height: 44px;
+    border: none;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .empty-state-btn:active { transform: scale(0.98); }
+  .empty-state-btn.secondary {
+    background: white;
+    color: var(--ink);
+    border: 1.5px solid var(--mist);
+  }
+  .empty-state-btn.primary {
+    background: var(--ink);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.20);
+  }
+
+  /* ── Sponsored explainer popover (fake tooltip) ── */
+  .popover-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .popover-overlay.active {
+    display: flex;
+    animation: scrimIn 250ms ease-out;
+  }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .popover {
+    background: white;
+    border-radius: 18px;
+    width: 100%;
+    max-width: 320px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,29,47,0.30);
+    animation: popIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .popover-content {
+    padding: 18px 20px;
+  }
+  .popover-title {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 12px;
+  }
+  .popover-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--mist);
+  }
+  .popover-row:last-child { border-bottom: none; }
+  .popover-tag {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    display: inline-flex; align-items: center; gap: 4px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .popover-tag.sponsored {
+    background: var(--ink);
+    color: var(--amber);
+  }
+  .popover-tag.handpicked {
+    background: var(--frost);
+    color: var(--pine);
+  }
+  .popover-row-text { flex: 1; }
+  .popover-row-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 3px;
+  }
+  .popover-row-desc {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.5;
+  }
+  .popover-close-btn {
+    width: 100%;
+    height: 44px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 0 0 18px 18px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .popover-close-btn:active { background: #002B47; }
+
+  /* ── Location bottom sheet ── */
+  .sheet-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+  }
+  .sheet-overlay.active { display: block; animation: scrimIn 250ms ease-out; }
+  .sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 41;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+    max-height: 70%;
+    overflow-y: auto;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .sheet.active { transform: translateY(0); }
+  .sheet::-webkit-scrollbar { display: none; }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+  .sheet-content { padding: 14px 20px 24px; }
+  .sheet-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .sheet-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .sheet-close {
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+  }
+
+  .radius-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px;
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .radius-row:active { transform: scale(0.99); }
+  .radius-row:hover:not(.selected) { border-color: var(--slate); }
+  .radius-row.selected {
+    border-color: var(--forest);
+    background: var(--frost);
+  }
+  .radius-radio {
+    width: 22px; height: 22px;
+    border: 2px solid var(--mist);
+    border-radius: 50%;
+    background: white;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .radius-row.selected .radius-radio {
+    border-color: var(--forest);
+    background: var(--forest);
+  }
+  .radius-row.selected .radius-radio::after {
+    content: '';
+    width: 8px; height: 8px;
+    background: white;
+    border-radius: 50%;
+  }
+  .radius-text { flex: 1; }
+  .radius-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .radius-row.selected .radius-title { color: var(--pine); }
+  .radius-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .radius-row.selected .radius-sub { color: var(--pine); }
+
+  /* ── Bottom tab bar ── */
+  .tab-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    padding: 8px 8px 24px;
+    border-top: 1px solid var(--mist);
+    display: flex;
+    z-index: 10;
+    box-shadow: 0 -4px 16px rgba(0,29,47,0.04);
+  }
+  .tab-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    padding: 8px 4px 6px;
+    cursor: pointer;
+    display: flex; flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    color: var(--slate);
+    font-family: 'DM Sans', sans-serif;
+    border-radius: 12px;
+    transition: all 0.15s;
+  }
+  .tab-btn:active { transform: scale(0.96); }
+  .tab-btn.active {
+    color: var(--ink);
+  }
+  .tab-btn-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .tab-btn.active .tab-btn-icon {
+    background: var(--ink);
+    color: white;
+  }
+  .tab-btn-icon {
+    width: 38px; height: 28px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 100px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Local Stores · Category Grid</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 5 · Screen 27 of 34 · Local Stores Flow</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.6.1</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">🏪 Default Grid</button>
+    <button class="scenario-btn" data-scenario="featured">✨ Featured Auto-scroll</button>
+    <button class="scenario-btn" data-scenario="search">🔍 Search Active</button>
+    <button class="scenario-btn" data-scenario="location">📍 Change Location</button>
+    <button class="scenario-btn" data-scenario="sponsored-info">🏷 Sponsored Info</button>
+    <button class="scenario-btn" data-scenario="new-categories">🆕 New Categories</button>
+    <button class="scenario-btn warn" data-scenario="empty-cat">❌ Category Empty</button>
+    <button class="scenario-btn" data-scenario="reorder">📂 Reorder Mode</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="icon-btn" id="backBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </div>
+          <div class="top-nav-text">
+            <div class="top-nav-title">Local Stores</div>
+            <div class="top-nav-sub"><strong>184 stores</strong> nearby · 5 categories trending</div>
+          </div>
+          <div class="icon-btn" id="searchIconBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="location-chip" id="locationChip">
+          <div class="location-chip-icon">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+          </div>
+          <span class="location-chip-text"><strong id="locationCity">Koramangala</strong> <span style="color:var(--slate);" id="locationRadius">· 3 km radius</span></span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Hero strip -->
+        <div class="hero-strip">
+          <div class="hero-icon-wrap">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l1-5h16l1 5M3 9v11h6v-7h6v7h6V9M3 9h18"/>
+            </svg>
+          </div>
+          <div class="hero-text">
+            <div class="hero-title">Bengaluru's <em>neighbourhood</em> stores</div>
+            <div class="hero-sub"><strong>184 stores</strong> across 12 categories within 3 km</div>
+          </div>
+        </div>
+
+        <!-- Featured -->
+        <div class="section-title">
+          <div class="section-title-text"><em>Featured</em> stores</div>
+          <button class="section-title-link" id="seeAllFeatured">See all →</button>
+        </div>
+
+        <div class="featured-row" id="featuredRow">
+          <div class="feat-card" data-store="sapna">
+            <div class="feat-img bookstore">📚</div>
+            <div class="feat-tag handpicked">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+              Handpicked
+            </div>
+            <div class="feat-rating-pill">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+              4.7
+            </div>
+            <div class="feat-body">
+              <div class="feat-name">Sapna Book House</div>
+              <div class="feat-cat">📚 Books · Stationery</div>
+              <div class="feat-meta-row">
+                <span><strong>25</strong> min</span>
+                <span class="dot">·</span>
+                <span><strong>1.4</strong> km</span>
+                <span class="dot">·</span>
+                <span style="color: var(--forest); font-weight: 700;">Open</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="feat-card" data-store="magnolia">
+            <div class="feat-img bakery">🍞</div>
+            <div class="feat-tag sponsored">
+              <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              Sponsored
+            </div>
+            <div class="feat-rating-pill">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+              4.5
+            </div>
+            <div class="feat-body">
+              <div class="feat-name">Magnolia Bakery</div>
+              <div class="feat-cat">🍞 Bakery · Desserts</div>
+              <div class="feat-meta-row">
+                <span><strong>30</strong> min</span>
+                <span class="dot">·</span>
+                <span><strong>2.1</strong> km</span>
+                <span class="dot">·</span>
+                <span style="color: var(--forest); font-weight: 700;">Open</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="feat-card" data-store="trends">
+            <div class="feat-img apparel">👕</div>
+            <div class="feat-tag sponsored">
+              <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              Sponsored
+            </div>
+            <div class="feat-rating-pill">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+              4.3
+            </div>
+            <div class="feat-body">
+              <div class="feat-name">Trends Apparel</div>
+              <div class="feat-cat">👕 Clothing · Footwear</div>
+              <div class="feat-meta-row">
+                <span><strong>35</strong> min</span>
+                <span class="dot">·</span>
+                <span><strong>0.9</strong> km</span>
+                <span class="dot">·</span>
+                <span style="color: var(--forest); font-weight: 700;">Open</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="feat-card" data-store="tanishq">
+            <div class="feat-img jewellery">💎</div>
+            <div class="feat-tag handpicked">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+              Handpicked
+            </div>
+            <div class="feat-rating-pill">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5"/></svg>
+              4.8
+            </div>
+            <div class="feat-body">
+              <div class="feat-name">Tanishq Jewels</div>
+              <div class="feat-cat">💎 Jewellery</div>
+              <div class="feat-meta-row">
+                <span><strong>40</strong> min</span>
+                <span class="dot">·</span>
+                <span><strong>2.6</strong> km</span>
+                <span class="dot">·</span>
+                <span style="color: var(--forest); font-weight: 700;">Open</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Categories -->
+        <div class="section-title">
+          <div class="section-title-text">Browse by <em>category</em></div>
+          <button class="section-title-link" id="reorderToggle">Reorder</button>
+        </div>
+
+        <!-- Reorder hint -->
+        <div class="reorder-hint" id="reorderHint">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+          <div><strong>Drag tiles</strong> to reorder · We'll save your preference</div>
+          <button class="reorder-done-btn" id="reorderDoneBtn">Done</button>
+        </div>
+
+        <div class="cat-grid" id="catGrid">
+          <div class="cat-tile" data-cat="grocery" data-count="42">
+            <div class="cat-emoji">🥬</div>
+            <div class="cat-name">Grocery</div>
+            <div class="cat-count">42 stores</div>
+          </div>
+          <div class="cat-tile" data-cat="pharmacy" data-count="28">
+            <div class="cat-emoji">💊</div>
+            <div class="cat-name">Pharmacy</div>
+            <div class="cat-count">28 stores</div>
+          </div>
+          <div class="cat-tile" data-cat="bakery" data-count="19">
+            <div class="cat-emoji">🍞</div>
+            <div class="cat-name">Bakery</div>
+            <div class="cat-count">19 stores</div>
+          </div>
+          <div class="cat-tile" data-cat="meat" data-count="14">
+            <div class="cat-emoji">🥩</div>
+            <div class="cat-name">Meat &amp; Seafood</div>
+            <div class="cat-count">14 stores</div>
+          </div>
+          <div class="cat-tile" data-cat="spice" data-count="11">
+            <div class="cat-emoji">🌶</div>
+            <div class="cat-name">Spice</div>
+            <div class="cat-count">11 stores</div>
+          </div>
+          <div class="cat-tile" data-cat="books" data-count="7">
+            <div class="cat-emoji">📚</div>
+            <div class="cat-name">Books</div>
+            <div class="cat-count">7 stores</div>
+          </div>
+          <div class="cat-tile" data-cat="apparel" data-count="22">
+            <div class="cat-emoji">👕</div>
+            <div class="cat-name">Apparel</div>
+            <div class="cat-count">22 stores</div>
+          </div>
+          <div class="cat-tile" data-cat="home" data-count="12">
+            <div class="cat-emoji">🏠</div>
+            <div class="cat-name">Home Decor</div>
+            <div class="cat-count">12 stores</div>
+          </div>
+          <div class="cat-tile" data-cat="hardware" data-count="9">
+            <div class="cat-emoji">🛠</div>
+            <div class="cat-name">Hardware</div>
+            <div class="cat-count">9 stores</div>
+          </div>
+          <div class="cat-tile" data-cat="flowers" data-count="6">
+            <div class="cat-emoji">🌸</div>
+            <div class="cat-name">Flowers</div>
+            <div class="cat-count">6 stores</div>
+          </div>
+          <div class="cat-tile" data-cat="gifts" data-count="8">
+            <div class="cat-emoji">🎁</div>
+            <div class="cat-name">Gift Shop</div>
+            <div class="cat-count">8 stores</div>
+          </div>
+          <div class="cat-tile empty" data-cat="wine" data-count="0">
+            <div class="cat-emoji" style="opacity:0.5;">🍷</div>
+            <div class="cat-name">Wine &amp; Spirits</div>
+            <div class="cat-count">No stores</div>
+          </div>
+        </div>
+
+        <!-- Empty state expand-radius CTA (hidden, shown on empty cat tap) -->
+        <div class="empty-state" id="emptyState">
+          <div class="empty-state-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </div>
+          <div class="empty-state-title">No <em style="color:var(--forest);font-style:italic;">Wine &amp; Spirits</em> stores within 3 km</div>
+          <div class="empty-state-desc">Try <strong>expanding your radius</strong> or browse a similar category. We'll let you know when new stores open up nearby.</div>
+          <div class="empty-state-actions">
+            <button class="empty-state-btn secondary" id="notifyBtn">Notify Me</button>
+            <button class="empty-state-btn primary" id="expandRadiusBtn">Expand to 7 km</button>
+          </div>
+        </div>
+
+        <!-- Why local strip -->
+        <div class="why-local">
+          <div class="why-local-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0016.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 002 8.5c0 2.29 1.51 4.04 3 5.5l7 7z"/>
+            </svg>
+          </div>
+          <div class="why-local-text">
+            <div class="why-local-title">Support neighbourhood stores</div>
+            <div class="why-local-sub">Every order helps a local Bengaluru business · Same-day delivery from nearby</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bottom tab bar -->
+      <div class="tab-bar">
+        <button class="tab-btn">
+          <div class="tab-btn-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+            </svg>
+          </div>
+          <span class="tab-btn-label">Home</span>
+        </button>
+        <button class="tab-btn">
+          <div class="tab-btn-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 11l18-5v12L3 14v-3zM11 6l4-4M11 18l4 4"/>
+            </svg>
+          </div>
+          <span class="tab-btn-label">Food</span>
+        </button>
+        <button class="tab-btn">
+          <div class="tab-btn-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+              <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
+            </svg>
+          </div>
+          <span class="tab-btn-label">Grocery</span>
+        </button>
+        <button class="tab-btn active">
+          <div class="tab-btn-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l1-5h16l1 5M3 9v11h6v-7h6v7h6V9M3 9h18"/>
+            </svg>
+          </div>
+          <span class="tab-btn-label">Stores</span>
+        </button>
+        <button class="tab-btn">
+          <div class="tab-btn-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="7" r="4"/>
+              <path d="M5 21v-2a4 4 0 014-4h6a4 4 0 014 4v2"/>
+            </svg>
+          </div>
+          <span class="tab-btn-label">Account</span>
+        </button>
+      </div>
+
+      <!-- Search overlay -->
+      <div class="search-overlay" id="searchOverlay">
+        <div class="search-bar-row">
+          <div class="search-input-wrap focused">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" placeholder="Search stores or items..." id="searchInput" />
+          </div>
+          <button class="search-cancel" id="searchCancel">Cancel</button>
+        </div>
+        <div class="search-body">
+          <div class="search-section-title">RECENT SEARCHES</div>
+          <div class="search-row" data-q="Magnolia Bakery">
+            <div class="search-row-icon">⏱</div>
+            <div class="search-row-text">
+              <div class="search-row-title">Magnolia Bakery</div>
+              <div class="search-row-sub">Bakery · 2.1 km</div>
+            </div>
+            <svg class="search-row-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="7 17 17 7"/>
+              <polyline points="7 7 17 7 17 17"/>
+            </svg>
+          </div>
+          <div class="search-row" data-q="paracetamol">
+            <div class="search-row-icon">⏱</div>
+            <div class="search-row-text">
+              <div class="search-row-title">paracetamol</div>
+              <div class="search-row-sub">Found in 12 pharmacies</div>
+            </div>
+            <svg class="search-row-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="7 17 17 7"/>
+              <polyline points="7 7 17 7 17 17"/>
+            </svg>
+          </div>
+          <div class="search-row" data-q="birthday gift">
+            <div class="search-row-icon">⏱</div>
+            <div class="search-row-text">
+              <div class="search-row-title">birthday gift</div>
+              <div class="search-row-sub">8 stores match</div>
+            </div>
+            <svg class="search-row-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="7 17 17 7"/>
+              <polyline points="7 7 17 7 17 17"/>
+            </svg>
+          </div>
+
+          <div class="search-section-title" style="margin-top: 18px;">TRENDING NEAR YOU</div>
+          <div class="search-row" data-q="Sapna Book House">
+            <div class="search-row-icon">📈</div>
+            <div class="search-row-text">
+              <div class="search-row-title">Sapna Book House</div>
+              <div class="search-row-sub">Top searched in Koramangala this week</div>
+            </div>
+            <svg class="search-row-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="7 17 17 7"/>
+              <polyline points="7 7 17 7 17 17"/>
+            </svg>
+          </div>
+          <div class="search-row" data-q="hardware shop">
+            <div class="search-row-icon">📈</div>
+            <div class="search-row-text">
+              <div class="search-row-title">hardware shop</div>
+              <div class="search-row-sub">Trending +42% this week</div>
+            </div>
+            <svg class="search-row-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="7 17 17 7"/>
+              <polyline points="7 7 17 7 17 17"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sponsored explainer popover -->
+      <div class="popover-overlay" id="popoverOverlay">
+        <div class="popover">
+          <div class="popover-content">
+            <div class="popover-title">How featured stores work</div>
+            <div class="popover-row">
+              <div class="popover-tag handpicked">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+                Handpicked
+              </div>
+              <div class="popover-row-text">
+                <div class="popover-row-title">Editor's pick</div>
+                <div class="popover-row-desc">Curated by our local team based on quality, ratings, and customer feedback. No fees paid.</div>
+              </div>
+            </div>
+            <div class="popover-row">
+              <div class="popover-tag sponsored">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Sponsored
+              </div>
+              <div class="popover-row-text">
+                <div class="popover-row-title">Paid promotion</div>
+                <div class="popover-row-desc">Store paid for higher visibility. They still meet our quality bar and FSSAI verification.</div>
+              </div>
+            </div>
+          </div>
+          <button class="popover-close-btn" id="popoverClose">Got it</button>
+        </div>
+      </div>
+
+      <!-- Location bottom sheet -->
+      <div class="sheet-overlay" id="sheetOverlay"></div>
+      <div class="sheet" id="locationSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title">Search radius</div>
+            <button class="sheet-close" id="sheetClose">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="radius-row" data-radius="1">
+            <div class="radius-radio"></div>
+            <div class="radius-text">
+              <div class="radius-title">1 km · Walking distance</div>
+              <div class="radius-sub">52 stores · Fastest delivery</div>
+            </div>
+          </div>
+          <div class="radius-row selected" data-radius="3">
+            <div class="radius-radio"></div>
+            <div class="radius-text">
+              <div class="radius-title">3 km · Default</div>
+              <div class="radius-sub">184 stores · Balanced reach</div>
+            </div>
+          </div>
+          <div class="radius-row" data-radius="5">
+            <div class="radius-radio"></div>
+            <div class="radius-text">
+              <div class="radius-title">5 km · Wider area</div>
+              <div class="radius-sub">312 stores · Includes Indiranagar</div>
+            </div>
+          </div>
+          <div class="radius-row" data-radius="7">
+            <div class="radius-radio"></div>
+            <div class="radius-text">
+              <div class="radius-title">7 km · Maximum</div>
+              <div class="radius-sub">488 stores · 30-45 min delivery</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.6.1 alignment:</strong>
+  <strong>Dynamic admin-managed categories</strong> (12 tiles, NEW tag, reorder mode) · <strong>Featured stores</strong> with <strong>Sponsored + Handpicked</strong> labels and explainer popover · <strong>No stores in category → expand search radius</strong> CTA · Store cards with image, name, category, rating, time, distance, status (Open) · Location chip with radius selector · Search overlay with recent + trending · Sticky bottom tabs · "Why local" supportive framing
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'default';
+  let reorderMode = false;
+  let autoScrollInterval = null;
+
+  // ── Refs ──
+  const searchOverlay = document.getElementById('searchOverlay');
+  const searchInput = document.getElementById('searchInput');
+  const searchCancel = document.getElementById('searchCancel');
+  const sheetOverlay = document.getElementById('sheetOverlay');
+  const locationSheet = document.getElementById('locationSheet');
+  const sheetClose = document.getElementById('sheetClose');
+  const popoverOverlay = document.getElementById('popoverOverlay');
+  const popoverClose = document.getElementById('popoverClose');
+  const featuredRow = document.getElementById('featuredRow');
+  const catGrid = document.getElementById('catGrid');
+  const reorderToggle = document.getElementById('reorderToggle');
+  const reorderHint = document.getElementById('reorderHint');
+  const reorderDoneBtn = document.getElementById('reorderDoneBtn');
+  const emptyState = document.getElementById('emptyState');
+  const expandRadiusBtn = document.getElementById('expandRadiusBtn');
+  const notifyBtn = document.getElementById('notifyBtn');
+  const locationChip = document.getElementById('locationChip');
+  const locationRadius = document.getElementById('locationRadius');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Search overlay ──
+  function openSearch() { searchOverlay.classList.add('active'); setTimeout(() => searchInput.focus(), 100); }
+  function closeSearch() { searchOverlay.classList.remove('active'); searchInput.value = ''; }
+  document.getElementById('searchIconBtn').addEventListener('click', openSearch);
+  searchCancel.addEventListener('click', closeSearch);
+  document.querySelectorAll('.search-row').forEach(row => {
+    row.addEventListener('click', () => {
+      const q = row.getAttribute('data-q');
+      closeSearch();
+      showToast(`Searching: "${q}" → Store Listing`, 'success');
+    });
+  });
+
+  // ── Location sheet ──
+  function openLocationSheet() { sheetOverlay.classList.add('active'); locationSheet.classList.add('active'); }
+  function closeLocationSheet() { sheetOverlay.classList.remove('active'); locationSheet.classList.remove('active'); }
+  locationChip.addEventListener('click', openLocationSheet);
+  sheetOverlay.addEventListener('click', closeLocationSheet);
+  sheetClose.addEventListener('click', closeLocationSheet);
+
+  document.querySelectorAll('.radius-row').forEach(row => {
+    row.addEventListener('click', () => {
+      document.querySelectorAll('.radius-row').forEach(r => r.classList.remove('selected'));
+      row.classList.add('selected');
+      const r = row.getAttribute('data-radius');
+      const counts = { '1': '52', '3': '184', '5': '312', '7': '488' };
+      locationRadius.textContent = `· ${r} km radius`;
+      setTimeout(() => {
+        closeLocationSheet();
+        showToast(`Radius set to ${r} km · ${counts[r]} stores`, 'success');
+      }, 250);
+    });
+  });
+
+  // ── Popover ──
+  function openPopover() { popoverOverlay.classList.add('active'); }
+  function closePopover() { popoverOverlay.classList.remove('active'); }
+  popoverClose.addEventListener('click', closePopover);
+  popoverOverlay.addEventListener('click', (e) => {
+    if (e.target === popoverOverlay) closePopover();
+  });
+
+  // Tap on Sponsored / Handpicked tags opens popover
+  document.querySelectorAll('.feat-tag').forEach(tag => {
+    tag.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openPopover();
+    });
+  });
+
+  // ── Featured cards ──
+  document.querySelectorAll('.feat-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const name = card.querySelector('.feat-name').textContent;
+      showToast(`→ ${name} (Store Detail · Screen 29)`, 'success');
+    });
+  });
+
+  // ── Categories ──
+  catGrid.addEventListener('click', (e) => {
+    const tile = e.target.closest('.cat-tile');
+    if (!tile) return;
+    if (reorderMode) {
+      // Just shake briefly to indicate it's being reordered (visual only)
+      tile.style.transform = 'scale(1.08)';
+      setTimeout(() => tile.style.transform = '', 200);
+      return;
+    }
+    const cat = tile.getAttribute('data-cat');
+    const count = parseInt(tile.getAttribute('data-count'));
+    const name = tile.querySelector('.cat-name').textContent;
+    if (count === 0) {
+      // Show empty state
+      emptyState.classList.add('visible');
+      tile.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => emptyState.scrollIntoView({ behavior: 'smooth', block: 'center' }), 350);
+    } else {
+      showToast(`→ ${name} stores (Screen 28)`, 'success');
+    }
+  });
+
+  expandRadiusBtn.addEventListener('click', () => {
+    locationRadius.textContent = '· 7 km radius';
+    document.querySelectorAll('.radius-row').forEach(r => r.classList.remove('selected'));
+    document.querySelector('.radius-row[data-radius="7"]').classList.add('selected');
+    emptyState.classList.remove('visible');
+    showToast('Radius expanded to 7 km · 4 wine stores found', 'success');
+  });
+  notifyBtn.addEventListener('click', () => {
+    showToast("We'll let you know when wine stores open nearby", 'success');
+  });
+
+  // ── Reorder mode ──
+  function enterReorderMode() {
+    reorderMode = true;
+    document.querySelectorAll('.cat-tile').forEach(t => t.classList.add('reorder-mode'));
+    reorderHint.classList.add('visible');
+    reorderToggle.textContent = 'Done';
+  }
+  function exitReorderMode() {
+    reorderMode = false;
+    document.querySelectorAll('.cat-tile').forEach(t => t.classList.remove('reorder-mode'));
+    reorderHint.classList.remove('visible');
+    reorderToggle.textContent = 'Reorder';
+  }
+  reorderToggle.addEventListener('click', () => {
+    if (reorderMode) {
+      exitReorderMode();
+      showToast('Order saved', 'success');
+    } else {
+      enterReorderMode();
+    }
+  });
+  reorderDoneBtn.addEventListener('click', () => {
+    exitReorderMode();
+    showToast('Category order saved', 'success');
+  });
+
+  // ── Other actions ──
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to Home'));
+  document.getElementById('seeAllFeatured').addEventListener('click', () => showToast('→ All featured stores'));
+
+  // ── Auto-scroll featured ──
+  function startAutoScroll() {
+    if (autoScrollInterval) clearInterval(autoScrollInterval);
+    let pos = 0;
+    autoScrollInterval = setInterval(() => {
+      pos += 250;
+      if (pos > featuredRow.scrollWidth - featuredRow.clientWidth) {
+        pos = 0;
+      }
+      featuredRow.scrollTo({ left: pos, behavior: 'smooth' });
+    }, 1800);
+  }
+  function stopAutoScroll() {
+    if (autoScrollInterval) { clearInterval(autoScrollInterval); autoScrollInterval = null; }
+  }
+
+  // ── Scenarios ──
+  function reset() {
+    closeSearch();
+    closeLocationSheet();
+    closePopover();
+    exitReorderMode();
+    emptyState.classList.remove('visible');
+    stopAutoScroll();
+    bodyScroll.scrollTop = 0;
+    featuredRow.scrollLeft = 0;
+
+    // Remove NEW tags
+    document.querySelectorAll('.cat-tile.new').forEach(t => t.classList.remove('new'));
+
+    // Reset radius
+    locationRadius.textContent = '· 3 km radius';
+    document.querySelectorAll('.radius-row').forEach(r => r.classList.remove('selected'));
+    document.querySelector('.radius-row[data-radius="3"]').classList.add('selected');
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      // default
+    }
+    else if (scenario === 'featured') {
+      setTimeout(() => {
+        featuredRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        startAutoScroll();
+        showToast('Featured: Sponsored + Handpicked stores', 'success');
+      }, 400);
+    }
+    else if (scenario === 'search') {
+      setTimeout(() => openSearch(), 400);
+    }
+    else if (scenario === 'location') {
+      setTimeout(() => openLocationSheet(), 400);
+    }
+    else if (scenario === 'sponsored-info') {
+      setTimeout(() => {
+        featuredRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 300);
+      setTimeout(() => openPopover(), 800);
+    }
+    else if (scenario === 'new-categories') {
+      // Mark Bakery and Books as NEW
+      document.querySelector('.cat-tile[data-cat="bakery"]').classList.add('new');
+      document.querySelector('.cat-tile[data-cat="books"]').classList.add('new');
+      setTimeout(() => {
+        catGrid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('Admin added 2 new categories: Bakery & Books', 'success');
+      }, 400);
+    }
+    else if (scenario === 'empty-cat') {
+      setTimeout(() => {
+        const wineTile = document.querySelector('.cat-tile[data-cat="wine"]');
+        wineTile.click();
+        showToast('No stores in this category · Try expanding radius', 'warn');
+      }, 500);
+    }
+    else if (scenario === 'reorder') {
+      setTimeout(() => {
+        enterReorderMode();
+        catGrid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('Drag tiles to reorder your favourites', 'success');
+      }, 400);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('default');
+</script>
+
+</body>
+</html>

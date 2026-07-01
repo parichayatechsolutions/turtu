@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S08 — Offline & Connection States</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: #15181B; min-height: 100vh; padding: 32px 16px 80px; color: white; }
+
+  /* Toolbar */
+  .toolbar { max-width: 1100px; margin: 0 auto 28px; background: #25282B; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 18px 22px; }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.06); }
+  .toolbar-label { font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4); letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px; }
+  .scenario-btn { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 7px 12px; font-size: 11.5px; font-weight: 500; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .scenario-btn:hover { background: rgba(255,255,255,0.09); color: white; border-color: rgba(255,255,255,0.18); }
+  .scenario-btn.active { background: var(--forest); color: white; border-color: var(--forest); box-shadow: 0 2px 12px rgba(0,141,103,0.35); }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); color: white; border-color: var(--danger); }
+  .replay-btn { background: rgba(255,192,31,0.12); color: var(--amber); border: 1px solid rgba(255,192,31,0.3); border-radius: 8px; padding: 7px 12px; font-size: 11.5px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto; }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone { width: 390px; height: 844px; background: var(--paper); border-radius: 50px; border: 11px solid #0a0c0e; overflow: hidden; position: relative; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.6), 0 60px 120px rgba(0,0,0,0.4); }
+  .phone::before { content: ''; position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 122px; height: 32px; background: #0a0c0e; border-radius: 0 0 18px 18px; z-index: 100; }
+  .status-bar { position: absolute; top: 0; left: 0; right: 0; height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px 0 28px; z-index: 101; font-size: 14px; font-weight: 600; color: var(--ink); pointer-events: none; }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen { position: absolute; inset: 0; background: var(--paper); overflow: hidden; display: flex; flex-direction: column; }
+
+  /* Top nav */
+  .top-nav { background: white; padding: 47px 16px 12px; border-bottom: 1px solid var(--mist); flex-shrink: 0; z-index: 5; }
+  .top-nav-row {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .top-nav-greeting {
+    flex: 1;
+  }
+  .top-nav-name {
+    font-family: 'Fraunces', serif; font-size: 18px; font-weight: 500;
+    color: var(--ink); line-height: 1.1; letter-spacing: -0.01em;
+  }
+  .top-nav-loc {
+    font-size: 11px; color: var(--slate); margin-top: 2px;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .top-nav-loc strong { color: var(--ink); font-weight: 700; }
+  .top-nav-loc svg { color: var(--gold); }
+
+  /* Connection pill */
+  .conn-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    border-radius: 100px;
+    padding: 5px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border: 1.5px solid;
+    flex-shrink: 0;
+    transition: all 0.3s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .conn-pill.online {
+    background: var(--frost);
+    border-color: var(--forest);
+    color: var(--pine);
+  }
+  .conn-pill.weak {
+    background: rgba(255,192,31,0.16);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .conn-pill.offline {
+    background: rgba(220,38,38,0.10);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .conn-pill.reconnecting {
+    background: rgba(51,97,126,0.12);
+    border-color: var(--steel);
+    color: var(--steel);
+  }
+  .conn-pill.syncing {
+    background: var(--frost);
+    border-color: var(--forest);
+    color: var(--pine);
+  }
+  .conn-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+  .conn-pill.online .conn-dot {
+    animation: dotPulse 2.5s ease-in-out infinite;
+  }
+  @keyframes dotPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.85); }
+  }
+  .conn-pill.reconnecting .conn-dot {
+    animation: dotPulse 0.9s ease-in-out infinite;
+  }
+  .conn-pill.syncing svg {
+    animation: spin 1.5s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Connection banner (slides under nav) */
+  .conn-banner {
+    flex-shrink: 0;
+    padding: 0 16px;
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 320ms cubic-bezier(0,0,0.2,1), padding 280ms ease;
+    z-index: 4;
+  }
+  .conn-banner.visible {
+    max-height: 100px;
+    padding: 8px 16px;
+  }
+  .conn-banner-inner {
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex; align-items: center; gap: 10px;
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .conn-banner-inner.warn {
+    background: linear-gradient(135deg, var(--gold), #B8800B);
+  }
+  .conn-banner-inner.danger {
+    background: linear-gradient(135deg, var(--danger), #991B1B);
+  }
+  .conn-banner-inner.info {
+    background: linear-gradient(135deg, var(--steel), var(--ink));
+  }
+  .conn-banner-inner.success {
+    background: linear-gradient(135deg, var(--forest), var(--pine));
+  }
+  .conn-banner-icon {
+    width: 28px; height: 28px;
+    background: rgba(255,255,255,0.18);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .conn-banner-info { flex: 1; min-width: 0; }
+  .conn-banner-title {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .conn-banner-sub {
+    font-size: 10.5px;
+    opacity: 0.9;
+    margin-top: 2px;
+  }
+  .conn-banner-action {
+    background: rgba(255,255,255,0.20);
+    border: 1px solid rgba(255,255,255,0.30);
+    color: white;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    flex-shrink: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .conn-banner-action:hover { background: rgba(255,255,255,0.28); }
+  .conn-banner-action:active { transform: scale(0.96); }
+
+  /* Reconnect progress */
+  .reconnect-progress {
+    width: 80px; height: 4px;
+    background: rgba(255,255,255,0.22);
+    border-radius: 100px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .reconnect-progress-fill {
+    height: 100%;
+    background: white;
+    border-radius: 100px;
+    width: 30%;
+    animation: reconnectMove 1.6s ease-in-out infinite;
+  }
+  @keyframes reconnectMove {
+    0% { transform: translateX(-100%); width: 30%; }
+    50% { width: 70%; transform: translateX(150%); }
+    100% { transform: translateX(300%); width: 30%; }
+  }
+
+  /* Body */
+  .body-scroll { flex: 1; overflow-y: auto; background: var(--paper); padding: 16px 0 24px; position: relative; }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* Section title */
+  .section-title {
+    font-size: 11px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin: 0 16px 10px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .section-title em {
+    font-style: normal;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 10.5px;
+    color: var(--slate);
+    font-weight: 500;
+  }
+
+  /* Vertical card */
+  .vert-card {
+    margin: 0 16px 14px;
+    background: white;
+    border-radius: 14px;
+    padding: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    display: flex; gap: 12px;
+    transition: all 0.18s;
+  }
+  .vert-card.cached {
+    background: linear-gradient(135deg, var(--paper), white);
+    border: 1.5px dashed var(--mist);
+  }
+  .vert-thumb {
+    width: 70px; height: 70px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--amber), var(--gold));
+    color: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 600;
+  }
+  .vert-thumb.skel {
+    background: linear-gradient(90deg, var(--mist) 0%, var(--paper) 50%, var(--mist) 100%);
+    background-size: 200% 100%;
+    animation: skel 1.5s ease-in-out infinite;
+    color: transparent;
+  }
+  .vert-thumb.glen { background: linear-gradient(135deg, var(--sage), var(--forest)); color: white; }
+  .vert-thumb.empire { background: linear-gradient(135deg, #FCE4D6, #B85450); color: white; }
+  .vert-thumb.truffles { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); color: white; }
+  .vert-thumb.blur {
+    filter: blur(2px);
+    opacity: 0.6;
+  }
+  .vert-info { flex: 1; min-width: 0; }
+  .vert-name {
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+  .vert-meta {
+    font-size: 11px;
+    color: var(--slate);
+    line-height: 1.4;
+    margin-bottom: 4px;
+  }
+  .vert-meta strong { color: var(--ink); font-weight: 700; }
+  .vert-tag-row {
+    display: flex; align-items: center; gap: 6px;
+    flex-wrap: wrap;
+  }
+  .vert-tag {
+    background: var(--paper);
+    color: var(--slate);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .vert-tag.frost { background: var(--frost); color: var(--pine); }
+  .vert-tag.amber { background: rgba(255,192,31,0.18); color: var(--gold); }
+  .vert-tag.danger { background: rgba(220,38,38,0.10); color: var(--danger); }
+
+  /* Skeleton text */
+  .skel-line {
+    background: linear-gradient(90deg, var(--mist) 0%, var(--paper) 50%, var(--mist) 100%);
+    background-size: 200% 100%;
+    animation: skel 1.5s ease-in-out infinite;
+    border-radius: 4px;
+    height: 12px;
+    margin-bottom: 6px;
+  }
+  .skel-line.tall { height: 16px; }
+  .skel-line.short { width: 60%; }
+  .skel-line.mid { width: 80%; }
+  @keyframes skel {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* Offline takeover */
+  .offline-takeover {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+    text-align: center;
+    animation: fadeUp 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .offline-takeover.active {
+    display: flex;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .offline-illu-wrap {
+    width: 200px; height: 200px;
+    margin-bottom: 20px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .offline-illu-bg {
+    position: absolute;
+    inset: 12px;
+    border-radius: 50%;
+    background: rgba(220,38,38,0.10);
+    animation: blobBreathe 4s ease-in-out infinite;
+  }
+  @keyframes blobBreathe {
+    0%, 100% { transform: scale(1); opacity: 0.7; }
+    50% { transform: scale(1.06); opacity: 0.9; }
+  }
+  .offline-headline {
+    font-family: 'Fraunces', serif;
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    margin-bottom: 10px;
+  }
+  .offline-headline em {
+    font-style: italic;
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .offline-body {
+    font-size: 13.5px;
+    color: var(--slate);
+    line-height: 1.55;
+    margin-bottom: 22px;
+    max-width: 280px;
+  }
+  .offline-body strong { color: var(--ink); font-weight: 700; }
+  .offline-cta-stack {
+    display: flex; flex-direction: column; gap: 10px;
+    width: 100%;
+    max-width: 280px;
+  }
+  .offline-primary-cta {
+    height: 52px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,29,47,0.25);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .offline-primary-cta:active { transform: scale(0.98); }
+  .offline-secondary-cta {
+    height: 44px;
+    background: white;
+    border: 1.5px solid var(--mist);
+    color: var(--ink);
+    border-radius: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .offline-cached-pills {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 10.5px;
+    color: var(--slate);
+    margin-top: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .offline-cached-pill {
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    color: var(--ink);
+    padding: 4px 10px;
+    border-radius: 100px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  /* Queued actions sheet */
+  .sheet-overlay { position: absolute; inset: 0; background: rgba(0,29,47,0.55); backdrop-filter: blur(4px); z-index: 40; display: none; }
+  .sheet-overlay.active { display: block; animation: scrimIn 250ms ease-out; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet { position: absolute; bottom: 0; left: 0; right: 0; background: white; border-radius: 24px 24px 0 0; z-index: 41; transform: translateY(100%); transition: transform 320ms cubic-bezier(0,0,0.2,1); max-height: 80%; overflow-y: auto; box-shadow: 0 -8px 32px rgba(0,29,47,0.15); }
+  .sheet.active { transform: translateY(0); }
+  .sheet::-webkit-scrollbar { display: none; }
+  .sheet-handle { width: 36px; height: 4px; background: var(--mist); border-radius: 2px; margin: 12px auto 0; }
+  .sheet-content { padding: 14px 20px 24px; }
+  .sheet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .sheet-title-wrap { flex: 1; }
+  .sheet-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: var(--ink); letter-spacing: -0.01em; }
+  .sheet-sub { font-size: 11px; color: var(--slate); margin-top: 2px; }
+  .sheet-close-btn { background: var(--paper); border: none; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--slate); }
+
+  .queue-counter {
+    background: linear-gradient(135deg, var(--steel), var(--ink));
+    color: white;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 4px 14px rgba(0,29,47,0.18);
+    overflow: hidden;
+    position: relative;
+  }
+  .queue-counter::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 130px; height: 130px;
+    background: rgba(255,192,31,0.20);
+    border-radius: 50%;
+    filter: blur(35px);
+  }
+  .queue-counter-num {
+    font-family: 'Fraunces', serif;
+    font-size: 38px;
+    font-weight: 600;
+    color: var(--amber);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    flex-shrink: 0;
+    z-index: 2;
+    position: relative;
+  }
+  .queue-counter-info {
+    z-index: 2;
+    position: relative;
+    flex: 1;
+  }
+  .queue-counter-title {
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: white;
+    letter-spacing: -0.01em;
+  }
+  .queue-counter-sub {
+    font-size: 10.5px;
+    color: rgba(255,255,255,0.80);
+    margin-top: 2px;
+  }
+  .queue-list {
+    background: var(--paper);
+    border-radius: 14px;
+    padding: 4px;
+    margin-bottom: 14px;
+  }
+  .queue-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px;
+    background: white;
+    border-radius: 11px;
+    margin-bottom: 4px;
+  }
+  .queue-item:last-child { margin-bottom: 0; }
+  .queue-item-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    flex-shrink: 0;
+  }
+  .queue-item-icon.fav { background: linear-gradient(135deg, #FCE4D6, #B85450); }
+  .queue-item-icon.cart { background: linear-gradient(135deg, var(--sage), var(--forest)); }
+  .queue-item-icon.otp { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .queue-item-info { flex: 1; min-width: 0; }
+  .queue-item-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .queue-item-meta {
+    font-size: 10px;
+    color: var(--slate);
+    margin-top: 2px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.02em;
+  }
+  .queue-item-status {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+  .queue-item-status.pending { background: rgba(255,192,31,0.20); color: var(--gold); }
+  .queue-item-status.synced { background: var(--frost); color: var(--pine); }
+  .queue-item-status.failed { background: rgba(220,38,38,0.10); color: var(--danger); }
+
+  /* Data saver toggle */
+  .ds-card {
+    margin: 0 16px 14px;
+    background: linear-gradient(135deg, var(--ink), #002B47);
+    color: white;
+    border-radius: 16px;
+    padding: 14px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 4px 14px rgba(0,29,47,0.18);
+    overflow: hidden;
+    position: relative;
+  }
+  .ds-card::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 130px; height: 130px;
+    background: rgba(146,202,175,0.22);
+    border-radius: 50%;
+    filter: blur(35px);
+  }
+  .ds-icon {
+    width: 44px; height: 44px;
+    background: var(--sage);
+    color: var(--ink);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    z-index: 2;
+    position: relative;
+  }
+  .ds-info { flex: 1; min-width: 0; z-index: 2; position: relative; }
+  .ds-title {
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: white;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  .ds-sub {
+    font-size: 10.5px;
+    color: rgba(255,255,255,0.80);
+    margin-top: 3px;
+  }
+  .ds-sub strong { color: var(--sage); font-weight: 700; }
+  .toggle {
+    position: relative;
+    width: 50px; height: 28px;
+    background: rgba(255,255,255,0.20);
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.18s;
+    flex-shrink: 0;
+    z-index: 2;
+    border: none;
+    padding: 0;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 24px; height: 24px;
+    background: white;
+    border-radius: 50%;
+    transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 2px 4px rgba(0,29,47,0.15);
+  }
+  .toggle.on { background: var(--sage); }
+  .toggle.on::after { transform: translateX(22px); }
+
+  .ds-savings-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 4px;
+    margin: 0 16px 14px;
+    background: white;
+    border-radius: 14px;
+    padding: 12px 8px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .ds-savings-cell {
+    text-align: center;
+    padding: 4px 6px;
+  }
+  .ds-savings-cell + .ds-savings-cell {
+    border-left: 1px solid var(--mist);
+  }
+  .ds-savings-num {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--forest);
+    letter-spacing: -0.01em;
+    line-height: 1;
+  }
+  .ds-savings-num.gold { color: var(--gold); }
+  .ds-savings-label {
+    font-size: 9.5px;
+    color: var(--slate);
+    margin-top: 4px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* Toast */
+  .toast { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); background: var(--ink); color: white; padding: 12px 16px; border-radius: 12px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,29,47,0.4); z-index: 70; display: none; max-width: 320px; align-items: center; gap: 8px; }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card { max-width: 1100px; margin: 24px auto 0; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-left: 3px solid var(--forest); border-radius: 8px; padding: 14px 18px; font-size: 12px; color: rgba(255,255,255,0.7); line-height: 1.7; }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Offline & Connection States 📡</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 8 · Screen 50 of 51 · Polish & Edge Cases</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>10.3</span> · 8 connection states</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Connection</span>
+    <button class="scenario-btn active" data-scenario="online">🟢 Online (baseline)</button>
+    <button class="scenario-btn warn" data-scenario="weak">🟡 Weak Signal</button>
+    <button class="scenario-btn danger" data-scenario="lost">🔴 Just Lost</button>
+    <button class="scenario-btn danger" data-scenario="offline">⚫ Fully Offline</button>
+    <button class="scenario-btn" data-scenario="reconnecting">🔵 Reconnecting</button>
+    <button class="scenario-btn" data-scenario="syncing">✅ Just Reconnected</button>
+    <button class="scenario-btn warn" data-scenario="queue">📋 Action Queue</button>
+    <button class="scenario-btn" data-scenario="datasaver">🔋 Data Saver</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="top-nav-row">
+          <div class="top-nav-greeting">
+            <div class="top-nav-name">Hi, Arjun</div>
+            <div class="top-nav-loc">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
+              </svg>
+              <strong>Koramangala 1st Block</strong> · 560034
+            </div>
+          </div>
+          <div class="conn-pill online" id="connPill">
+            <span class="conn-dot"></span>
+            <span id="connPillLabel">ONLINE</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connection banner -->
+      <div class="conn-banner" id="connBanner">
+        <div class="conn-banner-inner" id="connBannerInner">
+          <!-- filled by JS -->
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Default content (online/weak/lost/syncing/queue all show this) -->
+        <div id="contentDefault">
+
+          <!-- Data saver banner (only shown in datasaver scenario) -->
+          <div id="dsBanner" style="display:none;">
+            <div class="ds-card">
+              <div class="ds-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="22" y1="11" x2="22" y2="13"/>
+                  <polyline points="3 7 7 11 13 5 21 13"/>
+                  <path d="M3 17h18"/>
+                </svg>
+              </div>
+              <div class="ds-info">
+                <div class="ds-title">Data Saver is on</div>
+                <div class="ds-sub">Compressed images · text-first · saving <strong>~80% data</strong></div>
+              </div>
+              <button class="toggle on" id="dsToggle"></button>
+            </div>
+
+            <div class="ds-savings-row">
+              <div class="ds-savings-cell">
+                <div class="ds-savings-num">2.4 MB</div>
+                <div class="ds-savings-label">USED TODAY</div>
+              </div>
+              <div class="ds-savings-cell">
+                <div class="ds-savings-num gold">9.6 MB</div>
+                <div class="ds-savings-label">SAVED TODAY</div>
+              </div>
+              <div class="ds-savings-cell">
+                <div class="ds-savings-num">4G</div>
+                <div class="ds-savings-label">JIO · ₹209/mo</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-title">
+            <span id="contentSectionTitle">🍔 Restaurants near you</span>
+            <em id="contentSectionMeta">Updated 0 sec ago</em>
+          </div>
+
+          <div id="cardList">
+            <!-- Cards filled by JS based on state -->
+          </div>
+
+        </div>
+
+        <!-- Offline takeover -->
+        <div class="offline-takeover" id="offlineTakeover">
+          <div class="offline-illu-wrap">
+            <div class="offline-illu-bg"></div>
+            <svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg" style="position: relative; z-index: 2;">
+              <ellipse cx="90" cy="155" rx="55" ry="6" fill="#001D2F" opacity="0.06"/>
+              <!-- WiFi arcs (gray = disabled) -->
+              <path d="M40 110 Q90 55 140 110" fill="none" stroke="#5C8198" stroke-width="6" stroke-linecap="round" opacity="0.30"/>
+              <path d="M55 122 Q90 82 125 122" fill="none" stroke="#5C8198" stroke-width="6" stroke-linecap="round" opacity="0.40"/>
+              <path d="M70 132 Q90 110 110 132" fill="none" stroke="#5C8198" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+              <circle cx="90" cy="142" r="6" fill="#5C8198" opacity="0.7"/>
+              <!-- Strikethrough diagonal slash -->
+              <line x1="40" y1="50" x2="140" y2="150" stroke="#DC2626" stroke-width="6" stroke-linecap="round"/>
+              <line x1="40" y1="50" x2="140" y2="150" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+              <!-- Surrounding dots -->
+              <circle cx="35" cy="40" r="3" fill="#5C8198" opacity="0.5"/>
+              <circle cx="145" cy="55" r="2.5" fill="#5C8198" opacity="0.5"/>
+              <circle cx="160" cy="120" r="3" fill="#5C8198" opacity="0.5"/>
+              <circle cx="25" cy="125" r="2.5" fill="#5C8198" opacity="0.5"/>
+              <!-- Plug unplugged -->
+              <g transform="translate(20 70)">
+                <rect x="0" y="0" width="14" height="20" rx="3" fill="#FFC01F" stroke="#001D2F" stroke-width="1.5"/>
+                <line x1="3" y1="-3" x2="3" y2="2" stroke="#001D2F" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="11" y1="-3" x2="11" y2="2" stroke="#001D2F" stroke-width="1.5" stroke-linecap="round"/>
+              </g>
+            </svg>
+          </div>
+          <div class="offline-headline">You're <em>fully offline</em></div>
+          <div class="offline-body">No WiFi or mobile data detected. We've cached your <strong>last-viewed restaurants</strong>, <strong>cart</strong>, and <strong>2 saved addresses</strong> — keep browsing while we wait for your signal back.</div>
+          <div class="offline-cta-stack">
+            <button class="offline-primary-cta" id="offlineRetry">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/>
+              </svg>
+              <span>Try reconnecting</span>
+            </button>
+            <button class="offline-secondary-cta" id="offlineCached">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+              </svg>
+              <span>Browse cached items</span>
+            </button>
+          </div>
+          <div class="offline-cached-pills">
+            <span>Cached:</span>
+            <span class="offline-cached-pill">4 restaurants</span>
+            <span class="offline-cached-pill">2 addresses</span>
+            <span class="offline-cached-pill">cart with 3 items</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Action Queue Sheet -->
+      <div class="sheet-overlay" id="queueOverlay"></div>
+      <div class="sheet" id="queueSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <div class="sheet-title">Queued actions</div>
+              <div class="sheet-sub">Will fire automatically when you're back online</div>
+            </div>
+            <button class="sheet-close-btn" id="closeQueue">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="queue-counter">
+            <div class="queue-counter-num">3</div>
+            <div class="queue-counter-info">
+              <div class="queue-counter-title">Pending sync</div>
+              <div class="queue-counter-sub">Held safely on your phone · no data lost</div>
+            </div>
+          </div>
+
+          <div class="queue-list">
+            <div class="queue-item">
+              <div class="queue-item-icon fav">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                </svg>
+              </div>
+              <div class="queue-item-info">
+                <div class="queue-item-title">Favourite Magnolia Bakery</div>
+                <div class="queue-item-meta">queued 14:32 · 12 sec ago</div>
+              </div>
+              <div class="queue-item-status pending">PENDING</div>
+            </div>
+
+            <div class="queue-item">
+              <div class="queue-item-icon cart">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+                  <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
+                </svg>
+              </div>
+              <div class="queue-item-info">
+                <div class="queue-item-title">Add 2× Butter Croissant to cart</div>
+                <div class="queue-item-meta">queued 14:33 · 8 sec ago</div>
+              </div>
+              <div class="queue-item-status pending">PENDING</div>
+            </div>
+
+            <div class="queue-item">
+              <div class="queue-item-icon otp">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+                </svg>
+              </div>
+              <div class="queue-item-info">
+                <div class="queue-item-title">Request OTP for delivery</div>
+                <div class="queue-item-meta">queued 14:33 · 4 sec ago</div>
+              </div>
+              <div class="queue-item-status pending">PENDING</div>
+            </div>
+          </div>
+
+          <div style="font-size: 11.5px; color: var(--slate); line-height: 1.55; padding: 10px 12px; background: var(--paper); border-radius: 10px; margin-bottom: 12px;">
+            <strong style="color: var(--ink);">How this works:</strong> While you're offline, every tap is recorded. The moment connection returns, all 3 actions fire in order. If any fail, you'll be notified and can retry.
+          </div>
+
+          <button class="offline-primary-cta" id="forceSyncBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/>
+            </svg>
+            <span>Try syncing now</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<div class="prd-card">
+  <strong>PRD 10.3 alignment:</strong>
+  Comprehensive offline + connection state system covering <strong>8 distinct states</strong>: online (baseline), weak signal, just-lost connection, fully offline (takeover), reconnecting, just-reconnected (syncing), action queue, data saver mode · <strong>Connection pill</strong> at top of nav with semantic color (forest online, gold weak, red offline, steel reconnecting) and animated dot/spin · <strong>Connection banner</strong> system that slides under nav with severity-tinted gradient (info/warn/danger/success), icon, title, sub, and contextual action button · <strong>Reconnect progress bar</strong> with infinite-loop white pulse animation · <strong>Content degradation</strong> patterns: skeleton loaders for weak signal (cards with shimmer), cached cards with dashed borders, blurred thumbnails for data saver · <strong>Offline takeover</strong> with custom WiFi-strikethrough illustration, breathing red blob backdrop, retry CTA, cached browsing CTA, and cached-content pills · <strong>Action queue sheet</strong> with big "3" counter card (ink-amber blob), 3 queued items (Favourite / Cart Add / OTP request) with timestamps and PENDING badges, force-sync CTA · <strong>Data saver card</strong> (ink gradient with sage blob) with toggle + 3-stat savings strip (USED / SAVED / NETWORK) · Auto-transitions: weak signal shows skeleton+real cards, syncing animates queue items from PENDING → SYNCED · Real Bengaluru data: Koramangala address, Magnolia Bakery, 4G/Jio carrier, IST timestamps
+</div>
+
+<script>
+  // ── Restaurant data ──
+  const RESTAURANTS = [
+    { name: 'Meghana Foods', meta: '<strong>Biryani · ₹350</strong> for two · 30 min', tags: [{cls:'frost', txt:'PURE VEG OPT'},{cls:'amber', txt:'4.4 ★'}], avatar: 'M', avClass: '' },
+    { name: 'Glen\'s Bakehouse', meta: '<strong>Bakery · ₹280</strong> for two · 25 min', tags: [{cls:'frost', txt:'VEG'},{cls:'amber', txt:'4.5 ★'}], avatar: 'G', avClass: 'glen' },
+    { name: 'Empire Restaurant', meta: '<strong>North Indian · ₹420</strong> for two · 35 min', tags: [{cls:'amber', txt:'4.3 ★'},{cls:'frost', txt:'PROMO'}], avatar: 'E', avClass: 'empire' },
+    { name: 'Truffles', meta: '<strong>Continental · ₹600</strong> for two · 40 min', tags: [{cls:'amber', txt:'4.6 ★'}], avatar: 'T', avClass: 'truffles' }
+  ];
+
+  const SCENARIOS = {
+    online: {
+      pill: { cls: 'online', label: 'ONLINE' },
+      banner: null,
+      content: 'fresh',
+      sectionTitle: '🍔 Restaurants near you',
+      sectionMeta: 'Updated <strong>0 sec ago</strong>',
+      showOfflineTakeover: false,
+      showDsBanner: false
+    },
+    weak: {
+      pill: { cls: 'weak', label: 'WEAK · 1 BAR' },
+      banner: { tone: 'warn', icon: 'weak', title: 'Slow connection', sub: 'Switching to lite mode · text-first', action: null },
+      content: 'mixed',
+      sectionTitle: '🍔 Restaurants near you',
+      sectionMeta: '<strong>Loading</strong> · slow network',
+      showOfflineTakeover: false,
+      showDsBanner: false
+    },
+    lost: {
+      pill: { cls: 'offline', label: 'OFFLINE' },
+      banner: { tone: 'danger', icon: 'wifi-off', title: 'You\'re offline', sub: 'Showing cached restaurants · 2 min old', action: 'RETRY' },
+      content: 'cached',
+      sectionTitle: '💾 Cached restaurants',
+      sectionMeta: 'Last updated <strong>2 min ago</strong>',
+      showOfflineTakeover: false,
+      showDsBanner: false
+    },
+    offline: {
+      pill: { cls: 'offline', label: 'OFFLINE' },
+      banner: null,
+      content: 'none',
+      sectionTitle: '',
+      sectionMeta: '',
+      showOfflineTakeover: true,
+      showDsBanner: false
+    },
+    reconnecting: {
+      pill: { cls: 'reconnecting', label: 'RECONNECTING…' },
+      banner: { tone: 'info', icon: 'reconnecting', title: 'Reconnecting…', sub: 'Found a signal · re-establishing', action: null, progress: true },
+      content: 'cached',
+      sectionTitle: '💾 Cached restaurants',
+      sectionMeta: '<strong>Reconnecting</strong> · please wait',
+      showOfflineTakeover: false,
+      showDsBanner: false
+    },
+    syncing: {
+      pill: { cls: 'syncing', label: 'SYNCING…' },
+      banner: { tone: 'success', icon: 'sync', title: 'Back online · syncing 3 actions', sub: 'Favourite · Cart add · OTP · all firing now', action: 'VIEW' },
+      content: 'fresh',
+      sectionTitle: '🍔 Restaurants near you',
+      sectionMeta: '<strong>Refreshing</strong> · just back',
+      showOfflineTakeover: false,
+      showDsBanner: false
+    },
+    queue: {
+      pill: { cls: 'offline', label: 'OFFLINE' },
+      banner: { tone: 'warn', icon: 'queue', title: '3 actions queued', sub: 'Will fire when connection returns', action: 'VIEW' },
+      content: 'cached',
+      sectionTitle: '💾 Cached restaurants',
+      sectionMeta: 'Last updated <strong>2 min ago</strong>',
+      showOfflineTakeover: false,
+      showDsBanner: false,
+      autoOpenQueue: true
+    },
+    datasaver: {
+      pill: { cls: 'online', label: 'ONLINE · LITE' },
+      banner: null,
+      content: 'datasaver',
+      sectionTitle: '🍔 Restaurants near you · text-first',
+      sectionMeta: 'Saving <strong>~80% data</strong>',
+      showOfflineTakeover: false,
+      showDsBanner: true
+    }
+  };
+
+  // ── Refs ──
+  const connPill = document.getElementById('connPill');
+  const connPillLabel = document.getElementById('connPillLabel');
+  const connBanner = document.getElementById('connBanner');
+  const connBannerInner = document.getElementById('connBannerInner');
+  const contentDefault = document.getElementById('contentDefault');
+  const offlineTakeover = document.getElementById('offlineTakeover');
+  const dsBanner = document.getElementById('dsBanner');
+  const cardList = document.getElementById('cardList');
+  const sectionTitle = document.getElementById('contentSectionTitle');
+  const sectionMeta = document.getElementById('contentSectionMeta');
+  const queueOverlay = document.getElementById('queueOverlay');
+  const queueSheet = document.getElementById('queueSheet');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Connection pill icons ──
+  function pillIcon(cls) {
+    if (cls === 'syncing') {
+      return '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>';
+    }
+    return '<span class="conn-dot"></span>';
+  }
+
+  // ── Banner icons ──
+  function bannerIconSvg(type) {
+    const iconMap = {
+      'weak': '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0114.08 0"/><path d="M1.42 9a16 16 0 0121.16 0"/><path d="M8.53 16.11a6 6 0 016.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>',
+      'wifi-off': '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0119 12.55"/><path d="M5 12.55a10.94 10.94 0 015.17-2.39"/><path d="M10.71 5.05A16 16 0 0122.58 9"/><path d="M1.42 9a15.91 15.91 0 014.7-2.88"/><path d="M8.53 16.11a6 6 0 016.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>',
+      'reconnecting': '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="animation: spin 1.5s linear infinite;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>',
+      'sync': '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="animation: spin 1.5s linear infinite;"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>',
+      'queue': '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'
+    };
+    return iconMap[type] || iconMap.weak;
+  }
+
+  // ── Banner render ──
+  function renderBanner(b) {
+    if (!b) {
+      connBanner.classList.remove('visible');
+      return;
+    }
+    connBannerInner.className = 'conn-banner-inner ' + b.tone;
+    let progressEl = '';
+    if (b.progress) {
+      progressEl = '<div class="reconnect-progress"><div class="reconnect-progress-fill"></div></div>';
+    }
+    let actionEl = '';
+    if (b.action && !b.progress) {
+      actionEl = `<button class="conn-banner-action" data-banner-action="${b.action}">${b.action}</button>`;
+    }
+    connBannerInner.innerHTML = `
+      <div class="conn-banner-icon">${bannerIconSvg(b.icon)}</div>
+      <div class="conn-banner-info">
+        <div class="conn-banner-title">${b.title}</div>
+        <div class="conn-banner-sub">${b.sub}</div>
+      </div>
+      ${progressEl}
+      ${actionEl}
+    `;
+    connBanner.classList.add('visible');
+
+    // Wire action
+    connBannerInner.querySelectorAll('[data-banner-action]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const action = btn.getAttribute('data-banner-action');
+        if (action === 'RETRY') {
+          showToast('🔄 Retrying connection…', 'success');
+        } else if (action === 'VIEW') {
+          openQueue();
+        }
+      });
+    });
+  }
+
+  // ── Card list render ──
+  function renderCards(mode) {
+    if (mode === 'fresh') {
+      cardList.innerHTML = RESTAURANTS.map(r => cardHtml(r, 'fresh')).join('');
+    } else if (mode === 'cached') {
+      cardList.innerHTML = RESTAURANTS.slice(0, 4).map(r => cardHtml(r, 'cached')).join('');
+    } else if (mode === 'datasaver') {
+      cardList.innerHTML = RESTAURANTS.map(r => cardHtml(r, 'datasaver')).join('');
+    } else if (mode === 'mixed') {
+      // 1 real + 3 skeletons
+      let html = cardHtml(RESTAURANTS[0], 'fresh');
+      for (let i = 0; i < 3; i++) {
+        html += `
+          <div class="vert-card">
+            <div class="vert-thumb skel"></div>
+            <div class="vert-info" style="padding-top: 4px;">
+              <div class="skel-line tall mid"></div>
+              <div class="skel-line short"></div>
+              <div class="skel-line short" style="width:30%;"></div>
+            </div>
+          </div>
+        `;
+      }
+      cardList.innerHTML = html;
+    } else if (mode === 'none') {
+      cardList.innerHTML = '';
+    }
+  }
+
+  function cardHtml(r, mode) {
+    const cachedCls = mode === 'cached' ? ' cached' : '';
+    const blurCls = mode === 'datasaver' ? ' blur' : '';
+    const cachedTag = mode === 'cached' ? '<span class="vert-tag danger">CACHED · 2 MIN OLD</span>' : '';
+    const dsTag = mode === 'datasaver' ? '<span class="vert-tag amber">LITE · NO IMG</span>' : '';
+    const tagsHtml = r.tags.map(t => `<span class="vert-tag ${t.cls}">${t.txt}</span>`).join('') + cachedTag + dsTag;
+    return `
+      <div class="vert-card${cachedCls}">
+        <div class="vert-thumb ${r.avClass}${blurCls}">${mode === 'datasaver' ? '·' : r.avatar}</div>
+        <div class="vert-info">
+          <div class="vert-name">${r.name}</div>
+          <div class="vert-meta">${r.meta}</div>
+          <div class="vert-tag-row">${tagsHtml}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ── Queue sheet ──
+  function openQueue() {
+    queueOverlay.classList.add('active');
+    queueSheet.classList.add('active');
+  }
+  function closeQueue() {
+    queueOverlay.classList.remove('active');
+    queueSheet.classList.remove('active');
+  }
+  document.getElementById('closeQueue').addEventListener('click', closeQueue);
+  queueOverlay.addEventListener('click', closeQueue);
+  document.getElementById('forceSyncBtn').addEventListener('click', () => {
+    closeQueue();
+    showToast('🔄 Trying to sync · will retry every 30s', 'success');
+    // Animate items syncing
+    setTimeout(() => {
+      document.querySelectorAll('.queue-item-status').forEach((el, i) => {
+        setTimeout(() => {
+          el.className = 'queue-item-status synced';
+          el.textContent = 'SYNCED';
+        }, i * 350);
+      });
+    }, 200);
+  });
+
+  // ── Data saver toggle ──
+  document.getElementById('dsToggle')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    e.currentTarget.classList.toggle('on');
+    const isOn = e.currentTarget.classList.contains('on');
+    showToast(isOn ? 'Data Saver enabled · saving ~80%' : 'Data Saver disabled · full quality', isOn ? 'success' : 'warn');
+  });
+
+  document.getElementById('offlineRetry').addEventListener('click', () => showToast('🔄 Retrying connection…', 'success'));
+  document.getElementById('offlineCached').addEventListener('click', () => showToast('💾 Browsing cached items'));
+
+  // ── Run scenario ──
+  function runScenario(key) {
+    const s = SCENARIOS[key];
+    if (!s) return;
+
+    // Pill
+    connPill.className = 'conn-pill ' + s.pill.cls;
+    connPillLabel.textContent = s.pill.label;
+    // Reset pill content with proper icon
+    if (s.pill.cls === 'syncing') {
+      connPill.innerHTML = pillIcon('syncing') + `<span id="connPillLabel">${s.pill.label}</span>`;
+    } else {
+      connPill.innerHTML = `<span class="conn-dot"></span><span id="connPillLabel">${s.pill.label}</span>`;
+    }
+
+    // Banner
+    renderBanner(s.banner);
+
+    // Takeover vs default content
+    if (s.showOfflineTakeover) {
+      contentDefault.style.display = 'none';
+      offlineTakeover.classList.add('active');
+    } else {
+      contentDefault.style.display = '';
+      offlineTakeover.classList.remove('active');
+    }
+
+    // DS banner
+    dsBanner.style.display = s.showDsBanner ? '' : 'none';
+
+    // Section
+    if (sectionTitle && s.sectionTitle) sectionTitle.textContent = s.sectionTitle;
+    if (sectionMeta && s.sectionMeta) sectionMeta.innerHTML = s.sectionMeta;
+
+    // Cards
+    renderCards(s.content);
+
+    // Auto-open queue
+    if (s.autoOpenQueue) {
+      setTimeout(openQueue, 400);
+    } else {
+      closeQueue();
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  runScenario('online');
+</script>
+
+</body>
+</html>

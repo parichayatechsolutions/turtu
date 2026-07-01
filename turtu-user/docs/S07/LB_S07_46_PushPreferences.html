@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBites — S07 — Push Preferences</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { brand: {
+    midnight: '#001D2F', forest: '#008D67', pine: '#306B30',
+    steel: '#33617E', slate: '#5C8198', amber: '#FFC01F',
+    gold: '#DE980D', sage: '#92CAAF', frost: '#DEF3DF',
+    mist: '#E1E4EC', paper: '#F5F5F5'
+  }}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#001D2F; --forest:#008D67; --pine:#306B30; --steel:#33617E;
+    --slate:#5C8198; --amber:#FFC01F; --gold:#DE980D; --sage:#92CAAF;
+    --frost:#DEF3DF; --mist:#E1E4EC; --paper:#F5F5F5; --danger:#DC2626;
+    --wa-green: #25D366;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #15181B;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+    color: white;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    max-width: 1100px; margin: 0 auto 28px;
+    background: #25282B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 18px 22px;
+  }
+  .toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-title { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: white; }
+  .toolbar-meta { font-size: 11px; color: rgba(255,255,255,0.45); margin-left: auto; }
+  .toolbar-meta span { color: var(--amber); font-weight: 600; }
+  .toolbar-section {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .toolbar-label {
+    font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.4);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-right: 6px;
+  }
+  .scenario-btn {
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .scenario-btn:hover {
+    background: rgba(255,255,255,0.09); color: white;
+    border-color: rgba(255,255,255,0.18);
+  }
+  .scenario-btn.active {
+    background: var(--forest); color: white; border-color: var(--forest);
+    box-shadow: 0 2px 12px rgba(0,141,103,0.35);
+  }
+  .scenario-btn.warn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .scenario-btn.danger.active { background: var(--danger); border-color: var(--danger); }
+  .replay-btn {
+    background: rgba(255,192,31,0.12); color: var(--amber);
+    border: 1px solid rgba(255,192,31,0.3); border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; margin-left: auto;
+  }
+
+  /* Phone */
+  .phone-wrap { display: flex; justify-content: center; perspective: 1200px; }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--paper);
+    border-radius: 50px;
+    border: 11px solid #0a0c0e;
+    overflow: hidden; position: relative;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04),
+      0 30px 80px rgba(0,0,0,0.6),
+      0 60px 120px rgba(0,0,0,0.4);
+  }
+  .phone::before {
+    content: ''; position: absolute; top: 11px; left: 50%;
+    transform: translateX(-50%);
+    width: 122px; height: 32px;
+    background: #0a0c0e; border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 47px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 22px 0 28px; z-index: 101;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+    pointer-events: none;
+  }
+  .status-bar-icons { display: flex; align-items: center; gap: 5px; }
+
+  .screen {
+    position: absolute; inset: 0;
+    background: var(--paper);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* Top nav */
+  .top-nav {
+    background: white;
+    padding: 47px 16px 12px;
+    border-bottom: 1px solid var(--mist);
+    flex-shrink: 0;
+    z-index: 5;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .top-nav-title-wrap { flex: 1; }
+  .top-nav-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+  }
+  .top-nav-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .top-nav-sub strong { color: var(--ink); font-weight: 700; }
+
+  /* Body */
+  .body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 12px 0 32px;
+  }
+  .body-scroll::-webkit-scrollbar { display: none; }
+
+  /* Section title */
+  .section-title {
+    font-size: 10.5px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin: 14px 16px 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .section-title:first-of-type { margin-top: 4px; }
+
+  /* ── Master switch card ── */
+  .master-card {
+    margin: 0 16px 14px;
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    transition: all 0.18s;
+  }
+  .master-card.disabled {
+    background: var(--paper);
+  }
+  .master-icon-wrap {
+    width: 44px; height: 44px;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.18s;
+  }
+  .master-icon-wrap.on {
+    background: linear-gradient(135deg, var(--forest), var(--pine));
+    color: white;
+  }
+  .master-icon-wrap.off {
+    background: var(--paper);
+    color: var(--slate);
+    border: 1.5px dashed var(--mist);
+  }
+  .master-info { flex: 1; min-width: 0; }
+  .master-title {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .master-card.disabled .master-title { color: var(--slate); }
+  .master-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 3px;
+    line-height: 1.4;
+  }
+  .master-sub strong { color: var(--ink); font-weight: 700; }
+  .master-card.disabled .master-sub strong { color: var(--slate); }
+
+  /* Toggle */
+  .toggle {
+    position: relative;
+    width: 50px; height: 28px;
+    background: var(--mist);
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.18s;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 24px; height: 24px;
+    background: white;
+    border-radius: 50%;
+    transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 2px 4px rgba(0,29,47,0.15);
+  }
+  .toggle.on { background: var(--forest); }
+  .toggle.on::after { transform: translateX(22px); }
+  .toggle.disabled {
+    pointer-events: none;
+    opacity: 0.45;
+  }
+  .toggle-mini {
+    width: 38px; height: 22px;
+  }
+  .toggle-mini::after {
+    width: 18px; height: 18px;
+  }
+  .toggle-mini.on::after { transform: translateX(16px); }
+
+  .toggle.required {
+    pointer-events: none;
+    background: var(--frost);
+  }
+  .toggle.required::after {
+    background: var(--forest);
+    box-shadow: 0 2px 4px rgba(0,141,103,0.30);
+  }
+  .toggle.required.on::after {
+    background: white;
+  }
+
+  /* ── Channel verification strip ── */
+  .channels-grid {
+    margin: 0 16px 14px;
+    background: white;
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .channels-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 4px;
+  }
+  .channel-tile {
+    text-align: center;
+    padding: 8px 4px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s;
+    font-family: 'DM Sans', sans-serif;
+    position: relative;
+  }
+  .channel-tile:hover { background: var(--paper); }
+  .channel-tile + .channel-tile {
+    border-left: 1px solid var(--mist);
+  }
+  .channel-icon-wrap {
+    width: 36px; height: 36px;
+    border-radius: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 6px;
+    color: white;
+    position: relative;
+  }
+  .channel-icon-wrap.push { background: linear-gradient(135deg, var(--steel), var(--ink)); }
+  .channel-icon-wrap.email { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .channel-icon-wrap.sms { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); }
+  .channel-icon-wrap.wa { background: var(--wa-green); }
+  .channel-verify-badge {
+    position: absolute;
+    bottom: -2px; right: -2px;
+    width: 14px; height: 14px;
+    background: var(--forest);
+    color: white;
+    border: 2px solid white;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .channel-verify-badge.unverified {
+    background: var(--gold);
+    color: var(--ink);
+  }
+  .channel-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .channel-status {
+    font-size: 9px;
+    color: var(--forest);
+    margin-top: 2px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .channel-status.unverified { color: var(--gold); }
+  .channel-status.disabled { color: var(--slate); }
+
+  /* ── Matrix card ── */
+  .matrix-card {
+    margin: 0 16px 14px;
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .matrix-card.master-off {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  /* Header row */
+  .matrix-header {
+    display: grid;
+    grid-template-columns: 1.6fr repeat(4, 1fr);
+    background: var(--paper);
+    padding: 10px 12px 8px;
+    border-bottom: 1px solid var(--mist);
+    font-size: 9.5px;
+    color: var(--slate);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .matrix-h-cat { text-align: left; padding-left: 2px; }
+  .matrix-h-channel {
+    text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .matrix-h-icon {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+  }
+  .matrix-h-icon.push { background: var(--steel); }
+  .matrix-h-icon.email { background: var(--gold); color: var(--ink); }
+  .matrix-h-icon.sms { background: #6E5BC5; }
+  .matrix-h-icon.wa { background: var(--wa-green); }
+
+  /* Row */
+  .matrix-row {
+    display: grid;
+    grid-template-columns: 1.6fr repeat(4, 1fr);
+    align-items: center;
+    padding: 12px 12px;
+    transition: background 0.15s;
+  }
+  .matrix-row + .matrix-row {
+    border-top: 1px solid var(--mist);
+  }
+  .matrix-row:hover { background: var(--paper); }
+  .matrix-row.required {
+    background: linear-gradient(90deg, rgba(146,202,175,0.10), transparent);
+  }
+
+  .matrix-cat-info {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding-right: 6px;
+  }
+  .matrix-cat-icon {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 14px;
+  }
+  .matrix-cat-icon.orders { background: linear-gradient(135deg, var(--steel), var(--ink)); color: white; }
+  .matrix-cat-icon.offers { background: linear-gradient(135deg, var(--amber), var(--gold)); color: var(--ink); }
+  .matrix-cat-icon.wallet { background: linear-gradient(135deg, var(--forest), var(--pine)); color: white; }
+  .matrix-cat-icon.news { background: linear-gradient(135deg, #C2B5F4, #6E5BC5); color: white; }
+  .matrix-cat-icon.security { background: linear-gradient(135deg, var(--sage), var(--forest)); color: white; }
+  .matrix-cat-text { flex: 1; min-width: 0; }
+  .matrix-cat-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .matrix-cat-sub {
+    font-size: 9.5px;
+    color: var(--slate);
+    margin-top: 2px;
+    line-height: 1.3;
+  }
+  .matrix-cat-required-pill {
+    background: var(--frost);
+    color: var(--pine);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin-top: 3px;
+    display: inline-block;
+  }
+
+  .matrix-cell {
+    display: flex; justify-content: center; align-items: center;
+  }
+
+  /* ── Quiet hours card ── */
+  .qh-card {
+    margin: 0 16px 14px;
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    transition: all 0.18s;
+  }
+  .qh-card.disabled { opacity: 0.55; pointer-events: none; }
+  .qh-top-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 10px;
+  }
+  .qh-icon {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, var(--ink), #002B47);
+    color: var(--amber);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .qh-info { flex: 1; min-width: 0; }
+  .qh-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .qh-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+  .qh-times {
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--mist);
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    transition: max-height 320ms ease, opacity 220ms ease, padding 220ms ease, margin 220ms ease;
+    padding: 0;
+    margin-top: 0;
+  }
+  .qh-card.expanded .qh-times {
+    max-height: 80px;
+    opacity: 1;
+    padding-top: 10px;
+    margin-top: 6px;
+  }
+  .qh-time-cell {
+    flex: 1;
+    background: var(--paper);
+    border: 1.5px solid var(--mist);
+    border-radius: 10px;
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .qh-time-cell:hover { border-color: var(--ink); }
+  .qh-time-cell:active { transform: scale(0.98); }
+  .qh-time-label {
+    font-size: 9px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .qh-time-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-top: 2px;
+    letter-spacing: 0.02em;
+  }
+  .qh-arrow {
+    color: var(--slate);
+    flex-shrink: 0;
+    font-size: 16px;
+  }
+
+  /* ── Frequency cap card ── */
+  .freq-card {
+    margin: 0 16px 14px;
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+    transition: all 0.18s;
+  }
+  .freq-card.disabled { opacity: 0.55; pointer-events: none; }
+  .freq-top-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 14px;
+  }
+  .freq-icon {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, var(--amber), var(--gold));
+    color: var(--ink);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .freq-info { flex: 1; min-width: 0; }
+  .freq-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .freq-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .freq-current {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--gold);
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .freq-current-label {
+    font-size: 9px;
+    color: var(--slate);
+    margin-top: 2px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  /* Slider */
+  .slider-track {
+    position: relative;
+    height: 8px;
+    background: var(--mist);
+    border-radius: 100px;
+    margin: 8px 4px 6px;
+    cursor: pointer;
+  }
+  .slider-fill {
+    position: absolute;
+    top: 0; left: 0;
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber), var(--gold));
+    border-radius: 100px;
+    width: 60%;
+    transition: width 0.18s ease;
+  }
+  .slider-thumb {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 22px; height: 22px;
+    background: white;
+    border: 2.5px solid var(--gold);
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgba(0,29,47,0.18);
+    left: 60%;
+    transition: left 0.18s ease, transform 0.15s, box-shadow 0.15s;
+    cursor: grab;
+  }
+  .slider-thumb:active {
+    transform: translate(-50%, -50%) scale(1.15);
+    box-shadow: 0 4px 12px rgba(222,152,13,0.40);
+    cursor: grabbing;
+  }
+  .slider-ticks {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--slate);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .slider-tick.active {
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  /* Test notification card */
+  .test-card {
+    margin: 0 16px 14px;
+    background: linear-gradient(135deg, var(--ink), #002B47);
+    color: white;
+    border-radius: 16px;
+    padding: 14px;
+    cursor: pointer;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 4px 14px rgba(0,29,47,0.18);
+  }
+  .test-card::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 130px; height: 130px;
+    background: rgba(255,192,31,0.20);
+    border-radius: 50%;
+    filter: blur(35px);
+  }
+  .test-card:active { transform: scale(0.99); }
+  .test-row {
+    display: flex; align-items: center; gap: 12px;
+    z-index: 2; position: relative;
+  }
+  .test-icon {
+    width: 44px; height: 44px;
+    background: var(--amber);
+    color: var(--ink);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .test-info { flex: 1; min-width: 0; }
+  .test-title {
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: white;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .test-sub {
+    font-size: 10.5px;
+    color: rgba(255,255,255,0.75);
+    margin-top: 2px;
+  }
+  .test-cta {
+    background: var(--amber);
+    color: var(--ink);
+    border: none;
+    border-radius: 100px;
+    padding: 8px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(255,192,31,0.30);
+  }
+  .test-cta:active { transform: scale(0.96); }
+
+  /* Footer card */
+  .footer-card {
+    margin: 0 16px;
+    background: white;
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 1px 6px rgba(0,29,47,0.04);
+  }
+  .footer-link {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 4px;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
+  .footer-link + .footer-link {
+    border-top: 1px solid var(--mist);
+    margin-top: 4px;
+    padding-top: 12px;
+  }
+  .footer-link:hover { background: var(--paper); }
+  .footer-link svg { color: var(--steel); flex-shrink: 0; }
+  .footer-link-text { flex: 1; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  .footer-link-arrow { color: var(--slate); }
+
+  /* ── Sheets / modals ── */
+  .sheet-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+  }
+  .sheet-overlay.active { display: block; animation: scrimIn 250ms ease-out; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 41;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0,0,0.2,1);
+    max-height: 88%;
+    overflow-y: auto;
+    box-shadow: 0 -8px 32px rgba(0,29,47,0.15);
+  }
+  .sheet.active { transform: translateY(0); }
+  .sheet::-webkit-scrollbar { display: none; }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--mist);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+  .sheet-content { padding: 14px 20px 24px; }
+  .sheet-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .sheet-title-wrap { flex: 1; }
+  .sheet-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .sheet-sub {
+    font-size: 11px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+  .sheet-close-btn {
+    background: var(--paper);
+    border: none;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+  }
+
+  /* Time picker (wheel-style) */
+  .time-picker-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 12px;
+    padding: 12px 0;
+    background: var(--paper);
+    border-radius: 14px;
+    margin-bottom: 12px;
+  }
+  .time-wheel {
+    flex: 1;
+    text-align: center;
+  }
+  .time-wheel-up, .time-wheel-down {
+    background: white;
+    border: 1.5px solid var(--mist);
+    border-radius: 8px;
+    width: 32px; height: 32px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--slate);
+    margin: 4px auto;
+  }
+  .time-wheel-up:hover, .time-wheel-down:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  .time-wheel-up:active, .time-wheel-down:active { transform: scale(0.94); }
+  .time-wheel-display {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+    line-height: 1;
+    margin: 4px 0;
+  }
+  .time-wheel-label {
+    font-size: 9px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-top: 4px;
+  }
+  .time-colon {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--slate);
+    margin-top: 38px;
+  }
+
+  /* Verify channel sheet */
+  .verify-info-card {
+    background: linear-gradient(135deg, var(--wa-green), #1AAB52);
+    color: white;
+    border-radius: 14px;
+    padding: 18px 14px;
+    text-align: center;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 14px rgba(37,211,102,0.30);
+  }
+  .verify-channel-icon {
+    width: 64px; height: 64px;
+    background: rgba(255,255,255,0.20);
+    backdrop-filter: blur(10px);
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: white;
+    margin-bottom: 8px;
+  }
+  .verify-channel-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  .verify-channel-sub {
+    font-size: 11.5px;
+    color: rgba(255,255,255,0.90);
+    margin-top: 4px;
+    font-weight: 600;
+  }
+  .verify-step {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px 0;
+  }
+  .verify-step + .verify-step {
+    border-top: 1px solid var(--mist);
+  }
+  .verify-step-num {
+    width: 26px; height: 26px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 2px solid var(--mist);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .verify-step.done .verify-step-num {
+    background: var(--forest);
+    color: white;
+    border-color: var(--forest);
+  }
+  .verify-step-text {
+    flex: 1;
+    font-size: 12px;
+    color: var(--ink);
+    line-height: 1.5;
+    padding-top: 3px;
+    font-weight: 600;
+  }
+  .verify-step-text strong { font-weight: 700; }
+  .verify-step.done .verify-step-text { color: var(--slate); }
+
+  /* Test notification (in-screen popup) */
+  .test-notif {
+    position: absolute;
+    top: 60px;
+    left: 16px; right: 16px;
+    background: rgba(0,29,47,0.92);
+    backdrop-filter: blur(10px);
+    color: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: none;
+    align-items: flex-start;
+    gap: 10px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.40);
+    z-index: 75;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .test-notif.visible {
+    display: flex;
+    animation: notifSlide 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes notifSlide {
+    from { opacity: 0; transform: translateY(-30px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .test-notif-icon {
+    width: 32px; height: 32px;
+    background: var(--amber);
+    color: var(--ink);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .test-notif-info { flex: 1; min-width: 0; }
+  .test-notif-app {
+    font-size: 9px;
+    color: rgba(255,255,255,0.65);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 1px;
+  }
+  .test-notif-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: white;
+    line-height: 1.2;
+    margin-bottom: 2px;
+  }
+  .test-notif-body {
+    font-size: 11px;
+    color: rgba(255,255,255,0.85);
+    line-height: 1.4;
+  }
+  .test-notif-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: rgba(255,255,255,0.55);
+    flex-shrink: 0;
+    font-weight: 600;
+  }
+
+  /* Required modal */
+  .modal-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,29,47,0.65);
+    backdrop-filter: blur(4px);
+    z-index: 60;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.active { display: flex; animation: scrimIn 250ms ease-out; }
+  .modal {
+    background: white;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 320px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,29,47,0.30);
+    animation: modalIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-content { padding: 22px; }
+  .modal-icon-center { display: flex; justify-content: center; }
+  .modal-icon-wrap {
+    width: 60px; height: 60px;
+    background: linear-gradient(135deg, var(--sage), var(--forest));
+    color: white;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px;
+  }
+  .modal-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    text-align: center;
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .modal-sub {
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.5;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .modal-sub strong { color: var(--ink); font-weight: 700; }
+  .modal-actions { display: flex; gap: 8px; }
+  .modal-btn {
+    flex: 1;
+    height: 44px;
+    border: none;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .modal-btn:active { transform: scale(0.97); }
+  .modal-btn.cancel { background: var(--paper); color: var(--ink); }
+  .modal-btn.confirm {
+    background: var(--ink);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,29,47,0.20);
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,29,47,0.4);
+    z-index: 70;
+    display: none;
+    max-width: 320px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.visible { display: flex; animation: toastIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .toast.success { background: var(--forest); }
+  .toast.warn { background: var(--gold); color: var(--ink); }
+  .toast.danger { background: var(--danger); }
+  .toast svg { color: var(--amber); flex-shrink: 0; }
+  .toast.success svg { color: white; }
+  .toast.warn svg { color: var(--ink); }
+  .toast.danger svg { color: white; }
+
+  /* PRD card */
+  .prd-card {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--forest);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.7;
+  }
+  .prd-card strong { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- DEV TOOLBAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="toolbar">
+  <div class="toolbar-row">
+    <div>
+      <div class="toolbar-title">Push Preferences</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;">Sprint 7 · Screen 46 of 47 · Growth Features</div>
+    </div>
+    <div class="toolbar-meta">PRD ref: <span>9.8.5</span> · 8 scenarios</div>
+  </div>
+  <div class="toolbar-section">
+    <span class="toolbar-label">Scenario</span>
+    <button class="scenario-btn active" data-scenario="default">🔔 Default View</button>
+    <button class="scenario-btn warn" data-scenario="master-off">🔇 Master Off</button>
+    <button class="scenario-btn" data-scenario="toggle">🎯 Toggle Cell</button>
+    <button class="scenario-btn" data-scenario="quiet">🔕 Quiet Hours</button>
+    <button class="scenario-btn" data-scenario="freq">📊 Frequency Cap</button>
+    <button class="scenario-btn" data-scenario="verify">✓ Verify WhatsApp</button>
+    <button class="scenario-btn" data-scenario="test">📨 Test Notif</button>
+    <button class="scenario-btn danger" data-scenario="locked">🔒 Required Lock</button>
+    <button class="replay-btn" id="replayBtn">↻ Restart</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PHONE                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="phone-wrap">
+  <div class="phone">
+
+    <div class="status-bar">
+      <div>9:41</div>
+      <div class="status-bar-icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4" y="5" width="3" height="6" rx="0.5"/><rect x="8" y="2" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 1C4.5 1 1.7 2.1 -0.4 4.1l1.4 1.4C2.7 4 5 3 7.5 3s4.8 1 6.5 2.5l1.4-1.4C13.3 2.1 10.5 1 7.5 1zm0 4C5.6 5 3.8 5.7 2.4 7l1.4 1.4C4.8 7.5 6.1 7 7.5 7s2.7 0.5 3.7 1.4l1.4-1.4C11.2 5.7 9.4 5 7.5 5zm0 4c-0.8 0-1.5 0.3-2 0.8l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8z"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="2.5" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="19" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5c1 0 1.5-0.5 1.5-2.5S25 4 24 4z" fill="currentColor" opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <div class="screen">
+
+      <!-- Top nav -->
+      <div class="top-nav">
+        <div class="icon-btn" id="backBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </div>
+        <div class="top-nav-title-wrap">
+          <div class="top-nav-title">Notification preferences</div>
+          <div class="top-nav-sub"><strong id="enabledCount">14 of 20</strong> notifications enabled</div>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body-scroll" id="bodyScroll">
+
+        <!-- Master switch -->
+        <div class="section-title">Master switch</div>
+        <div class="master-card" id="masterCard">
+          <div class="master-icon-wrap on" id="masterIcon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 01-3.46 0"/>
+            </svg>
+          </div>
+          <div class="master-info">
+            <div class="master-title">All notifications</div>
+            <div class="master-sub" id="masterSub">All notifications <strong>on</strong> · Critical security alerts always sent</div>
+          </div>
+          <div class="toggle on" id="masterToggle"></div>
+        </div>
+
+        <!-- Channels -->
+        <div class="section-title">Your channels</div>
+        <div class="channels-grid">
+          <div class="channels-row">
+
+            <button class="channel-tile" data-channel="push">
+              <div class="channel-icon-wrap push">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                  <path d="M13.73 21a2 2 0 01-3.46 0"/>
+                </svg>
+                <div class="channel-verify-badge">
+                  <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="channel-label">Push</div>
+              <div class="channel-status">ON</div>
+            </button>
+
+            <button class="channel-tile" data-channel="email">
+              <div class="channel-icon-wrap email">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                  <polyline points="22,6 12,13 2,6"/>
+                </svg>
+                <div class="channel-verify-badge">
+                  <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="channel-label">Email</div>
+              <div class="channel-status">VERIFIED</div>
+            </button>
+
+            <button class="channel-tile" data-channel="sms">
+              <div class="channel-icon-wrap sms">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+                </svg>
+                <div class="channel-verify-badge">
+                  <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="channel-label">SMS</div>
+              <div class="channel-status">VERIFIED</div>
+            </button>
+
+            <button class="channel-tile" data-channel="wa">
+              <div class="channel-icon-wrap wa">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.71.306 1.263.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                </svg>
+                <div class="channel-verify-badge unverified">
+                  <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="8" x2="12" y2="12"/>
+                    <line x1="12" y1="16" x2="12.01" y2="16"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="channel-label">WhatsApp</div>
+              <div class="channel-status unverified">VERIFY</div>
+            </button>
+
+          </div>
+        </div>
+
+        <!-- Matrix -->
+        <div class="section-title">Per-category settings</div>
+        <div class="matrix-card" id="matrixCard">
+          <div class="matrix-header">
+            <div class="matrix-h-cat">CATEGORY</div>
+            <div class="matrix-h-channel">
+              <div class="matrix-h-icon push">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                  <path d="M13.73 21a2 2 0 01-3.46 0"/>
+                </svg>
+              </div>
+              Push
+            </div>
+            <div class="matrix-h-channel">
+              <div class="matrix-h-icon email">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                  <polyline points="22,6 12,13 2,6"/>
+                </svg>
+              </div>
+              Email
+            </div>
+            <div class="matrix-h-channel">
+              <div class="matrix-h-icon sms">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+                </svg>
+              </div>
+              SMS
+            </div>
+            <div class="matrix-h-channel">
+              <div class="matrix-h-icon wa">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.71.306 1.263.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                </svg>
+              </div>
+              WA
+            </div>
+          </div>
+
+          <!-- Order updates -->
+          <div class="matrix-row" data-cat="orders">
+            <div class="matrix-cat-info">
+              <div class="matrix-cat-icon orders">📦</div>
+              <div class="matrix-cat-text">
+                <div class="matrix-cat-name">Order updates</div>
+                <div class="matrix-cat-sub">Tracking, delivery, etc.</div>
+              </div>
+            </div>
+            <div class="matrix-cell"><div class="toggle toggle-mini on" data-toggle="orders-push"></div></div>
+            <div class="matrix-cell"><div class="toggle toggle-mini on" data-toggle="orders-email"></div></div>
+            <div class="matrix-cell"><div class="toggle toggle-mini on" data-toggle="orders-sms"></div></div>
+            <div class="matrix-cell"><div class="toggle toggle-mini" data-toggle="orders-wa"></div></div>
+          </div>
+
+          <!-- Offers -->
+          <div class="matrix-row" data-cat="offers">
+            <div class="matrix-cat-info">
+              <div class="matrix-cat-icon offers">🎁</div>
+              <div class="matrix-cat-text">
+                <div class="matrix-cat-name">Offers & promotions</div>
+                <div class="matrix-cat-sub">Discounts, deals, flash sales</div>
+              </div>
+            </div>
+            <div class="matrix-cell"><div class="toggle toggle-mini on" data-toggle="offers-push"></div></div>
+            <div class="matrix-cell"><div class="toggle toggle-mini" data-toggle="offers-email"></div></div>
+            <div class="matrix-cell"><div class="toggle toggle-mini" data-toggle="offers-sms"></div></div>
+            <div class="matrix-cell"><div class="toggle toggle-mini" data-toggle="offers-wa"></div></div>
+          </div>
+
+          <!-- Wallet -->
+          <div class="matrix-row" data-cat="wallet">
+            <div class="matrix-cat-info">
+              <div class="matrix-cat-icon wallet">💰</div>
+              <div class="matrix-cat-text">
+                <div class="matrix-cat-name">Wallet & rewards</div>
+                <div class="matrix-cat-sub">Coin earnings, refunds, payouts</div>
+              </div>
+            </div>
+            <div class="matrix-cell"><div class="toggle toggle-mini on" data-toggle="wallet-push"></div></div>
+            <div class="matrix-cell"><div class="toggle toggle-mini on" data-toggle="wallet-email"></div></div>
+            <div class="matrix-cell"><div class="toggle toggle-mini" data-toggle="wallet-sms"></div></div>
+            <div class="matrix-cell"><div class="toggle toggle-mini" data-toggle="wallet-wa"></div></div>
+          </div>
+
+          <!-- News -->
+          <div class="matrix-row" data-cat="news">
+            <div class="matrix-cat-info">
+              <div class="matrix-cat-icon news">🆕</div>
+              <div class="matrix-cat-text">
+                <div class="matrix-cat-name">News & features</div>
+                <div class="matrix-cat-sub">Product updates, partner stores</div>
+              </div>
+            </div>
+            <div class="matrix-cell"><div class="toggle toggle-mini" data-toggle="news-push"></div></div>
+            <div class="matrix-cell"><div class="toggle toggle-mini on" data-toggle="news-email"></div></div>
+            <div class="matrix-cell"><div class="toggle toggle-mini" data-toggle="news-sms"></div></div>
+            <div class="matrix-cell"><div class="toggle toggle-mini" data-toggle="news-wa"></div></div>
+          </div>
+
+          <!-- Account & security (REQUIRED) -->
+          <div class="matrix-row required" data-cat="security">
+            <div class="matrix-cat-info">
+              <div class="matrix-cat-icon security">🛡</div>
+              <div class="matrix-cat-text">
+                <div class="matrix-cat-name">Account & security</div>
+                <div class="matrix-cat-sub">Logins, payment changes, OTPs</div>
+                <div class="matrix-cat-required-pill">ALWAYS ON</div>
+              </div>
+            </div>
+            <div class="matrix-cell"><div class="toggle toggle-mini on required" data-toggle="security-push" data-required="true"></div></div>
+            <div class="matrix-cell"><div class="toggle toggle-mini on required" data-toggle="security-email" data-required="true"></div></div>
+            <div class="matrix-cell"><div class="toggle toggle-mini on required" data-toggle="security-sms" data-required="true"></div></div>
+            <div class="matrix-cell"><div class="toggle toggle-mini" data-toggle="security-wa"></div></div>
+          </div>
+
+        </div>
+
+        <!-- Quiet hours -->
+        <div class="section-title">Quiet hours</div>
+        <div class="qh-card" id="qhCard">
+          <div class="qh-top-row">
+            <div class="qh-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+              </svg>
+            </div>
+            <div class="qh-info">
+              <div class="qh-title">Don't disturb me</div>
+              <div class="qh-sub" id="qhSub"><strong>10:00 PM – 7:00 AM</strong> · Critical security alerts still sent</div>
+            </div>
+            <div class="toggle on" id="qhToggle"></div>
+          </div>
+          <div class="qh-times">
+            <div class="qh-time-cell" id="qhStartCell">
+              <div class="qh-time-label">FROM</div>
+              <div class="qh-time-value" id="qhStartValue">22:00</div>
+            </div>
+            <div class="qh-arrow">→</div>
+            <div class="qh-time-cell" id="qhEndCell">
+              <div class="qh-time-label">UNTIL</div>
+              <div class="qh-time-value" id="qhEndValue">07:00</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Frequency cap -->
+        <div class="section-title">Offer frequency</div>
+        <div class="freq-card" id="freqCard">
+          <div class="freq-top-row">
+            <div class="freq-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="12" x2="21" y2="12"/>
+                <line x1="3" y1="6" x2="21" y2="6"/>
+                <line x1="3" y1="18" x2="21" y2="18"/>
+              </svg>
+            </div>
+            <div class="freq-info">
+              <div class="freq-title">Max offers per day</div>
+              <div class="freq-sub">Cap how many promotional pings you get</div>
+            </div>
+            <div>
+              <div class="freq-current" id="freqCurrent">3</div>
+              <div class="freq-current-label">PER DAY</div>
+            </div>
+          </div>
+
+          <div class="slider-track" id="sliderTrack">
+            <div class="slider-fill" id="sliderFill"></div>
+            <div class="slider-thumb" id="sliderThumb"></div>
+          </div>
+
+          <div class="slider-ticks">
+            <div class="slider-tick" data-val="0">0</div>
+            <div class="slider-tick" data-val="1">1</div>
+            <div class="slider-tick" data-val="2">2</div>
+            <div class="slider-tick active" data-val="3">3</div>
+            <div class="slider-tick" data-val="4">4</div>
+            <div class="slider-tick" data-val="5">5+</div>
+          </div>
+        </div>
+
+        <!-- Test notif card -->
+        <div class="test-card" id="testCard">
+          <div class="test-row">
+            <div class="test-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 2L11 13"/>
+                <path d="M22 2l-7 20-4-9-9-4 20-7z"/>
+              </svg>
+            </div>
+            <div class="test-info">
+              <div class="test-title">Send a test notification</div>
+              <div class="test-sub">Verify your settings work — push hits in 2 sec</div>
+            </div>
+            <button class="test-cta" id="testCta">Send test</button>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer-card">
+          <div class="footer-link" id="privacyLink">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2"/>
+              <path d="M7 11V7a5 5 0 0110 0v4"/>
+            </svg>
+            <div class="footer-link-text">Privacy & data</div>
+            <svg class="footer-link-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+          <div class="footer-link" id="unsubLink">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+            <div class="footer-link-text">Unsubscribe from all marketing</div>
+            <svg class="footer-link-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Time picker sheet -->
+      <div class="sheet-overlay" id="timeOverlay"></div>
+      <div class="sheet" id="timeSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <div class="sheet-title" id="timeSheetTitle">Set quiet hours</div>
+              <div class="sheet-sub">No pings between these times</div>
+            </div>
+            <button class="sheet-close-btn" data-close="time">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="time-picker-row">
+            <div class="time-wheel">
+              <div class="time-wheel-up" data-time-action="hh-up">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+              </div>
+              <div class="time-wheel-display" id="timeHH">22</div>
+              <div class="time-wheel-down" data-time-action="hh-down">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+              <div class="time-wheel-label">HOUR</div>
+            </div>
+
+            <div class="time-colon">:</div>
+
+            <div class="time-wheel">
+              <div class="time-wheel-up" data-time-action="mm-up">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+              </div>
+              <div class="time-wheel-display" id="timeMM">00</div>
+              <div class="time-wheel-down" data-time-action="mm-down">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+              <div class="time-wheel-label">MINUTE</div>
+            </div>
+          </div>
+
+          <div style="font-size: 11px; color: var(--slate); line-height: 1.5; text-align: center; margin-bottom: 14px;">
+            Critical security alerts (logins, payment changes) <strong style="color: var(--ink);">always</strong> override quiet hours.
+          </div>
+
+          <div style="display: flex; gap: 8px;">
+            <button class="modal-btn cancel" data-close="time" style="height: 48px; flex: 1; border-radius: 12px; border: none; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer;">Cancel</button>
+            <button class="modal-btn confirm" id="timeSaveBtn" style="height: 48px; flex: 1; border-radius: 12px; border: none; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; background: var(--ink); color: white; box-shadow: 0 4px 12px rgba(0,29,47,0.20);">Save time</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Verify channel sheet -->
+      <div class="sheet-overlay" id="verifyOverlay"></div>
+      <div class="sheet" id="verifySheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <div class="sheet-header">
+            <div class="sheet-title-wrap">
+              <div class="sheet-title">Connect WhatsApp</div>
+              <div class="sheet-sub">Get order updates on your favourite chat app</div>
+            </div>
+            <button class="sheet-close-btn" data-close="verify">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="verify-info-card">
+            <div class="verify-channel-icon">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.71.306 1.263.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+              </svg>
+            </div>
+            <div class="verify-channel-title">+91 9876543210</div>
+            <div class="verify-channel-sub">Tap below · we'll send a verification code</div>
+          </div>
+
+          <div class="verify-step done">
+            <div class="verify-step-num">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <div class="verify-step-text">Phone number on file · <strong>+91 9876543210</strong></div>
+          </div>
+          <div class="verify-step">
+            <div class="verify-step-num">2</div>
+            <div class="verify-step-text">Open <strong>WhatsApp</strong> · we'll send a 6-digit code from <strong>+91 80 4467 9200</strong></div>
+          </div>
+          <div class="verify-step">
+            <div class="verify-step-num">3</div>
+            <div class="verify-step-text">Reply with the code in the chat · all done!</div>
+          </div>
+
+          <div style="margin-top: 14px; display: flex; gap: 8px;">
+            <button class="modal-btn cancel" data-close="verify" style="height: 48px; flex: 1; border-radius: 12px; border: none; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer;">Cancel</button>
+            <button class="modal-btn confirm" id="verifySendBtn" style="height: 48px; flex: 1.4; border-radius: 12px; border: none; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; background: var(--wa-green); color: white; box-shadow: 0 4px 12px rgba(37,211,102,0.30); display: flex; align-items: center; justify-content: center; gap: 6px;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.71.306 1.263.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+              Send code
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Required modal -->
+      <div class="modal-overlay" id="requiredModal">
+        <div class="modal">
+          <div class="modal-content">
+            <div class="modal-icon-center">
+              <div class="modal-icon-wrap">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+              </div>
+            </div>
+            <div class="modal-title">Security alerts can't be off</div>
+            <div class="modal-sub">For your safety, we always notify you of <strong>logins from new devices</strong>, <strong>payment changes</strong>, and <strong>OTPs</strong>. This applies to <strong>Push, Email, and SMS</strong>. WhatsApp is optional.</div>
+
+            <div class="modal-actions">
+              <button class="modal-btn confirm" id="requiredOk" style="flex: 1;">Got it</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Test notification popup -->
+      <div class="test-notif" id="testNotif">
+        <div class="test-notif-icon">L</div>
+        <div class="test-notif-info">
+          <div class="test-notif-app">LOCALBITES</div>
+          <div class="test-notif-title">🎉 Test notification</div>
+          <div class="test-notif-body">Hi Arjun! Your settings work — you'll get pings just like this.</div>
+        </div>
+        <div class="test-notif-time">now</div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PRD card -->
+<div class="prd-card">
+  <strong>PRD 9.8.5 alignment:</strong>
+  <strong>Master switch card</strong> with bell icon (forest gradient on / dashed off) and toggle disabling everything below when off · <strong>4-channel verification strip</strong> (Push / Email / SMS / WhatsApp) with verified-green checkmark badges and "VERIFY" amber badge for unverified WhatsApp · <strong>5×4 toggle matrix</strong> (Order updates / Offers / Wallet / News / Account & security across Push/Email/SMS/WA) with required-on visual treatment for security row (frost gradient, ALWAYS ON pill, locked toggles) · <strong>Quiet hours</strong> with on/off toggle, expanded time pickers (FROM 22:00 → UNTIL 07:00) · <strong>Frequency cap</strong> with gold draggable slider (0-5+ per day, currently 3), tick marks, fill bar updating dynamically · <strong>Test notification card</strong> (ink + amber blob) sending in-screen iOS-style notification popup with LocalBites branding · <strong>Time picker sheet</strong> with HH:MM wheel (up/down arrows) · <strong>WhatsApp verify sheet</strong> with green hero card, +91 9876543210, 3-step process · <strong>Required-lock modal</strong> when trying to disable security category · 14 of 20 toggles enabled by default · Footer: Privacy & data / Unsubscribe from all marketing
+</div>
+
+<script>
+  // ── State ──
+  let activeScenario = 'default';
+  let masterOn = true;
+  let qhOn = true;
+  let freqValue = 3;
+  let qhStartHH = 22, qhStartMM = 0;
+  let qhEndHH = 7, qhEndMM = 0;
+  let editingTime = null; // 'start' | 'end'
+  let editHH = 22, editMM = 0;
+
+  // ── Refs ──
+  const masterCard = document.getElementById('masterCard');
+  const masterIcon = document.getElementById('masterIcon');
+  const masterToggle = document.getElementById('masterToggle');
+  const masterSub = document.getElementById('masterSub');
+  const matrixCard = document.getElementById('matrixCard');
+  const qhCard = document.getElementById('qhCard');
+  const qhToggle = document.getElementById('qhToggle');
+  const qhSub = document.getElementById('qhSub');
+  const qhStartCell = document.getElementById('qhStartCell');
+  const qhEndCell = document.getElementById('qhEndCell');
+  const qhStartValue = document.getElementById('qhStartValue');
+  const qhEndValue = document.getElementById('qhEndValue');
+  const freqCard = document.getElementById('freqCard');
+  const freqCurrent = document.getElementById('freqCurrent');
+  const sliderTrack = document.getElementById('sliderTrack');
+  const sliderFill = document.getElementById('sliderFill');
+  const sliderThumb = document.getElementById('sliderThumb');
+  const timeOverlay = document.getElementById('timeOverlay');
+  const timeSheet = document.getElementById('timeSheet');
+  const timeSheetTitle = document.getElementById('timeSheetTitle');
+  const timeHH = document.getElementById('timeHH');
+  const timeMM = document.getElementById('timeMM');
+  const verifyOverlay = document.getElementById('verifyOverlay');
+  const verifySheet = document.getElementById('verifySheet');
+  const requiredModal = document.getElementById('requiredModal');
+  const testNotif = document.getElementById('testNotif');
+  const enabledCount = document.getElementById('enabledCount');
+  const replayBtn = document.getElementById('replayBtn');
+  const scenarioBtns = document.querySelectorAll('.scenario-btn');
+  const toast = document.getElementById('toast');
+  const bodyScroll = document.getElementById('bodyScroll');
+
+  function showToast(msg, type = 'default') {
+    let icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === 'success') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (type === 'warn') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    if (type === 'danger') icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    toast.className = 'toast visible' + (type === 'success' ? ' success' : type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+    toast.innerHTML = icon + ' <span>' + msg + '</span>';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('visible'), 2400);
+  }
+
+  // ── Update count ──
+  function updateEnabledCount() {
+    const total = document.querySelectorAll('[data-toggle]').length;
+    const on = document.querySelectorAll('[data-toggle].on').length;
+    enabledCount.textContent = `${on} of ${total}`;
+  }
+
+  // ── Master switch ──
+  function toggleMaster() {
+    masterOn = !masterOn;
+    masterToggle.classList.toggle('on', masterOn);
+    masterIcon.classList.toggle('on', masterOn);
+    masterIcon.classList.toggle('off', !masterOn);
+    masterCard.classList.toggle('disabled', !masterOn);
+    matrixCard.classList.toggle('master-off', !masterOn);
+    qhCard.classList.toggle('disabled', !masterOn);
+    freqCard.classList.toggle('disabled', !masterOn);
+    masterSub.innerHTML = masterOn
+      ? 'All notifications <strong>on</strong> · Critical security alerts always sent'
+      : 'All notifications <strong>off</strong> · Security alerts still sent · Tap to re-enable';
+    showToast(masterOn ? 'All notifications enabled' : 'All notifications muted', masterOn ? 'success' : 'warn');
+  }
+  masterToggle.addEventListener('click', toggleMaster);
+  masterCard.addEventListener('click', (e) => {
+    if (e.target.closest('.toggle')) return;
+    toggleMaster();
+  });
+
+  // ── Matrix toggles ──
+  document.querySelectorAll('[data-toggle]').forEach(t => {
+    t.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const required = t.getAttribute('data-required') === 'true';
+      if (required && t.classList.contains('on')) {
+        // Show required modal
+        requiredModal.classList.add('active');
+        return;
+      }
+      if (required) return;
+      t.classList.toggle('on');
+      updateEnabledCount();
+    });
+  });
+
+  // ── Channel verify ──
+  document.querySelectorAll('[data-channel]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ch = btn.getAttribute('data-channel');
+      if (ch === 'wa') {
+        verifyOverlay.classList.add('active');
+        verifySheet.classList.add('active');
+      } else {
+        const labels = { push: 'Push verified', email: 'Email arjun.sharma@gmail.com verified', sms: 'SMS +91 9876543210 verified' };
+        showToast('✓ ' + labels[ch], 'success');
+      }
+    });
+  });
+  document.getElementById('verifySendBtn').addEventListener('click', () => {
+    verifyOverlay.classList.remove('active');
+    verifySheet.classList.remove('active');
+    showToast('🟢 6-digit code sent to your WhatsApp', 'success');
+  });
+
+  // ── Quiet hours ──
+  qhToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    qhOn = !qhOn;
+    qhToggle.classList.toggle('on', qhOn);
+    qhCard.classList.toggle('expanded', qhOn);
+    qhSub.innerHTML = qhOn
+      ? `<strong>${formatTime(qhStartHH, qhStartMM)} – ${formatTime(qhEndHH, qhEndMM)}</strong> · Critical security alerts still sent`
+      : 'No quiet hours · You\'ll receive pings any time of day';
+    if (!qhOn) showToast('Quiet hours off', 'warn');
+    else showToast(`Quiet hours: ${formatTime(qhStartHH, qhStartMM)} – ${formatTime(qhEndHH, qhEndMM)}`, 'success');
+  });
+
+  function formatTime(hh, mm) {
+    const h = hh > 12 ? hh - 12 : (hh === 0 ? 12 : hh);
+    const ampm = hh >= 12 ? 'PM' : 'AM';
+    return `${h}:${String(mm).padStart(2, '0')} ${ampm}`;
+  }
+  function format24(hh, mm) {
+    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  }
+
+  qhStartCell.addEventListener('click', () => openTimePicker('start'));
+  qhEndCell.addEventListener('click', () => openTimePicker('end'));
+  function openTimePicker(which) {
+    editingTime = which;
+    if (which === 'start') {
+      editHH = qhStartHH; editMM = qhStartMM;
+      timeSheetTitle.textContent = 'Quiet starts at';
+    } else {
+      editHH = qhEndHH; editMM = qhEndMM;
+      timeSheetTitle.textContent = 'Quiet ends at';
+    }
+    timeHH.textContent = String(editHH).padStart(2, '0');
+    timeMM.textContent = String(editMM).padStart(2, '0');
+    timeOverlay.classList.add('active');
+    timeSheet.classList.add('active');
+  }
+
+  document.querySelectorAll('[data-time-action]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const action = btn.getAttribute('data-time-action');
+      if (action === 'hh-up') editHH = (editHH + 1) % 24;
+      else if (action === 'hh-down') editHH = (editHH - 1 + 24) % 24;
+      else if (action === 'mm-up') editMM = (editMM + 15) % 60;
+      else if (action === 'mm-down') editMM = (editMM - 15 + 60) % 60;
+      timeHH.textContent = String(editHH).padStart(2, '0');
+      timeMM.textContent = String(editMM).padStart(2, '0');
+    });
+  });
+
+  document.getElementById('timeSaveBtn').addEventListener('click', () => {
+    if (editingTime === 'start') {
+      qhStartHH = editHH; qhStartMM = editMM;
+      qhStartValue.textContent = format24(editHH, editMM);
+    } else {
+      qhEndHH = editHH; qhEndMM = editMM;
+      qhEndValue.textContent = format24(editHH, editMM);
+    }
+    qhSub.innerHTML = `<strong>${formatTime(qhStartHH, qhStartMM)} – ${formatTime(qhEndHH, qhEndMM)}</strong> · Critical security alerts still sent`;
+    timeOverlay.classList.remove('active');
+    timeSheet.classList.remove('active');
+    showToast(`${editingTime === 'start' ? 'Start' : 'End'} time saved`, 'success');
+  });
+
+  // ── Frequency slider ──
+  function setFreqValue(val) {
+    val = Math.max(0, Math.min(5, val));
+    freqValue = val;
+    const percent = (val / 5) * 100;
+    sliderFill.style.width = percent + '%';
+    sliderThumb.style.left = percent + '%';
+    freqCurrent.textContent = val === 5 ? '5+' : val;
+    document.querySelectorAll('.slider-tick').forEach(t => {
+      t.classList.toggle('active', parseInt(t.getAttribute('data-val')) === val);
+    });
+  }
+
+  // Tick clicks
+  document.querySelectorAll('.slider-tick').forEach(tick => {
+    tick.addEventListener('click', () => {
+      setFreqValue(parseInt(tick.getAttribute('data-val')));
+    });
+  });
+
+  // Drag
+  let dragging = false;
+  function dragMove(clientX) {
+    const rect = sliderTrack.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const percent = Math.max(0, Math.min(1, x / rect.width));
+    const val = Math.round(percent * 5);
+    setFreqValue(val);
+  }
+  sliderThumb.addEventListener('mousedown', () => { dragging = true; });
+  sliderThumb.addEventListener('touchstart', () => { dragging = true; });
+  document.addEventListener('mousemove', (e) => { if (dragging) dragMove(e.clientX); });
+  document.addEventListener('touchmove', (e) => { if (dragging) dragMove(e.touches[0].clientX); });
+  document.addEventListener('mouseup', () => { dragging = false; });
+  document.addEventListener('touchend', () => { dragging = false; });
+  sliderTrack.addEventListener('click', (e) => {
+    if (e.target === sliderThumb) return;
+    dragMove(e.clientX);
+  });
+
+  // ── Test notification ──
+  document.getElementById('testCta').addEventListener('click', (e) => {
+    e.stopPropagation();
+    fireTestNotif();
+  });
+  document.getElementById('testCard').addEventListener('click', fireTestNotif);
+  function fireTestNotif() {
+    if (!masterOn) {
+      showToast('Master switch is off · Enable to test', 'warn');
+      return;
+    }
+    testNotif.classList.add('visible');
+    setTimeout(() => testNotif.classList.remove('visible'), 4000);
+  }
+
+  // ── Required modal ──
+  document.getElementById('requiredOk').addEventListener('click', () => requiredModal.classList.remove('active'));
+
+  // ── Sheets close ──
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const name = btn.getAttribute('data-close');
+      if (name === 'time') { timeOverlay.classList.remove('active'); timeSheet.classList.remove('active'); }
+      if (name === 'verify') { verifyOverlay.classList.remove('active'); verifySheet.classList.remove('active'); }
+    });
+  });
+  timeOverlay.addEventListener('click', () => { timeOverlay.classList.remove('active'); timeSheet.classList.remove('active'); });
+  verifyOverlay.addEventListener('click', () => { verifyOverlay.classList.remove('active'); verifySheet.classList.remove('active'); });
+
+  // ── Other ──
+  document.getElementById('backBtn').addEventListener('click', () => showToast('← Back to Notifications'));
+  document.getElementById('privacyLink').addEventListener('click', () => showToast('→ Privacy & data policy'));
+  document.getElementById('unsubLink').addEventListener('click', () => showToast('→ Unsubscribe confirm'));
+
+  // ── Scenarios ──
+  function reset() {
+    timeOverlay.classList.remove('active'); timeSheet.classList.remove('active');
+    verifyOverlay.classList.remove('active'); verifySheet.classList.remove('active');
+    requiredModal.classList.remove('active');
+    testNotif.classList.remove('visible');
+    bodyScroll.scrollTop = 0;
+  }
+
+  function runScenario(scenario) {
+    activeScenario = scenario;
+    reset();
+
+    if (scenario === 'default') {
+      // default
+    }
+    else if (scenario === 'master-off') {
+      setTimeout(() => {
+        if (masterOn) toggleMaster();
+      }, 400);
+    }
+    else if (scenario === 'toggle') {
+      setTimeout(() => {
+        // Toggle "offers-email" off then on for visual demo
+        const t = document.querySelector('[data-toggle="offers-email"]');
+        t.classList.toggle('on');
+        updateEnabledCount();
+        showToast('Email offers toggled · ' + (t.classList.contains('on') ? 'ON' : 'OFF'), 'success');
+      }, 400);
+    }
+    else if (scenario === 'quiet') {
+      setTimeout(() => {
+        document.getElementById('qhStartCell').click();
+      }, 500);
+    }
+    else if (scenario === 'freq') {
+      setTimeout(() => {
+        // Animate slider from 3 → 5
+        let v = 3;
+        const step = setInterval(() => {
+          v++;
+          setFreqValue(v);
+          if (v >= 5) {
+            clearInterval(step);
+            showToast('Cap raised to 5+ offers per day', 'success');
+          }
+        }, 250);
+      }, 400);
+    }
+    else if (scenario === 'verify') {
+      setTimeout(() => {
+        document.querySelector('[data-channel="wa"]').click();
+      }, 400);
+    }
+    else if (scenario === 'test') {
+      setTimeout(() => {
+        document.getElementById('testCta').click();
+      }, 400);
+    }
+    else if (scenario === 'locked') {
+      setTimeout(() => {
+        // Try to toggle security-push off
+        const t = document.querySelector('[data-toggle="security-push"]');
+        if (t) t.click();
+      }, 500);
+    }
+  }
+
+  scenarioBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      scenarioBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      runScenario(btn.dataset.scenario);
+    });
+  });
+
+  replayBtn.addEventListener('click', () => {
+    const activeBtn = document.querySelector('.scenario-btn.active');
+    runScenario(activeBtn.dataset.scenario);
+  });
+
+  // ── Init ──
+  qhCard.classList.add('expanded');
+  setFreqValue(3);
+  updateEnabledCount();
+  runScenario('default');
+</script>
+
+</body>
+</html>
